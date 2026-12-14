@@ -162,7 +162,7 @@ final class ScrollCaptureController {
             c.captureResolution = .best
             config = c
         } catch {
-            NSLog("Knot: scroll capture setup failed: \(error)")
+            knotLog("scroll capture setup failed: \(error)", level: "error")
             cancel()
             return
         }

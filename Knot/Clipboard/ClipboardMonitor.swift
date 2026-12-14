@@ -43,7 +43,7 @@ final class ClipboardMonitor {
             if let item = try store.add(snap) { onAdded?(item) }
             try store.prune(maxItems: settings.clipboardMaxItems, maxAge: TimeInterval(settings.clipboardMaxDays) * 86_400)
         } catch {
-            NSLog("Knot clipboard store error: \(error)")
+            knotLog("clipboard store error: \(error)", level: "error")
         }
     }
 

@@ -561,6 +561,22 @@
         }
       }
     },
+    "Knot 上次意外退出了": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Knot quit unexpectedly last time"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Knot 上次意外退出了"
+          }
+        }
+      }
+    },
     "Knot 设置": {
       "localizations": {
         "en": {
@@ -797,6 +813,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "不支持这个文件"
+          }
+        }
+      }
+    },
+    "不用了": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Thanks"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不用了"
           }
         }
       }
@@ -1053,6 +1085,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "以后再说"
+          }
+        }
+      }
+    },
+    "会在桌面生成一个反馈文件（zip），并复制到剪贴板，你可以直接粘贴发给开发者。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Knot will create a feedback file (zip) on your Desktop and copy it, so you can paste it straight into a message to the developer."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "会在桌面生成一个反馈文件（zip），并复制到剪贴板，你可以直接粘贴发给开发者。"
           }
         }
       }
@@ -1713,6 +1761,54 @@
         }
       }
     },
+    "反馈文件已放到桌面，也复制到了剪贴板": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The feedback file is on your Desktop and copied to the clipboard"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "反馈文件已放到桌面，也复制到了剪贴板"
+          }
+        }
+      }
+    },
+    "反馈问题": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Report a Problem"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "反馈问题"
+          }
+        }
+      }
+    },
+    "反馈问题…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Report a Problem…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "反馈问题…"
+          }
+        }
+      }
+    },
     "取到 %lld 个模型": {
       "localizations": {
         "en": {
@@ -1725,6 +1821,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "取到 %lld 个模型"
+          }
+        }
+      }
+    },
+    "取消": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消"
           }
         }
       }
@@ -1805,6 +1917,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "可以在设置里加回系统、天气、日历，或者往插件文件夹放一个脚本做自己的卡片。"
+          }
+        }
+      }
+    },
+    "可以直接粘贴到微信、Telegram 发给开发者；也可以在 GitHub 上提问题，把这个文件拖进去。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paste it into WeChat or Telegram to send it to the developer, or open a GitHub issue and drag the file in."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可以直接粘贴到微信、Telegram 发给开发者；也可以在 GitHub 上提问题，把这个文件拖进去。"
           }
         }
       }
@@ -2161,6 +2289,22 @@
         }
       }
     },
+    "在 GitHub 提问题": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open a GitHub Issue"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 GitHub 提问题"
+          }
+        }
+      }
+    },
     "在 设置 → 小组件 里填一个城市": {
       "localizations": {
         "en": {
@@ -2477,6 +2621,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "失败"
+          }
+        }
+      }
+    },
+    "好": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "好"
           }
         }
       }
@@ -4833,6 +4993,38 @@
         }
       }
     },
+    "生成反馈文件": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create Feedback File"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "生成反馈文件"
+          }
+        }
+      }
+    },
+    "生成反馈文件失败": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t create the feedback file"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "生成反馈文件失败"
+          }
+        }
+      }
+    },
     "用本机已登录的 Claude Code，走你的 Claude 订阅额度（和 Claude Code 共用），不用 key。": {
       "localizations": {
         "en": {
@@ -6689,6 +6881,22 @@
         }
       }
     },
+    "问题反馈": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feedback"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "问题反馈"
+          }
+        }
+      }
+    },
     "阴": {
       "localizations": {
         "en": {
@@ -6733,6 +6941,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "阵雨"
+          }
+        }
+      }
+    },
+    "附上日志和崩溃报告（不含剪贴板和你输入的文字）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Include logs and crash reports (no clipboard contents or text you typed)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "附上日志和崩溃报告（不含剪贴板和你输入的文字）"
           }
         }
       }
@@ -6941,6 +7165,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "（不可用）"
+          }
+        }
+      }
+    },
+    "（可以把桌面上的「Knot 反馈」zip 拖到这里）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "(Drag the Knot feedback zip from your Desktop here)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "（可以把桌面上的「Knot 反馈」zip 拖到这里）"
           }
         }
       }

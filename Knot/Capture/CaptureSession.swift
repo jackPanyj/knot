@@ -81,7 +81,7 @@ final class CaptureSession {
             screens = try await ScreenCapturer.freezeAll()
             windows = (try? await ScreenCapturer.windows()) ?? []
         } catch {
-            NSLog("Knot: capture failed: \(error)")
+            knotLog("capture failed: \(error)", level: "error")
             finish(nil)
             return
         }

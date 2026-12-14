@@ -119,7 +119,7 @@ final class PinWindow: NSPanel {
         do {
             _ = try CaptureExporter.save(image, to: Self.saveDirectory(), at: Date(), scale: scale)
         } catch {
-            NSLog("Knot: pin save failed: \(error)")
+            knotLog("pin save failed: \(error)", level: "error")
         }
     }
 

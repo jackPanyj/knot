@@ -40,6 +40,11 @@ final class AppSettings: ObservableObject {
     /// 每天自动去 GitHub 看有没有新版本
     @Published var autoCheckUpdates: Bool { didSet { defaults.set(autoCheckUpdates, forKey: "autoCheckUpdates") } }
     @Published var skippedUpdateVersion: String? { didSet { defaults.set(skippedUpdateVersion, forKey: "skippedUpdateVersion") } }
+    /// 已经看过（提示过）的最新一份崩溃报告的时间
+    var lastCrashSeen: Date? {
+        get { defaults.object(forKey: "lastCrashSeen") as? Date }
+        set { defaults.set(newValue, forKey: "lastCrashSeen") }
+    }
     var lastUpdateCheck: Date? {
         get { defaults.object(forKey: "lastUpdateCheck") as? Date }
         set { defaults.set(newValue, forKey: "lastUpdateCheck") }

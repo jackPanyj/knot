@@ -58,6 +58,10 @@ While taking a screenshot: drag to select, click to pick a window, ↩ or double
 | Calendar | The Calendar widget (only when you add it) |
 | Camera / Microphone | Webcam bubble and microphone in recordings (only when you turn them on) |
 
+## Reporting problems
+
+Use **Report a Problem…** in the menu bar. Knot creates a zip on your Desktop with your description, system info, its own log (`~/Library/Logs/Knot/knot.log`) and the latest crash reports, and copies the file so you can paste it into a chat. Your username in paths is replaced with `~`, and the log never contains clipboard contents or text you typed. If Knot crashed, it asks on the next launch whether to create this file.
+
 ## Widget plugins
 
 Every executable script in `~/.config/knot/widgets/` becomes a widget card. Use any language: the script prints JSON. The refresh interval comes from the file name (`btc.10m.py` runs every 10 minutes). The format is documented in the README inside that folder, and Settings → Widgets has a button that opens it.

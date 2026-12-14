@@ -113,6 +113,7 @@ final class UpdateManager {
                 if manual { info(String(localized: "已是最新版本"), String(localized: "当前版本 \(UpdateChecker.currentVersion)")) }
             }
         } catch {
+            AppLog.shared.write("update check failed: \(error.localizedDescription)", level: "warn")
             if manual { info(String(localized: "检查更新失败"), error.localizedDescription) }
         }
     }

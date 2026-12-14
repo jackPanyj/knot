@@ -38,7 +38,7 @@ enum LegacyMigration {
             try fm.moveItem(at: old, to: new)
             return true
         } catch {
-            NSLog("Knot: migrate \(old.path) failed: \(error)")
+            knotLog("migrate \(old.path) failed: \(error)", level: "error")
             return false
         }
     }

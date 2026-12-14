@@ -43,6 +43,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.mainMenu = MainMenu.make()
         guard !Self.isRunningTests else { return }
+        knotLog("launch \(UpdateChecker.currentVersion) on macOS \(ProcessInfo.processInfo.operatingSystemVersionString)")
         PinWindow.saveDirectory = { [settings] in settings.saveDirectory }
         var actions = MenuActions()
         actions.capture = { [weak self] in self?.handlers[.capture]?() }
@@ -60,6 +61,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         actions.settings = { [weak self] in self?.settingsWindow.show() }
         actions.checkUpdates = { Task { await UpdateManager.shared?.check(manual: true) } }
+        actions.feedback = { FeedbackController.show() }
+        FeedbackController.checkCrashOnLaunch(settings: settings)
         let updates = UpdateManager(settings: settings)
         UpdateManager.shared = updates
         updates.start()
@@ -129,7 +132,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             if !on, service.status == .enabled { try service.unregister() }
         } catch {
-            NSLog("Knot: launch at login failed: \(error)")
+            knotLog("launch at login failed: \(error)", level: "error")
         }
     }
 
@@ -144,7 +147,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             clipboardPanel = panel
             setHandler(.clipboard) { panel.toggle() }
         } catch {
-            NSLog("Knot: clipboard store failed: \(error)")
+            knotLog("clipboard store failed: \(error)", level: "error")
         }
     }
 
@@ -291,14 +294,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         recordBar?.close()
         recordBar = nil
         Task {
-            guard let url = await recorder.stop() else { NSLog("Knot: recording stop failed"); NSSound.beep(); return }
+            guard let url = await recorder.stop() else { knotLog("recording stop failed", level: "error"); NSSound.beep(); return }
             if !keep {
                 try? FileManager.default.removeItem(at: url)
-                NSLog("Knot: recording discarded")
+                knotLog("recording discarded", level: "error")
                 then?()
                 return
             }
-            NSLog("Knot: recording saved \(url.lastPathComponent)")
+            knotLog("recording saved \(url.lastPathComponent)", level: "error")
             NSPasteboard.general.clearContents()
             NSPasteboard.general.writeObjects([url as NSURL])
             RecordingToast.shared.show(url)
@@ -316,7 +319,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             do {
                 _ = try CaptureExporter.save(image, to: settings.saveDirectory, at: Date(), scale: scale)
             } catch {
-                NSLog("Knot: save failed: \(error)")
+                knotLog("save failed: \(error)", level: "error")
                 CaptureExporter.copy(image, scale: scale)
             }
         case .scroll:
@@ -347,7 +350,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func setUpLauncher() {
         // 第一次启动：建插件文件夹，放一份插件写法说明
-        do { try PluginInstaller.installDefaultsIfNeeded() } catch { NSLog("Knot: install plugin readme failed: \(error)") }
+        do { try PluginInstaller.installDefaultsIfNeeded() } catch { knotLog("install plugin readme failed: \(error)", level: "error") }
         let store = WidgetDataStore(cacheURL: WidgetDataStore.defaultCacheURL)
         store.settings = settings
         settingsWindow.widgetStore = store

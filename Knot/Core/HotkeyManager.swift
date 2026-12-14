@@ -34,6 +34,7 @@ final class HotkeyManager {
         }
         guard status == noErr, let ref else {
             Self.log.error("hotkey \(combo.display, privacy: .public) for \(action.rawValue, privacy: .public) failed: \(status, privacy: .public)")
+            AppLog.shared.write("hotkey \(combo.display) for \(action.rawValue) failed: \(status)", level: "error")
             failed.insert(action)
             return false
         }
