@@ -175,4 +175,13 @@ struct LauncherOTPTests {
         vm.query = "weather"
         #expect(!vm.items.contains { if case .otp = $0 { true } else { false } })
     }
+
+    /// 输入 2fa 列出全部账号，不能截断（17 个就显示 17 个）
+    @Test func listsAllAccounts() {
+        let vm = LauncherViewModel(apps: [], usage: UsageStore(defaults: UserDefaults(suiteName: "jt-otp-\(UUID().uuidString)")!))
+        let accounts = (0..<17).map { OTPAccount(issuer: "A\($0)", name: "", secret: Data("s\($0)".utf8)) }
+        vm.otpSearch = { _ in accounts }
+        vm.query = "2fa"
+        #expect(vm.items.filter { if case .otp = $0 { true } else { false } }.count == 17)
+    }
 }

@@ -112,7 +112,7 @@ final class LauncherViewModel: ObservableObject {
         if let c = CurrencyQuery.parse(q) { out.append(.currency(CurrencyResult(query: c, rates: rates))) }
         else if let u = UnitConversion.convert(q) { out.append(.unit(u)) }
         if let v = Calculator.evaluate(q) { out.append(.calc(Calculator.format(v))) }
-        out += otpSearch(q).prefix(8).map { .otp($0) }
+        out += otpSearch(q).map { .otp($0) }
         let t = now()
         let ranked = apps.compactMap { app -> (AppEntry, Int)? in
             guard let s = AppEntry.bestScore(query: q, keys: app.keys) else { return nil }
