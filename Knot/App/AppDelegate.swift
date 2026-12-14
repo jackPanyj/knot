@@ -69,6 +69,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         actions.feedback = { FeedbackController.show() }
         let usedBefore = settings.hasUsedBefore
         FeedbackController.checkCrashOnLaunch(settings: settings)
+        MemoryWatch.shared.start()
         let updates = UpdateManager(settings: settings)
         UpdateManager.shared = updates
         updates.start()
@@ -323,6 +324,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func handle(_ result: CaptureResult) {
+        MemoryWatch.shared.note("capture:\(result.action)")
         let scale = result.screen.scale
         let style = CaptureStyle(shadow: settings.captureRegionShadow, corner: settings.captureCorner, background: settings.captureBackground)
         switch result.action {
@@ -395,6 +397,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         launcher.onTranslate = { [weak self] text in self?.translationPanel.show(text: text, near: nil) }
         launcher.onToolCommand = { [weak self] id in
             guard let self else { return }
+            MemoryWatch.shared.note("command:\(id)")
             if id == "settings" { self.settingsWindow.show(); return }
             if id == "twoFactor" { self.settingsWindow.show(page: .twoFactor); return }
             if let action = HotkeyAction(rawValue: id) { self.handlers[action]?() }
@@ -423,6 +426,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func setHandler(_ action: HotkeyAction, _ handler: @escaping () -> Void) {
-        handlers[action] = handler
+        handlers[action] = {
+            MemoryWatch.shared.note(action.rawValue)
+            handler()
+        }
     }
 }

@@ -10,6 +10,8 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 
 ### 改进 · Improved
 
+- 反馈文件里带上 Knot 当时的内存；内存峰值明显上涨时日志会记下最近做过的操作，方便定位 · Feedback files include Knot's memory use, and the log notes recent actions when memory jumps
+
 ### 修复 · Fixed
 
 ## 0.2.4 · 2026-12-14

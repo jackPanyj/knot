@@ -43,6 +43,7 @@ enum FeedbackBundle {
         macOS \(ProcessInfo.processInfo.operatingSystemVersionString)
         机型 \(sysctl("hw.model")) · \(sysctl("machdep.cpu.brand_string")) · 内存 \(mem) GB
         语言 \(Locale.preferredLanguages.first ?? "?")
+        Knot 内存 \(MemoryStats.current().now) MB（峰值 \(MemoryStats.current().peak) MB）
         """
     }
 
