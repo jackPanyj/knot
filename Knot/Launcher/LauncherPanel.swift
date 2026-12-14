@@ -504,6 +504,12 @@ final class LauncherController<Home: View, Detail: View> {
         removeKeys()
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] e in
             guard let self, e.window === self.panel, e.modifierFlags.contains(.command) else { return e }
+            // ⌘, 打开设置（这里最早拿到按键，比窗口的快捷键处理更稳）
+            if FloatingPanel.isCommandComma(e), let open = FloatingPanel.openSettings {
+                open()
+                self.panel?.close()
+                return nil
+            }
             // 选中文件时：⌘↩ 在 Finder 中显示，⌘C 复制路径
             if case .file(let f)? = self.model.selected, self.model.route == .home {
                 if e.keyCode == 36 || e.keyCode == 76 {

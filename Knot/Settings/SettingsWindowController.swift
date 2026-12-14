@@ -100,6 +100,8 @@ final class SettingsWindowController {
     private let status: SettingsStatus
     private let clearClipboard: () -> Void
     var widgetStore: WidgetDataStore?
+    var twoFactorStore: TwoFactorStore = .shared
+    var windowForTesting: NSWindow? { window }
 
     init(settings: AppSettings, status: SettingsStatus, clearClipboard: @escaping () -> Void) {
         self.settings = settings
@@ -110,7 +112,7 @@ final class SettingsWindowController {
     func show(page: SettingsPage? = nil) {
         if let page { status.page = page }
         if window == nil {
-            let root = SettingsRoot(settings: settings, status: status, clearClipboard: clearClipboard, widgetStore: widgetStore)
+            let root = SettingsRoot(settings: settings, status: status, clearClipboard: clearClipboard, widgetStore: widgetStore, twoFactorStore: twoFactorStore)
                 .frame(minWidth: 780, minHeight: 520)
             let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 820, height: 560),
                              styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
@@ -118,9 +120,16 @@ final class SettingsWindowController {
             w.titlebarAppearsTransparent = true
             w.toolbarStyle = .unified
             w.isReleasedWhenClosed = false
+            // 窗口上次留在别的桌面时也挪到当前桌面打开，不然「打开」就像没反应
+            w.collectionBehavior.insert(.moveToActiveSpace)
             w.contentView = NSHostingView(rootView: root)
             w.center()
             window = w
+        }
+        if let w = window {
+            AppLog.shared.write("settings show: visible=\(w.isVisible) onActiveSpace=\(w.isOnActiveSpace) appActive=\(NSApp.isActive)")
+            // Knot 不是前台 App 时（启动器是不激活的浮窗）激活请求可能被系统拒绝；先强制放到最前
+            w.orderFrontRegardless()
         }
         NSApp.activate()
         window?.makeKeyAndOrderFront(nil)

@@ -40,4 +40,23 @@ struct PanelSettingsShortcutTests {
         #expect(p.performKeyEquivalent(with: e))
         #expect(opened == 1)
     }
+
+    /// 中文输入法可能把逗号给成全角「，」，或者开着大写锁定：按键位认，照样打开设置；⌘⇧, 这类组合不算
+    @Test func commandCommaWithIMEOrCapsLock() throws {
+        var opened = 0
+        FloatingPanel.openSettings = { opened += 1 }
+        defer { FloatingPanel.openSettings = nil }
+        func press(_ chars: String, _ flags: NSEvent.ModifierFlags) throws -> Bool {
+            let p = FloatingPanel(contentRect: NSRect(x: -4000, y: -4000, width: 100, height: 100), closesOnResignKey: true, borderless: true)
+            let e = try #require(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0,
+                                                  windowNumber: p.windowNumber, context: nil, characters: chars,
+                                                  charactersIgnoringModifiers: chars, isARepeat: false, keyCode: 43))
+            return p.performKeyEquivalent(with: e)
+        }
+        #expect(try press("，", .command))
+        #expect(try press(",", [.command, .capsLock]))
+        #expect(opened == 2)
+        #expect(try !press("<", [.command, .shift]))
+        #expect(opened == 2)
+    }
 }

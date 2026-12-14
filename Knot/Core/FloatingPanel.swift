@@ -74,11 +74,18 @@ final class FloatingPanel: NSPanel {
     /// ⌘, 打开设置（AppDelegate 注入）
     static var openSettings: (() -> Void)?
 
+    /// ⌘,：按键位（43）或字符认（中文输入法可能给全角「，」），忽略大写锁定；带 ⇧⌥⌃ 的不算
+    static func isCommandComma(_ e: NSEvent) -> Bool {
+        let flags = e.modifierFlags.intersection([.command, .shift, .option, .control])
+        guard flags == .command else { return false }
+        return e.keyCode == 43 || [",", "，"].contains(e.charactersIgnoringModifiers ?? "")
+    }
+
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
-        if event.type == .keyDown, event.charactersIgnoringModifiers == ",",
-           event.modifierFlags.intersection(.deviceIndependentFlagsMask) == .command, let open = Self.openSettings {
-            close()
+        if event.type == .keyDown, Self.isCommandComma(event), let open = Self.openSettings {
+            // 先开设置再关浮窗：反过来的话焦点先还给别的 App，设置窗口可能开在它后面
             open()
+            close()
             return true
         }
         if event.type == .keyDown, let action = MainMenu.editAction(chars: event.charactersIgnoringModifiers, flags: event.modifierFlags),
