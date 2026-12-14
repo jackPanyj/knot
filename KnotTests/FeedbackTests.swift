@@ -40,6 +40,16 @@ struct CrashReportTests {
         #expect(CrashReports.newer(than: Date().addingTimeInterval(-60), in: dir).count == 1)
     }
 
+    /// 跑测试时测试进程崩了也会记成 Knot-*.ips（测试宿主就是 Knot.app），这种不算 Knot 崩溃
+    @Test func ignoresTestRunCrashes() throws {
+        let dir = try tempDir("crash-xctest")
+        try (#"{"app_name":"Knot"}"# + "\n" + #"{"usedImages":[{"name":"XCTestCore"}],"threads":[]}"#)
+            .write(to: dir.appendingPathComponent("Knot-2026-12-14-203541.ips"), atomically: true, encoding: .utf8)
+        try (#"{"app_name":"Knot"}"# + "\n" + #"{"usedImages":[{"name":"AppKit"}],"threads":[]}"#)
+            .write(to: dir.appendingPathComponent("Knot-2026-12-14-110423.ips"), atomically: true, encoding: .utf8)
+        #expect(CrashReports.list(in: dir).map(\.url.lastPathComponent) == ["Knot-2026-12-14-110423.ips"])
+    }
+
     /// 第一次（没记录过）不弹，只记下最新那份；之后有更新的才弹
     @Test func promptDecision() {
         let t = Date()

@@ -9,9 +9,15 @@ enum CrashReports {
     static func list(in dir: URL = directory) -> [Report] {
         let urls = (try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
         return urls
-            .filter { $0.lastPathComponent.hasPrefix("Knot-") && $0.pathExtension == "ips" }
+            .filter { $0.lastPathComponent.hasPrefix("Knot-") && $0.pathExtension == "ips" && !isTestRun($0) }
             .map { Report(url: $0, date: (try? $0.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast) }
             .sorted { $0.date > $1.date }
+    }
+
+    /// 测试进程崩溃（测试宿主就是 Knot.app，系统也记成 Knot-*.ips）：加载了 XCTest 框架
+    private static func isTestRun(_ url: URL) -> Bool {
+        guard let data = try? Data(contentsOf: url) else { return false }
+        return data.range(of: Data("XCTestCore".utf8)) != nil
     }
 
     static func newer(than date: Date, in dir: URL = directory) -> [Report] { list(in: dir).filter { $0.date > date } }
