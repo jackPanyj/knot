@@ -38,3 +38,21 @@ struct LocalizationCoverageTests {
         #expect(en.localizedString(forKey: "截图", value: nil, table: "Localizable") == "Screenshot")
     }
 }
+
+struct EnglishPluralTests {
+    /// 英文单复数：1 Account / 3 Accounts，不能出现 "1 Accounts"
+    @Test func accountCounts() throws {
+        let app = Bundle(for: AppSettings.self)
+        let en = try #require(app.path(forResource: "en", ofType: "lproj").flatMap(Bundle.init(path:)))
+        let locale = Locale(identifier: "en")
+        func f(_ key: String, _ args: CVarArg...) -> String {
+            String(format: en.localizedString(forKey: key, value: nil, table: "Localizable"), locale: locale, arguments: args)
+        }
+        #expect(f("%lld 个账号", 1) == "1 Account")
+        #expect(f("%lld 个账号", 3) == "3 Accounts")
+        #expect(f("已添加 %lld 个账号", 1) == "Added 1 account")
+        #expect(f("已添加 %lld 个账号", 3) == "Added 3 accounts")
+        #expect(f("已添加 %lld 个账号，可以接着扫下一张", 1) == "Added 1 account. You can scan the next one.")
+        #expect(f("%@ 等 %lld 个账号", "GitHub", 3) == "GitHub (3 accounts)")
+    }
+}

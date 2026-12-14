@@ -2,7 +2,7 @@
 
 **English** · [简体中文](README.zh-CN.md)
 
-A tiny native macOS menu bar app that replaces five tools: a launcher with widgets, screenshots, screen recording, translation and clipboard history, plus Ask AI. Written in Swift (AppKit + SwiftUI) with no third-party libraries, about 11 MB.
+A small native macOS menu bar app that replaces a handful of tools: a launcher with widgets, screenshots, screen recording, translation, clipboard history and two-factor codes, plus Ask AI. Written in Swift (AppKit + SwiftUI) with no third-party libraries: about 14 MB installed, a 4–5 MB download.
 
 ![Knot demo](docs/media/demo.gif)
 
@@ -27,6 +27,7 @@ Get the latest `Knot-x.y.z.dmg` from [Releases](https://github.com/jackPanyj/kno
 | **Screenshots** | Select an area or click a window. Annotate (shapes, arrows, text, mosaic, highlighter, numbered steps), OCR, translate, scrolling capture, background beautify with gradients, pin to screen. |
 | **Recording** | Record an area, a window or a screen to MP4 with countdown, pause/resume, restart, click highlights, optional system audio, microphone and webcam bubble. Trim the ends afterwards or export a GIF. |
 | **Clipboard** | Searchable history of text, rich text, images and files. Paste with ↩ or ⌘1–9, keep items on top, or pin any item on screen. |
+| **Two-factor codes** | Google Authenticator-style 6-digit codes generated locally. Import accounts by scanning Google Authenticator's export QR code with the camera; type `2fa` in the launcher to copy a code. See [below](#two-factor-codes). |
 | **Pin to screen** | Pin the clipboard on screen like Snipaste's F3: images as-is, text as a card, color values as swatches. Pins can rotate, flip, go click-through and hide all at once. |
 
 The interface is available in English and Simplified Chinese and follows the system language. You can change it in Settings → General → Language.
@@ -56,11 +57,25 @@ While taking a screenshot: drag to select, click to pick a window, ↩ or double
 | Screen & System Audio Recording | Screenshots, screenshot translation, recording, scrolling capture |
 | Accessibility | Reading selected text, pasting from clipboard history, auto-scroll in scrolling capture |
 | Calendar | The Calendar widget (only when you add it) |
-| Camera / Microphone | Webcam bubble and microphone in recordings (only when you turn them on) |
+| Camera | Scanning two-factor QR codes, and the webcam bubble in recordings (only when you use them) |
+| Microphone | Recording your voice (only when you turn it on) |
 
 ## Two-factor codes
 
-Knot can generate Google Authenticator-style 6-digit codes locally. Add accounts in **Settings → Two-Factor**: scan a QR code with the camera (including Google Authenticator's *Export accounts* code, which moves many accounts at once), scan one on screen, import an image, or paste an `otpauth://` link or secret key. Then type `2fa` in the launcher to list all codes, or `2fa` plus a space and a name to filter (e.g. `2fa github`), and press ↩ to copy the current code. Secret keys stay in this Mac's Keychain.
+Knot generates Google Authenticator-style 6-digit codes locally.
+
+**Adding accounts** (Settings → Two-Factor → Add Account):
+- **Scan with Camera**: point it at Google Authenticator's *Transfer accounts → Export accounts* QR code to move many accounts at once (several codes are scanned one after another).
+- **Scan QR Code on Screen**: for the QR code a website shows when you turn on two-factor.
+- **Import from Image**, **Import from Clipboard** (an `otpauth://` link or a QR image), or **Enter Secret Key** by hand.
+
+**Using codes in the launcher**:
+- `2fa` lists every code; `2fa github` (keyword, space, name) filters by issuer or account. ↩ copies the current code.
+- Other keywords work too: `otp`, `totp`, `mfa`, `验证码`, `两步验证`, `动态码`, `yzm`, `lbyz`.
+- A plain search such as `slack` never shows codes. If an account matches, a hint row says "Slack has a two-factor code"; ↩ on it switches to `2fa slack`.
+- Searching `authenticator` or `two factor` finds the **Two-Factor Codes** command, which does the same.
+
+Secret keys stay in this Mac's Keychain; only issuer and account names are in the settings file.
 
 ## Reporting problems
 
@@ -93,9 +108,9 @@ scripts/release.sh 0.3.0 "notes"   # bump version, test, tag, build the DMG, pub
 
 `project.yml` pins a signing certificate fingerprint and team ID. Replace them with your own to build.
 
-Translations live in `Knot/Localizable.xcstrings` (source language: Simplified Chinese). After adding strings, run `scripts/build.sh` and then `python3 scripts/sync-strings.py [extra.json]`; `LocalizationCoverageTests` fails if any string is missing English.
+Translations live in `Knot/Localizable.xcstrings` (source language: Simplified Chinese). After adding strings, run `scripts/build.sh` and then `python3 scripts/sync-strings.py [extra.json]`; `LocalizationCoverageTests` fails if any string is missing English. Plural forms (e.g. "1 Account / 3 Accounts") are set by hand as variations in the catalog, and the script keeps them.
 
-Data locations: settings in `~/Library/Preferences/com.jack.knot.plist`; clipboard history and widget cache in `~/Library/Application Support/Knot/`; API keys in the Keychain (service `com.jack.knot`).
+Data locations: settings in `~/Library/Preferences/com.jack.knot.plist`; clipboard history and widget cache in `~/Library/Application Support/Knot/`; log in `~/Library/Logs/Knot/`; API keys and two-factor secrets in the Keychain (service `com.jack.knot`).
 
 ## License
 

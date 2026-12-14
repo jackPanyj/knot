@@ -32,11 +32,15 @@ extra = json.load(open(sys.argv[1])) if len(sys.argv) > 1 else {}
 
 strings, missing = {}, []
 for k in sorted(keys):
-    en = extra.get(k) or old.get(k, {}).get("localizations", {}).get("en", {}).get("stringUnit", {}).get("value")
+    old_en = old.get(k, {}).get("localizations", {}).get("en", {})
+    en = extra.get(k) or old_en.get("stringUnit", {}).get("value")
     # 中文也显式写一份：开发语言是英文（别的语言回落英文），没有中文表的话中文系统也会显示英文
     loc = {"zh-Hans": {"stringUnit": {"state": "translated", "value": k}}}
     if en:
         loc["en"] = {"stringUnit": {"state": "translated", "value": en}}
+    elif "variations" in old_en:
+        # 单复数等变体（1 Account / 3 Accounts）是手工配的，原样保留
+        loc["en"] = old_en
     else:
         missing.append(k)
     strings[k] = {"localizations": loc}

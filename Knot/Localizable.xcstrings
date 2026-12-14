@@ -150,7 +150,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ and %lld more accounts"
+            "value": "%@ (%lld accounts)"
           }
         },
         "zh-Hans": {
@@ -212,9 +212,21 @@
     "%lld 个账号": {
       "localizations": {
         "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld Accounts"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Account"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Accounts"
+                }
+              }
+            }
           }
         },
         "zh-Hans": {
@@ -3364,9 +3376,21 @@
     "已添加 %lld 个账号": {
       "localizations": {
         "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Added %lld accounts"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Added %lld account"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Added %lld accounts"
+                }
+              }
+            }
           }
         },
         "zh-Hans": {
@@ -3380,9 +3404,21 @@
     "已添加 %lld 个账号，可以接着扫下一张": {
       "localizations": {
         "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Added %lld accounts. You can scan the next one."
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Added %lld account. You can scan the next one."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Added %lld accounts. You can scan the next one."
+                }
+              }
+            }
           }
         },
         "zh-Hans": {
