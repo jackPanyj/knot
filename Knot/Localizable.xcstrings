@@ -449,6 +449,22 @@
         }
       }
     },
+    "GitHub 返回 %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub returned %lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub 返回 %lld"
+          }
+        }
+      }
+    },
     "Google 翻译": {
       "localizations": {
         "en": {
@@ -525,6 +541,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Google 翻译（免 key）"
+          }
+        }
+      }
+    },
+    "Knot %@ 可以更新了": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Knot %@ is available"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Knot %@ 可以更新了"
           }
         }
       }
@@ -1005,6 +1037,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "从首页移除"
+          }
+        }
+      }
+    },
+    "以后再说": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Later"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以后再说"
           }
         }
       }
@@ -2657,6 +2705,22 @@
         }
       }
     },
+    "已是最新版本": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You’re up to date"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已是最新版本"
+          }
+        }
+      }
+    },
     "已暂停 %@": {
       "localizations": {
         "en": {
@@ -2829,6 +2893,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "当前天气、24 小时气温、7 天预报（Open-Meteo，免费）"
+          }
+        }
+      }
+    },
+    "当前版本 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current version %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前版本 %@"
+          }
+        }
+      }
+    },
+    "当前版本 %@。下载后把 Knot 拖进「应用程序」替换旧版，再从菜单退出 Knot 重新打开。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You have %@. After downloading, drag Knot into Applications to replace the old one, then quit Knot from the menu and open it again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前版本 %@。下载后把 Knot 拖进「应用程序」替换旧版，再从菜单退出 Knot 重新打开。"
           }
         }
       }
@@ -4129,6 +4225,38 @@
         }
       }
     },
+    "检查更新…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check for Updates…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查更新…"
+          }
+        }
+      }
+    },
+    "检查更新失败": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t check for updates"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查更新失败"
+          }
+        }
+      }
+    },
     "椭圆": {
       "localizations": {
         "en": {
@@ -4573,6 +4701,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "点这里去 系统设置 → 隐私与安全性 → 日历，打开 Knot"
+          }
+        }
+      }
+    },
+    "版本 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "版本 %@"
           }
         }
       }
@@ -5297,6 +5441,22 @@
         }
       }
     },
+    "自动检查更新": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check automatically"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动检查更新"
+          }
+        }
+      }
+    },
     "自动检测": {
       "localizations": {
         "en": {
@@ -5729,6 +5889,22 @@
         }
       }
     },
+    "跳过这个版本": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skip This Version"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跳过这个版本"
+          }
+        }
+      }
+    },
     "转成 GIF，存在同一个目录，并复制到剪贴板": {
       "localizations": {
         "en": {
@@ -5933,6 +6109,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "返回（esc）"
+          }
+        }
+      }
+    },
+    "还没有发布过版本": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No release has been published yet"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没有发布过版本"
           }
         }
       }

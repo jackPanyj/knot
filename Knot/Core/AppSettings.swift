@@ -37,6 +37,13 @@ final class AppSettings: ObservableObject {
     @Published var beautifyPreset: BeautifyPreset { didSet { defaults.set(beautifyPreset.rawValue, forKey: "beautifyPreset") } }
     /// 钉到桌面的小组件（位置、在不在最上层）
     @Published var pinnedWidgets: [PinnedWidget] { didSet { save(pinnedWidgets, "pinnedWidgets") } }
+    /// 每天自动去 GitHub 看有没有新版本
+    @Published var autoCheckUpdates: Bool { didSet { defaults.set(autoCheckUpdates, forKey: "autoCheckUpdates") } }
+    @Published var skippedUpdateVersion: String? { didSet { defaults.set(skippedUpdateVersion, forKey: "skippedUpdateVersion") } }
+    var lastUpdateCheck: Date? {
+        get { defaults.object(forKey: "lastUpdateCheck") as? Date }
+        set { defaults.set(newValue, forKey: "lastUpdateCheck") }
+    }
     @Published var clipboardMaxItems: Int { didSet { defaults.set(clipboardMaxItems, forKey: "clipboardMaxItems") } }
     @Published var clipboardMaxDays: Int { didSet { defaults.set(clipboardMaxDays, forKey: "clipboardMaxDays") } }
     @Published var clipboardExcludedBundleIDs: [String] { didSet { defaults.set(clipboardExcludedBundleIDs, forKey: "clipboardExcludedBundleIDs") } }
@@ -97,6 +104,8 @@ final class AppSettings: ObservableObject {
         captureBackground = CaptureBackground(rawValue: defaults.string(forKey: "captureBackground") ?? "") ?? .transparent
         beautifyPreset = BeautifyPreset(rawValue: defaults.string(forKey: "beautifyPreset") ?? "") ?? .mist
         pinnedWidgets = Self.load(defaults, "pinnedWidgets") ?? []
+        autoCheckUpdates = defaults.object(forKey: "autoCheckUpdates") as? Bool ?? true
+        skippedUpdateVersion = defaults.string(forKey: "skippedUpdateVersion")
         clipboardMaxItems = defaults.object(forKey: "clipboardMaxItems") as? Int ?? 1000
         clipboardMaxDays = defaults.object(forKey: "clipboardMaxDays") as? Int ?? 30
         clipboardExcludedBundleIDs = defaults.stringArray(forKey: "clipboardExcludedBundleIDs") ?? Self.defaultExcludedBundleIDs

@@ -24,6 +24,12 @@ struct GeneralTab: View {
     var body: some View {
         Form {
             Toggle("开机自动启动", isOn: $settings.launchAtLogin)
+            LabeledContent("版本 \(UpdateChecker.currentVersion)") {
+                HStack {
+                    Toggle("自动检查更新", isOn: $settings.autoCheckUpdates)
+                    Button("检查更新…") { Task { await UpdateManager.shared?.check(manual: true) } }
+                }
+            }
             LabeledContent("语言") {
                 HStack {
                     Picker("", selection: $settings.appLanguage) {

@@ -59,6 +59,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self.menuBar?.setClipboardPaused(self.settings.clipboardPaused)
         }
         actions.settings = { [weak self] in self?.settingsWindow.show() }
+        actions.checkUpdates = { Task { await UpdateManager.shared?.check(manual: true) } }
+        let updates = UpdateManager(settings: settings)
+        UpdateManager.shared = updates
+        updates.start()
         FloatingPanel.openSettings = { [weak self] in self?.settingsWindow.show() }
         menuBar = MenuBarController(actions: actions)
         menuBar?.setClipboardPaused(settings.clipboardPaused)

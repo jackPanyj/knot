@@ -12,13 +12,14 @@ struct MenuActions {
     var togglePins: () -> Void = {}
     var toggleClipboardPause: () -> Void = {}
     var settings: () -> Void = {}
+    var checkUpdates: () -> Void = {}
 }
 
 /// 菜单栏图标和菜单
 @MainActor
 final class MenuBarController: NSObject {
-    nonisolated static let entryTitles = [String(localized: "截图"), String(localized: "录屏"), String(localized: "截图翻译"), String(localized: "输入翻译"), String(localized: "剪贴板历史"), String(localized: "启动器"), String(localized: "剪贴板贴到屏幕"), String(localized: "隐藏 / 显示全部钉图"), String(localized: "暂停记录剪贴板"), String(localized: "设置…"), String(localized: "退出 Knot")]
-    private static let pauseIndex = 8, settingsIndex = 9, quitIndex = 10
+    nonisolated static let entryTitles = [String(localized: "截图"), String(localized: "录屏"), String(localized: "截图翻译"), String(localized: "输入翻译"), String(localized: "剪贴板历史"), String(localized: "启动器"), String(localized: "剪贴板贴到屏幕"), String(localized: "隐藏 / 显示全部钉图"), String(localized: "暂停记录剪贴板"), String(localized: "设置…"), String(localized: "检查更新…"), String(localized: "退出 Knot")]
+    private static let pauseIndex = 8, settingsIndex = 9, updateIndex = 10, quitIndex = 11
 
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private var menu: NSMenu?
@@ -97,6 +98,9 @@ final class MenuBarController: NSObject {
             menu.addItem(item)
             items.append(item)
         }
+        let update = NSMenuItem(title: Self.entryTitles[Self.updateIndex], action: #selector(checkUpdates), keyEquivalent: "")
+        update.target = self
+        menu.addItem(update)
         menu.addItem(.separator())
         let quit = NSMenuItem(title: Self.entryTitles[Self.quitIndex], action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         menu.addItem(quit)
@@ -112,6 +116,7 @@ final class MenuBarController: NSObject {
     @objc private func launcher() { actions.launcher() }
     @objc private func pinClipboard() { actions.pinClipboard() }
     @objc private func togglePins() { actions.togglePins() }
+    @objc private func checkUpdates() { actions.checkUpdates() }
     @objc private func togglePause() { actions.toggleClipboardPause() }
     @objc private func settings() { actions.settings() }
 }
