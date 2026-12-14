@@ -10,7 +10,7 @@ final class SettingsStatus: ObservableObject {
 }
 
 enum SettingsPage: String, CaseIterable, Identifiable {
-    case general, hotkeys, widgets, ai, translation, clipboard, permissions
+    case general, hotkeys, widgets, ai, translation, clipboard, twoFactor, permissions
     var id: String { rawValue }
 
     var title: String {
@@ -21,6 +21,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .ai: "AI"
         case .translation: String(localized: "翻译")
         case .clipboard: String(localized: "剪贴板")
+        case .twoFactor: String(localized: "两步验证")
         case .permissions: String(localized: "权限")
         }
     }
@@ -33,6 +34,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .ai: "sparkles"
         case .translation: "character.bubble"
         case .clipboard: "doc.on.clipboard"
+        case .twoFactor: "lock.rotation"
         case .permissions: "lock.shield"
         }
     }
@@ -45,6 +47,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .ai: .orange
         case .translation: .teal
         case .clipboard: .purple
+        case .twoFactor: .mint
         case .permissions: .green
         }
     }
@@ -78,6 +81,7 @@ struct SettingsRoot: View {
                 case .ai: AISettingsPage(settings: settings)
                 case .translation: TranslationTab(settings: settings)
                 case .clipboard: ClipboardTab(settings: settings, clear: clearClipboard)
+                case .twoFactor: TwoFactorPage(store: .shared)
                 case .permissions: PermissionsTab()
                 }
             }

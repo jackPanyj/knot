@@ -113,6 +113,22 @@
         }
       }
     },
+    "%@里没有找到两步验证的二维码或密钥": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No two-factor QR code or key found in the %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@里没有找到两步验证的二维码或密钥"
+          }
+        }
+      }
+    },
     "%@（与 %@ 冲突）": {
       "localizations": {
         "en": {
@@ -189,6 +205,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld 核"
+          }
+        }
+      }
+    },
+    "%lld 秒后更新": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refreshes in %llds"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 秒后更新"
           }
         }
       }
@@ -577,6 +609,22 @@
         }
       }
     },
+    "Knot 没有摄像头权限": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Knot doesn’t have camera access"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Knot 没有摄像头权限"
+          }
+        }
+      }
+    },
     "Knot 设置": {
       "localizations": {
         "en": {
@@ -897,6 +945,22 @@
         }
       }
     },
+    "两步验证": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two-Factor"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "两步验证"
+          }
+        }
+      }
+    },
     "严重": {
       "localizations": {
         "en": {
@@ -1041,6 +1105,22 @@
         }
       }
     },
+    "从图片导入…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import from Image…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从图片导入…"
+          }
+        }
+      }
+    },
     "从正在运行的 App 添加": {
       "localizations": {
         "en": {
@@ -1053,6 +1133,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "从正在运行的 App 添加"
+          }
+        }
+      }
+    },
+    "从谷歌验证器搬过来：在手机上打开谷歌验证器 → 右上角菜单 → 转移账号 → 导出账号，选好账号后会显示二维码，用「用摄像头扫码」对准它即可（账号多时会分成几张，依次扫）。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moving from Google Authenticator: on your phone, open Google Authenticator → menu → Transfer accounts → Export accounts. Pick the accounts, then point Scan with Camera at the QR code it shows. With many accounts there may be several codes; scan each one."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从谷歌验证器搬过来：在手机上打开谷歌验证器 → 右上角菜单 → 转移账号 → 导出账号，选好账号后会显示二维码，用「用摄像头扫码」对准它即可（账号多时会分成几张，依次扫）。"
           }
         }
       }
@@ -1505,6 +1601,86 @@
         }
       }
     },
+    "删除": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除"
+          }
+        }
+      }
+    },
+    "删除…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除…"
+          }
+        }
+      }
+    },
+    "删除「%@」？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete “%@”?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除「%@」？"
+          }
+        }
+      }
+    },
+    "删除后就不能在 Knot 里生成这个账号的验证码了；手机上的验证器不受影响。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Knot will no longer generate codes for this account. Your phone’s authenticator isn’t affected."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除后就不能在 Knot 里生成这个账号的验证码了；手机上的验证器不受影响。"
+          }
+        }
+      }
+    },
+    "到「系统设置 → 隐私与安全性 → 摄像头」里打开 Knot。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn on Knot in System Settings → Privacy & Security → Camera."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "到「系统设置 → 隐私与安全性 → 摄像头」里打开 Knot。"
+          }
+        }
+      }
+    },
     "刷新失败，显示的是上次的数据：%@": {
       "localizations": {
         "en": {
@@ -1837,6 +2013,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "反馈问题…"
+          }
+        }
+      }
+    },
+    "发行方（比如 GitHub）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Issuer (e.g. GitHub)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发行方（比如 GitHub）"
           }
         }
       }
@@ -2513,6 +2705,22 @@
         }
       }
     },
+    "复制验证码": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy Code"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "复制验证码"
+          }
+        }
+      }
+    },
     "多云": {
       "localizations": {
         "en": {
@@ -2721,6 +2929,22 @@
         }
       }
     },
+    "密钥只保存在这台 Mac 的钥匙串里，不会上传。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Secret keys are stored only in this Mac’s Keychain and never uploaded."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "密钥只保存在这台 Mac 的钥匙串里，不会上传。"
+          }
+        }
+      }
+    },
     "小": {
       "localizations": {
         "en": {
@@ -2897,6 +3121,22 @@
         }
       }
     },
+    "已复制「%@」的验证码": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copied the code for “%@”"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已复制「%@」的验证码"
+          }
+        }
+      }
+    },
     "已复制到剪贴板": {
       "localizations": {
         "en": {
@@ -2941,6 +3181,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "已暂停 %@"
+          }
+        }
+      }
+    },
+    "已添加 %lld 个账号": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Added %lld accounts"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已添加 %lld 个账号"
+          }
+        }
+      }
+    },
+    "已添加 %lld 个账号，可以接着扫下一张": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Added %lld accounts. You can scan the next one."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已添加 %lld 个账号，可以接着扫下一张"
           }
         }
       }
@@ -3633,6 +3905,22 @@
         }
       }
     },
+    "打开系统设置": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open System Settings"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开系统设置"
+          }
+        }
+      }
+    },
     "打开翻译窗口": {
       "localizations": {
         "en": {
@@ -3681,6 +3969,38 @@
         }
       }
     },
+    "扫描两步验证二维码": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scan Two-Factor QR Code"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "扫描两步验证二维码"
+          }
+        }
+      }
+    },
+    "扫描屏幕上的二维码": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scan QR Code on Screen"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "扫描屏幕上的二维码"
+          }
+        }
+      }
+    },
     "找不到 Claude 命令行：%@": {
       "localizations": {
         "en": {
@@ -3709,6 +4029,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "找不到城市「%@」，换个写法试试（中英文都行）"
+          }
+        }
+      }
+    },
+    "把二维码对准摄像头": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Point the QR code at the camera"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把二维码对准摄像头"
           }
         }
       }
@@ -4337,6 +4673,22 @@
         }
       }
     },
+    "未命名": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Untitled"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未命名"
+          }
+        }
+      }
+    },
     "未设置": {
       "localizations": {
         "en": {
@@ -4705,6 +5057,22 @@
         }
       }
     },
+    "没有找到摄像头": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No camera found"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有找到摄像头"
+          }
+        }
+      }
+    },
     "没有日程": {
       "localizations": {
         "en": {
@@ -4785,6 +5153,22 @@
         }
       }
     },
+    "添加": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加"
+          }
+        }
+      }
+    },
     "添加小组件": {
       "localizations": {
         "en": {
@@ -4797,6 +5181,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "添加小组件"
+          }
+        }
+      }
+    },
+    "添加账号": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add Account"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加账号"
           }
         }
       }
@@ -5085,6 +5485,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "生成反馈文件失败"
+          }
+        }
+      }
+    },
+    "用摄像头扫码": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scan with Camera"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用摄像头扫码"
           }
         }
       }
@@ -5405,6 +5821,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "粘贴"
+          }
+        }
+      }
+    },
+    "粘贴 otpauth:// 链接或密钥": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paste an otpauth:// link or secret key"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "粘贴 otpauth:// 链接或密钥"
           }
         }
       }
@@ -6145,6 +6577,22 @@
         }
       }
     },
+    "账号": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Account"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "账号"
+          }
+        }
+      }
+    },
     "货币换算": {
       "localizations": {
         "en": {
@@ -6301,6 +6749,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "输入或粘贴要翻译的文字…"
+          }
+        }
+      }
+    },
+    "输入的内容": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "text you entered"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "输入的内容"
           }
         }
       }
@@ -6497,6 +6961,22 @@
         }
       }
     },
+    "还没有账号。用下面的方式添加，之后在启动器里输入账号名或「2fa」就能复制验证码。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No accounts yet. Add one below, then type its name or 2fa in the launcher to copy the code."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没有账号。用下面的方式添加，之后在启动器里输入账号名或「2fa」就能复制验证码。"
+          }
+        }
+      }
+    },
     "还没有配置 AI：在 设置 → AI 里添加（Claude Code、OpenAI、DeepSeek 等）": {
       "localizations": {
         "en": {
@@ -6545,6 +7025,22 @@
         }
       }
     },
+    "这个二维码不是两步验证的": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This QR code isn’t a two-factor code"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个二维码不是两步验证的"
+          }
+        }
+      }
+    },
     "这个插件已经不在了": {
       "localizations": {
         "en": {
@@ -6557,6 +7053,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "这个插件已经不在了"
+          }
+        }
+      }
+    },
+    "这些账号已经添加过了": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "These accounts were already added"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这些账号已经添加过了"
           }
         }
       }
@@ -6781,6 +7293,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "重启 Knot 生效"
+          }
+        }
+      }
+    },
+    "重命名": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rename"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重命名"
+          }
+        }
+      }
+    },
+    "重命名…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rename…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重命名…"
           }
         }
       }

@@ -9,7 +9,7 @@
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>在启动器的日历小组件里显示今天的日程（设置里加了日历卡才会用）。</string>
 	<key>NSCameraUsageDescription</key>
-	<string>录屏时在角落显示摄像头小窗（设置里打开才会用）。</string>
+	<string>录屏时显示摄像头小窗（设置里打开才会用），以及你主动扫描两步验证二维码时使用。</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>录屏时录下你的声音（可在设置里关掉）。</string>
 </dict>

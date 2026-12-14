@@ -372,6 +372,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             launcher?.open(route)
         })
         pinnedWidgets = pinned
+        launcher.model.otpSearch = { TwoFactorStore.shared.matches($0) }
         launcher.detailCount = { route in
             if case .plugin(let id, _) = route { return store.plugin(id)?.output?.detail?.items.count ?? 0 }
             return 0

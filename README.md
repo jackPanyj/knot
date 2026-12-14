@@ -58,6 +58,10 @@ While taking a screenshot: drag to select, click to pick a window, ↩ or double
 | Calendar | The Calendar widget (only when you add it) |
 | Camera / Microphone | Webcam bubble and microphone in recordings (only when you turn them on) |
 
+## Two-factor codes
+
+Knot can generate Google Authenticator-style 6-digit codes locally. Add accounts in **Settings → Two-Factor**: scan a QR code with the camera (including Google Authenticator's *Export accounts* code, which moves many accounts at once), scan one on screen, import an image, or paste an `otpauth://` link or secret key. Then type the account name or `2fa` in the launcher and press ↩ to copy the current code. Secret keys stay in this Mac's Keychain.
+
 ## Reporting problems
 
 Use **Report a Problem…** in the menu bar. Knot creates a zip on your Desktop with your description, system info, its own log (`~/Library/Logs/Knot/knot.log`) and the latest crash reports, and copies the file so you can paste it into a chat. Your username in paths is replaced with `~`, and the log never contains clipboard contents or text you typed. If Knot crashed, it asks on the next launch whether to create this file.

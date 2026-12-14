@@ -7,6 +7,7 @@ enum LauncherItem: Equatable, Identifiable {
     case calc(String)
     case currency(CurrencyResult)
     case unit(UnitResult)
+    case otp(OTPAccount)
     case translate(String)
     case askAI(String)
     /// 接着上一段对话问
@@ -21,6 +22,7 @@ enum LauncherItem: Equatable, Identifiable {
         case .calc(let v): "calc:" + v
         case .currency(let c): "cur:\(c.amountText)\(c.from)\(c.to)"
         case .unit(let u): "unit:\(u.amountText)\(u.fromSymbol)\(u.toSymbol)"
+        case .otp(let a): "otp:\(a.id)"
         case .translate(let t): "tr:" + t
         case .askAI(let t): "ai:" + t
         case .continueAI(let t): "aic:" + t
@@ -72,6 +74,8 @@ final class LauncherViewModel: ObservableObject {
     private let now: () -> Date
     /// 按文件名搜文件（Spotlight）；结果晚到，回调里带上当时的查询
     var fileSearch: ((String, @escaping ([FileHit]) -> Void) -> Void)?
+    /// 两步验证账号搜索（输入 2fa / 账号名）
+    var otpSearch: (String) -> [OTPAccount] = { _ in [] }
     private var fileHits: [FileHit] = []
     private var fileHitsQuery = ""
     /// 输入的是路径（/ 或 ~ 开头）
@@ -108,6 +112,7 @@ final class LauncherViewModel: ObservableObject {
         if let c = CurrencyQuery.parse(q) { out.append(.currency(CurrencyResult(query: c, rates: rates))) }
         else if let u = UnitConversion.convert(q) { out.append(.unit(u)) }
         if let v = Calculator.evaluate(q) { out.append(.calc(Calculator.format(v))) }
+        out += otpSearch(q).prefix(8).map { .otp($0) }
         let t = now()
         let ranked = apps.compactMap { app -> (AppEntry, Int)? in
             guard let s = AppEntry.bestScore(query: q, keys: app.keys) else { return nil }

@@ -1,24 +1,54 @@
 {
-  "sourceLanguage" : "zh-Hans",
-  "strings" : {
-    "NSCalendarsFullAccessUsageDescription" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Shows today's events in the launcher's Calendar widget (only if you add the Calendar card)." } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "在启动器的日历小组件里显示今天的日程（设置里加了日历卡才会用）。" } }
+  "sourceLanguage": "zh-Hans",
+  "strings": {
+    "NSCalendarsFullAccessUsageDescription": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shows today's events in the launcher's Calendar widget (only if you add the Calendar card)."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在启动器的日历小组件里显示今天的日程（设置里加了日历卡才会用）。"
+          }
+        }
       }
     },
-    "NSCameraUsageDescription" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Shows a camera bubble in the corner while recording (only if turned on in Settings)." } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "录屏时在角落显示摄像头小窗（设置里打开才会用）。" } }
+    "NSCameraUsageDescription": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shows a camera bubble while recording (if turned on in Settings) and scans two-factor QR codes when you ask it to."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "录屏时显示摄像头小窗（设置里打开才会用），以及你主动扫描两步验证二维码时使用。"
+          }
+        }
       }
     },
-    "NSMicrophoneUsageDescription" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Records your voice while screen recording (can be turned off in Settings)." } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "录屏时录下你的声音（可在设置里关掉）。" } }
+    "NSMicrophoneUsageDescription": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Records your voice while screen recording (can be turned off in Settings)."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "录屏时录下你的声音（可在设置里关掉）。"
+          }
+        }
       }
     }
   },
-  "version" : "1.0"
+  "version": "1.0"
 }

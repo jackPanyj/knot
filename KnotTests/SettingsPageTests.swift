@@ -4,7 +4,7 @@ import Foundation
 
 struct SettingsPageTests {
     @Test func sidebarOrder() {
-        #expect(SettingsPage.allCases.map(\.title) == ["通用", "快捷键", "小组件", "AI", "翻译", "剪贴板", "权限"])
+        #expect(SettingsPage.allCases.map(\.title) == ["通用", "快捷键", "小组件", "AI", "翻译", "剪贴板", "两步验证", "权限"])
         #expect(Set(SettingsPage.allCases.map(\.icon)).count == SettingsPage.allCases.count)
     }
 
