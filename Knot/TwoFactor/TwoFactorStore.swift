@@ -58,13 +58,19 @@ final class TwoFactorStore: ObservableObject {
     }
 
     /// 输入这些词（或者它们的前两个字以上）列出全部账号
-    static let listAllKeywords = ["2fa", "otp", "totp", "mfa", "验证码", "两步验证", "动态码", "yzm", "lbyz", "dtm"]
+    nonisolated static let listAllKeywords = ["2fa", "otp", "totp", "mfa", "验证码", "两步验证", "动态码", "yzm", "lbyz", "dtm"]
+
+    /// 是不是「列出全部验证码」的关键词（至少 2 个字符的前缀）
+    nonisolated static func isListAllQuery(_ query: String) -> Bool {
+        let q = query.trimmingCharacters(in: .whitespaces).lowercased()
+        return q.count >= 2 && listAllKeywords.contains { $0.hasPrefix(q) }
+    }
 
     /// 启动器里怎么搜到：关键词列出全部；否则按发行方、账号名匹配（至少 2 个字符）
     func matches(_ query: String) -> [OTPAccount] {
         let q = query.trimmingCharacters(in: .whitespaces).lowercased()
         guard q.count >= 2 else { return [] }
-        if Self.listAllKeywords.contains(where: { $0.hasPrefix(q) }) { return accounts }
+        if Self.isListAllQuery(q) { return accounts }
         return accounts.filter { $0.issuer.lowercased().contains(q) || $0.name.lowercased().contains(q) }
     }
 

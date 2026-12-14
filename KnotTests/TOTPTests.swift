@@ -185,3 +185,31 @@ struct LauncherOTPTests {
         #expect(vm.items.filter { if case .otp = $0 { true } else { false } }.count == 17)
     }
 }
+
+@MainActor
+struct LauncherOTPOrderTests {
+    private func vm(apps: [AppEntry], accounts: [OTPAccount]) -> LauncherViewModel {
+        let vm = LauncherViewModel(apps: apps, usage: UsageStore(defaults: UserDefaults(suiteName: "jt-otp-order-\(UUID().uuidString)")!))
+        let store = accounts
+        vm.otpSearch = { q in TwoFactorStore.isListAllQuery(q) || q.count >= 2 ? store.filter { TwoFactorStore.isListAllQuery(q) || $0.issuer.lowercased().contains(q.lowercased()) } : [] }
+        return vm
+    }
+    private let slackApp = AppEntry(name: "Slack", url: URL(fileURLWithPath: "/Applications/Slack.app"), bundleID: "com.tinyspeck.slackmacgap",
+                                    keys: AppEntry.keys(name: "Slack", fileName: "Slack"))
+    private let slackOTP = OTPAccount(issuer: "Slack", name: "me", secret: Data("s".utf8))
+
+    /// 输入名字时先给应用（多半是想打开 App），验证码排在应用后面
+    @Test func nameQueryPutsAppsFirst() {
+        let m = vm(apps: [slackApp], accounts: [slackOTP])
+        m.query = "slack"
+        guard case .app? = m.items.first else { Issue.record("first should be app: \(m.items)"); return }
+        #expect(m.items.contains { if case .otp = $0 { true } else { false } })
+    }
+
+    /// 输入 2fa / 验证码 这类关键词：验证码排第一
+    @Test func listAllQueryPutsCodesFirst() {
+        let m = vm(apps: [slackApp], accounts: [slackOTP])
+        m.query = "2fa"
+        guard case .otp? = m.items.first else { Issue.record("first should be otp: \(m.items)"); return }
+    }
+}

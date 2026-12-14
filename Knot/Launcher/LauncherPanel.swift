@@ -145,6 +145,8 @@ struct LauncherView<Home: View, Detail: View>: View {
                 Section(title: String(localized: "应用"), rows: apps), Section(title: String(localized: "文件"), rows: files),
                 Section(title: String(localized: "命令"), rows: other)]
             .filter { !$0.rows.isEmpty }
+            // 分组按结果的实际顺序排，键盘选中的第一项就是显示的第一行
+            .sorted { $0.rows[0].0 < $1.rows[0].0 }
     }
 
     private var results: some View {
