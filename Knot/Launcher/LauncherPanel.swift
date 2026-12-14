@@ -127,18 +127,20 @@ struct LauncherView<Home: View, Detail: View>: View {
 
     private var sections: [Section] {
         var money: [(Int, LauncherItem)] = [], calc: [(Int, LauncherItem)] = [], tools: [(Int, LauncherItem)] = [],
-            apps: [(Int, LauncherItem)] = [], other: [(Int, LauncherItem)] = []
+            apps: [(Int, LauncherItem)] = [], files: [(Int, LauncherItem)] = [], other: [(Int, LauncherItem)] = []
         for (i, item) in model.items.enumerated() {
             switch item {
             case .currency: money.append((i, item))
             case .calc: calc.append((i, item))
             case .command: tools.append((i, item))
             case .app: apps.append((i, item))
+            case .file: files.append((i, item))
             case .translate, .askAI, .continueAI: other.append((i, item))
             }
         }
         return [Section(title: String(localized: "货币换算"), rows: money), Section(title: String(localized: "计算器"), rows: calc), Section(title: "Knot", rows: tools),
-                Section(title: String(localized: "应用"), rows: apps), Section(title: String(localized: "命令"), rows: other)]
+                Section(title: String(localized: "应用"), rows: apps), Section(title: String(localized: "文件"), rows: files),
+                Section(title: String(localized: "命令"), rows: other)]
             .filter { !$0.rows.isEmpty }
     }
 
@@ -208,6 +210,17 @@ struct LauncherView<Home: View, Detail: View>: View {
                 Spacer()
                 if let n = appNumber(index) { Text("⌘\(n)").font(.ks(size: 11)).foregroundStyle(.tertiary) }
                 Text("应用").font(.ks(size: 12)).foregroundStyle(.secondary)
+            }
+            .padding(.horizontal, 10).frame(height: UIScale.s(38))
+            .background(RoundedRectangle(cornerRadius: 8).fill(selected ? Color.primary.opacity(0.1) : .clear))
+        case .file(let f):
+            HStack(spacing: 10) {
+                Image(nsImage: IconCache.icon(for: f.url)).resizable().frame(width: UIScale.s(22), height: UIScale.s(22))
+                Text(f.url.lastPathComponent.isEmpty ? "/" : f.url.lastPathComponent).font(.ks(size: 13.5)).lineLimit(1)
+                Text((f.displayPath() as NSString).deletingLastPathComponent).font(.ks(size: 12)).foregroundStyle(.secondary)
+                    .lineLimit(1).truncationMode(.head)
+                Spacer()
+                Text(f.isDirectory ? "文件夹" : "文件").font(.ks(size: 12)).foregroundStyle(.secondary)
             }
             .padding(.horizontal, 10).frame(height: UIScale.s(38))
             .background(RoundedRectangle(cornerRadius: 8).fill(selected ? Color.primary.opacity(0.1) : .clear))
@@ -311,6 +324,10 @@ struct LauncherView<Home: View, Detail: View>: View {
         case .translate?: return [(String(localized: "翻译"), "↩"), (String(localized: "问 AI"), "Tab")]
         case .askAI?: return [(String(localized: "问 AI"), "↩")]
         case .continueAI?: return [(String(localized: "接着问"), "↩")]
+        case .file?:
+            var hints = [(String(localized: "打开"), "↩"), (String(localized: "在 Finder 中显示"), "⌘↩"), (String(localized: "复制路径"), "⌘C")]
+            if model.isPathQuery { hints.append((String(localized: "补全"), "Tab")) }
+            return hints
         case nil: return []
         }
     }
@@ -331,6 +348,7 @@ enum IconCache {
 @MainActor
 final class LauncherController<Home: View, Detail: View> {
     let model = LauncherViewModel(apps: [], usage: UsageStore())
+    private let spotlight = SpotlightSearch()
     private var panel: FloatingPanel?
     private var keyMonitor: Any?
     private var lastScan = Date.distantPast
@@ -350,6 +368,7 @@ final class LauncherController<Home: View, Detail: View> {
     init(@ViewBuilder home: @escaping () -> Home, @ViewBuilder detail: @escaping (LauncherRoute, Binding<Int>) -> Detail) {
         self.home = home
         self.detail = detail
+        model.fileSearch = { [spotlight] q, done in spotlight.search(q, done: done) }
         rescan()
         model.rates = rateStore.rates
         rateStore.onUpdate = { [weak self] in self?.model.rates = $0 }
@@ -430,6 +449,11 @@ final class LauncherController<Home: View, Detail: View> {
             return true
         case #selector(NSResponder.insertTab(_:)):
             let q = model.query.trimmingCharacters(in: .whitespacesAndNewlines)
+            // 输入路径时 Tab = 补全成选中的那一项（像终端）
+            if model.route == .home, model.isPathQuery {
+                if case .file(let f)? = model.selected { model.query = PathQuery.completion(for: f, query: q) }
+                return true
+            }
             if model.route == .home, !q.isEmpty { askAI(q) }
             return true
         case #selector(NSResponder.insertBacktab(_:)):
@@ -464,8 +488,22 @@ final class LauncherController<Home: View, Detail: View> {
     private func installKeys() {
         removeKeys()
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] e in
-            guard let self, e.window === self.panel, e.modifierFlags.contains(.command),
-                  let n = Int(e.charactersIgnoringModifiers ?? ""), (1...9).contains(n), let app = self.model.app(at: n) else { return e }
+            guard let self, e.window === self.panel, e.modifierFlags.contains(.command) else { return e }
+            // 选中文件时：⌘↩ 在 Finder 中显示，⌘C 复制路径
+            if case .file(let f)? = self.model.selected, self.model.route == .home {
+                if e.keyCode == 36 || e.keyCode == 76 {
+                    self.panel?.close()
+                    NSWorkspace.shared.activateFileViewerSelecting([f.url])
+                    return nil
+                }
+                if e.charactersIgnoringModifiers?.lowercased() == "c" {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(f.url.path, forType: .string)
+                    self.panel?.close()
+                    return nil
+                }
+            }
+            guard let n = Int(e.charactersIgnoringModifiers ?? ""), (1...9).contains(n), let app = self.model.app(at: n) else { return e }
             self.activate(.app(app))
             return nil
         }
@@ -502,6 +540,9 @@ final class LauncherController<Home: View, Detail: View> {
         case .translate(let t):
             panel?.close()
             onTranslate?(t)
+        case .file(let f):
+            panel?.close()
+            NSWorkspace.shared.open(f.url)
         }
     }
 

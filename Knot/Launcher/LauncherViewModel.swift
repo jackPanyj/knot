@@ -10,6 +10,8 @@ enum LauncherItem: Equatable, Identifiable {
     case askAI(String)
     /// 接着上一段对话问
     case continueAI(String)
+    /// 文件或文件夹（输入路径，或按文件名搜到的）
+    case file(FileHit)
 
     var id: String {
         switch self {
@@ -20,6 +22,7 @@ enum LauncherItem: Equatable, Identifiable {
         case .translate(let t): "tr:" + t
         case .askAI(let t): "ai:" + t
         case .continueAI(let t): "aic:" + t
+        case .file(let f): "file:" + f.url.path
         }
     }
 }
@@ -65,6 +68,12 @@ final class LauncherViewModel: ObservableObject {
     var rates: CurrencyRates? { didSet { recompute() } }
     var usage: UsageStore
     private let now: () -> Date
+    /// 按文件名搜文件（Spotlight）；结果晚到，回调里带上当时的查询
+    var fileSearch: ((String, @escaping ([FileHit]) -> Void) -> Void)?
+    private var fileHits: [FileHit] = []
+    private var fileHitsQuery = ""
+    /// 输入的是路径（/ 或 ~ 开头）
+    var isPathQuery: Bool { PathQuery.isPath(query.trimmingCharacters(in: .whitespaces)) }
 
     init(apps: [AppEntry], usage: UsageStore, now: @escaping () -> Date = Date.init) {
         self.apps = apps
@@ -76,6 +85,23 @@ final class LauncherViewModel: ObservableObject {
         let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
         if case .ai = route { items = []; selection = 0; return }
         guard !q.isEmpty else { items = []; selection = 0; return }
+        // 路径：只列文件
+        if PathQuery.isPath(q) {
+            items = PathQuery.hits(q).map { .file($0) }
+            selection = 0
+            return
+        }
+        if q != fileHitsQuery { fileHits = [] }
+        if q.count >= 2, q != fileHitsQuery, let search = fileSearch {
+            search(q) { [weak self] hits in
+                guard let self, self.query.trimmingCharacters(in: .whitespacesAndNewlines) == q else { return }
+                self.fileHitsQuery = q
+                self.fileHits = hits
+                let keep = self.selected?.id
+                self.recompute()
+                if let keep, let i = self.items.firstIndex(where: { $0.id == keep }) { self.selection = i }
+            }
+        }
         var out: [LauncherItem] = []
         if let c = CurrencyQuery.parse(q) { out.append(.currency(CurrencyResult(query: c, rates: rates))) }
         if let v = Calculator.evaluate(q) { out.append(.calc(Calculator.format(v))) }
@@ -96,6 +122,7 @@ final class LauncherViewModel: ObservableObject {
             out += commands.prefix(3).map { .command($0.0) }
         }
         out += ranked.prefix(9).map { .app($0.0) }
+        if q == fileHitsQuery { out += fileHits.map { .file($0) } }
         out.append(.askAI(q))
         if !ai.history.isEmpty { out.append(.continueAI(q)) }
         out.append(.translate(q))
