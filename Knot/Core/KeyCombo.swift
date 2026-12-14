@@ -47,7 +47,7 @@ struct KeyCombo: Codable, Hashable, Sendable {
 
 /// 需要全局快捷键的功能
 enum HotkeyAction: String, CaseIterable, Codable, Sendable {
-    case capture, record, selectionTranslate, captureTranslate, inputTranslate, clipboard, launcher
+    case capture, record, selectionTranslate, captureTranslate, inputTranslate, clipboard, launcher, pinClipboard, togglePins
 
     var title: String {
         switch self {
@@ -58,6 +58,8 @@ enum HotkeyAction: String, CaseIterable, Codable, Sendable {
         case .inputTranslate: String(localized: "输入翻译")
         case .clipboard: String(localized: "剪贴板历史")
         case .launcher: String(localized: "启动器")
+        case .pinClipboard: String(localized: "剪贴板贴到屏幕")
+        case .togglePins: String(localized: "隐藏 / 显示全部钉图")
         }
     }
 }

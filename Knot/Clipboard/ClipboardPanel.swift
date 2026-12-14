@@ -73,7 +73,7 @@ struct ClipboardPanelView: View {
                 }
             }
             Divider()
-            Text("↩ 粘贴   ⌘C 复制   ⌘1~9 快速粘贴   ⌘P 钉住   ⌘⌫ 删除   esc 关闭")
+            Text("↩ 粘贴   ⌘C 复制   ⌘T 贴到屏幕   ⌘1~9 快速粘贴   ⌘P 置顶   ⌘⌫ 删除   esc 关闭")
                 .font(.system(size: 11)).foregroundStyle(.secondary)
                 .padding(.vertical, 6)
         }
@@ -233,6 +233,11 @@ final class ClipboardPanelController {
         if chars == "c", let item = model.selected {
             Paster.write(item, store: model.store)
             panel?.close()
+            return true
+        }
+        if chars == "t", let item = model.selected {
+            panel?.close()
+            if let c = ClipboardPin.content(of: item) { ClipboardPin.pin(c) } else { NSSound.beep() }
             return true
         }
         if chars == "p", let item = model.selected {

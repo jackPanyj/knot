@@ -51,6 +51,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         actions.inputTranslate = { [weak self] in self?.handlers[.inputTranslate]?() }
         actions.clipboard = { [weak self] in self?.handlers[.clipboard]?() }
         actions.launcher = { [weak self] in self?.handlers[.launcher]?() }
+        actions.pinClipboard = { [weak self] in self?.handlers[.pinClipboard]?() }
+        actions.togglePins = { [weak self] in self?.handlers[.togglePins]?() }
         actions.toggleClipboardPause = { [weak self] in
             guard let self else { return }
             self.settings.clipboardPaused.toggle()
@@ -94,7 +96,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let running = Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier))
         hotkeyConflicts = HotkeyConflicts.conflicts(hotkeys: settings.hotkeys, runningBundleIDs: running, system: SystemShortcuts.current())
         menuBar?.setWarning(!hotkeys.failed.isEmpty || !hotkeyConflicts.isEmpty)
-        let menuOrder: [HotkeyAction] = [.capture, .record, .captureTranslate, .inputTranslate, .clipboard, .launcher]
+        let menuOrder: [HotkeyAction] = [.capture, .record, .captureTranslate, .inputTranslate, .clipboard, .launcher, .pinClipboard, .togglePins]
         var hints: [Int: String] = [:]
         for (index, action) in menuOrder.enumerated() {
             let text = settings.hotkeys[action]?.display ?? ""
@@ -161,6 +163,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
         setHandler(.record) { [weak self] in self?.toggleRecording() }
+        // 剪贴板贴到屏幕（像 Snipaste 的 F3）；剪贴板里没有能贴的就响一声
+        setHandler(.pinClipboard) { if !ClipboardPin.pinCurrentPasteboard() { NSSound.beep() } }
+        setHandler(.togglePins) { PinWindow.toggleAll() }
         menuBar?.onStopRecording = { [weak self] in self?.stopRecording() }
         setHandler(.captureTranslate) { [weak self] in
             guard let self else { return }

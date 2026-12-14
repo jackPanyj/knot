@@ -32,7 +32,7 @@ struct PinTests {
         PinWindow.closeAll()
         PinWindow.pin(image(), scale: 1, at: CGRect(x: -5000, y: -5000, width: 40, height: 30))
         let titles = PinWindow.last?.contextMenu().items.filter { !$0.isSeparatorItem }.map(\.title) ?? []
-        #expect(titles == ["复制", "保存", "原始大小", "半透明", "关闭", "关闭全部钉图"])
+        #expect(titles == ["复制", "保存", "原始大小", "半透明", "鼠标穿透", "向左旋转", "向右旋转", "水平翻转", "垂直翻转", "关闭", "关闭全部钉图"])
         PinWindow.closeAll()
     }
 

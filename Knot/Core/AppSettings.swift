@@ -16,6 +16,8 @@ final class AppSettings: ObservableObject {
         .clipboard: KeyCombo(keyCode: UInt32(kVK_ANSI_V), modifiers: UInt32(optionKey)),
         // 默认 ⌥Space：⌘Space 一般被 Spotlight 占着（和 Raycast、Alfred 一样）。老用户没改过的保留 ⌘Space，见 init
         .launcher: KeyCombo(keyCode: UInt32(kVK_Space), modifiers: UInt32(optionKey)),
+        .pinClipboard: KeyCombo(keyCode: UInt32(kVK_ANSI_V), modifiers: UInt32(controlKey | cmdKey)),
+        .togglePins: KeyCombo(keyCode: UInt32(kVK_ANSI_H), modifiers: UInt32(controlKey | cmdKey)),
     ]
 
     static let defaultExcludedBundleIDs = [

@@ -641,18 +641,18 @@
         }
       }
     },
-    "↩ 粘贴   ⌘C 复制   ⌘1~9 快速粘贴   ⌘P 钉住   ⌘⌫ 删除   esc 关闭": {
+    "↩ 粘贴   ⌘C 复制   ⌘T 贴到屏幕   ⌘1~9 快速粘贴   ⌘P 置顶   ⌘⌫ 删除   esc 关闭": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "↩ Paste   ⌘C Copy   ⌘1~9 Quick paste   ⌘P Pin   ⌘⌫ Delete   esc Close"
+            "value": "↩ Paste   ⌘C Copy   ⌘T Pin to screen   ⌘1–9 Quick paste   ⌘P Keep on top   ⌘⌫ Delete   esc Close"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "↩ 粘贴   ⌘C 复制   ⌘1~9 快速粘贴   ⌘P 钉住   ⌘⌫ 删除   esc 关闭"
+            "value": "↩ 粘贴   ⌘C 复制   ⌘T 贴到屏幕   ⌘1~9 快速粘贴   ⌘P 置顶   ⌘⌫ 删除   esc 关闭"
           }
         }
       }
@@ -1473,6 +1473,22 @@
         }
       }
     },
+    "剪贴板贴到屏幕": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pin Clipboard to Screen"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剪贴板贴到屏幕"
+          }
+        }
+      }
+    },
     "剪辑 · %@": {
       "localizations": {
         "en": {
@@ -1809,6 +1825,38 @@
         }
       }
     },
+    "向右旋转": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rotate Right"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "向右旋转"
+          }
+        }
+      }
+    },
+    "向左旋转": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rotate Left"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "向左旋转"
+          }
+        }
+      }
+    },
     "启动器": {
       "localizations": {
         "en": {
@@ -2109,6 +2157,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "在选区里往下滚，或点「自动滚动」"
+          }
+        }
+      }
+    },
+    "垂直翻转": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flip Vertical"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "垂直翻转"
           }
         }
       }
@@ -4173,6 +4237,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "毛毛雨"
+          }
+        }
+      }
+    },
+    "水平翻转": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flip Horizontal"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "水平翻转"
           }
         }
       }
@@ -6401,6 +6481,22 @@
         }
       }
     },
+    "隐藏 / 显示全部钉图": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide / Show All Pins"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隐藏 / 显示全部钉图"
+          }
+        }
+      }
+    },
     "雷阵雨": {
       "localizations": {
         "en": {
@@ -6525,6 +6621,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "默认翻译成"
+          }
+        }
+      }
+    },
+    "鼠标穿透": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Click-Through"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鼠标穿透"
           }
         }
       }

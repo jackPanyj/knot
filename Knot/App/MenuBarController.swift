@@ -8,6 +8,8 @@ struct MenuActions {
     var inputTranslate: () -> Void = {}
     var clipboard: () -> Void = {}
     var launcher: () -> Void = {}
+    var pinClipboard: () -> Void = {}
+    var togglePins: () -> Void = {}
     var toggleClipboardPause: () -> Void = {}
     var settings: () -> Void = {}
 }
@@ -15,8 +17,8 @@ struct MenuActions {
 /// 菜单栏图标和菜单
 @MainActor
 final class MenuBarController: NSObject {
-    nonisolated static let entryTitles = [String(localized: "截图"), String(localized: "录屏"), String(localized: "截图翻译"), String(localized: "输入翻译"), String(localized: "剪贴板历史"), String(localized: "启动器"), String(localized: "暂停记录剪贴板"), String(localized: "设置…"), String(localized: "退出 Knot")]
-    private static let pauseIndex = 6, settingsIndex = 7, quitIndex = 8
+    nonisolated static let entryTitles = [String(localized: "截图"), String(localized: "录屏"), String(localized: "截图翻译"), String(localized: "输入翻译"), String(localized: "剪贴板历史"), String(localized: "启动器"), String(localized: "剪贴板贴到屏幕"), String(localized: "隐藏 / 显示全部钉图"), String(localized: "暂停记录剪贴板"), String(localized: "设置…"), String(localized: "退出 Knot")]
+    private static let pauseIndex = 8, settingsIndex = 9, quitIndex = 10
 
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private var menu: NSMenu?
@@ -86,7 +88,8 @@ final class MenuBarController: NSObject {
     private func buildMenu() {
         let menu = NSMenu()
         let selectors: [Selector] = [#selector(capture), #selector(record), #selector(captureTranslate), #selector(inputTranslate),
-                                     #selector(clipboard), #selector(launcher), #selector(togglePause), #selector(settings)]
+                                     #selector(clipboard), #selector(launcher), #selector(pinClipboard), #selector(togglePins),
+                                     #selector(togglePause), #selector(settings)]
         for (index, selector) in selectors.enumerated() {
             if index == Self.pauseIndex || index == Self.settingsIndex { menu.addItem(.separator()) }
             let item = NSMenuItem(title: Self.entryTitles[index], action: selector, keyEquivalent: index == Self.settingsIndex ? "," : "")
@@ -107,6 +110,8 @@ final class MenuBarController: NSObject {
     @objc private func inputTranslate() { actions.inputTranslate() }
     @objc private func clipboard() { actions.clipboard() }
     @objc private func launcher() { actions.launcher() }
+    @objc private func pinClipboard() { actions.pinClipboard() }
+    @objc private func togglePins() { actions.togglePins() }
     @objc private func togglePause() { actions.toggleClipboardPause() }
     @objc private func settings() { actions.settings() }
 }

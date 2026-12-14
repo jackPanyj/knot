@@ -9,8 +9,11 @@ final class PinWindow: NSPanel {
     static var openCount: Int { open.count }
     static var last: PinWindow? { open.last }
 
-    private let baseSize: NSSize
-    private let image: CGImage
+    private var baseSize: NSSize
+    private var image: CGImage
+    var currentImage: CGImage { image }
+    /// 开鼠标穿透前的透明度（关掉时恢复）
+    private var alphaBeforePassthrough: CGFloat = 1
     private let scale: CGFloat
     private var zoom: CGFloat = 1
     /// 右上角的关闭按钮，鼠标移到钉图上才出现
@@ -25,6 +28,22 @@ final class PinWindow: NSPanel {
 
     static func closeAll() {
         for w in open { w.close() }
+    }
+
+    static var visibleCount: Int { open.filter(\.isVisible).count }
+
+    /// 有显示着的就全部藏起来；都藏着就全部显示，并取消鼠标穿透（穿透后点不到它，这是找回来的办法）
+    static func toggleAll() {
+        if open.contains(where: \.isVisible) {
+            open.forEach { $0.orderOut(nil) }
+        } else {
+            open.forEach { $0.orderFrontRegardless() }
+            clearPassthroughAll()
+        }
+    }
+
+    static func clearPassthroughAll() {
+        open.forEach { $0.setPassthrough(false) }
     }
 
     private init(image: CGImage, scale: CGFloat, frame: CGRect) {
@@ -82,6 +101,12 @@ final class PinWindow: NSPanel {
         m.addItem(.separator())
         add(String(localized: "原始大小"), #selector(resetZoom), "0")
         add(String(localized: "半透明"), #selector(translucentAction))
+        add(String(localized: "鼠标穿透"), #selector(passthroughAction))
+        m.addItem(.separator())
+        add(String(localized: "向左旋转"), #selector(rotateLeftAction))
+        add(String(localized: "向右旋转"), #selector(rotateRightAction))
+        add(String(localized: "水平翻转"), #selector(flipHAction))
+        add(String(localized: "垂直翻转"), #selector(flipVAction))
         m.addItem(.separator())
         add(String(localized: "关闭"), #selector(closeAction))
         add(String(localized: "关闭全部钉图"), #selector(closeAllAction))
@@ -102,6 +127,62 @@ final class PinWindow: NSPanel {
     @objc private func translucentAction() { toggleTranslucent() }
     @objc private func closeAction() { close() }
     @objc private func closeAllAction() { Self.closeAll() }
+    @objc private func passthroughAction() { setPassthrough(true) }
+    @objc private func rotateLeftAction() { rotate(clockwise: false) }
+    @objc private func rotateRightAction() { rotate(clockwise: true) }
+    @objc private func flipHAction() { flip(horizontal: true) }
+    @objc private func flipVAction() { flip(horizontal: false) }
+
+    /// 鼠标穿透：点击直接穿到下面的窗口，同时变半透明（对着设计稿写代码）。
+    /// 开了以后点不到它了：按「隐藏 / 显示全部钉图」两下，或菜单栏「取消钉图穿透」恢复
+    func setPassthrough(_ on: Bool) {
+        guard on != ignoresMouseEvents else { return }
+        if on {
+            alphaBeforePassthrough = alphaValue
+            alphaValue = min(alphaValue, 0.45)
+            setHovering(false)
+        } else {
+            alphaValue = alphaBeforePassthrough
+        }
+        ignoresMouseEvents = on
+    }
+
+    /// 旋转 90°，左上角不动
+    func rotate(clockwise: Bool) {
+        let w = image.width, h = image.height
+        guard let ctx = Self.context(width: h, height: w) else { return }
+        if clockwise {
+            ctx.translateBy(x: 0, y: CGFloat(w))
+            ctx.rotate(by: -.pi / 2)
+        } else {
+            ctx.translateBy(x: CGFloat(h), y: 0)
+            ctx.rotate(by: .pi / 2)
+        }
+        ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
+        replace(ctx.makeImage(), size: NSSize(width: baseSize.height, height: baseSize.width))
+    }
+
+    func flip(horizontal: Bool) {
+        let w = image.width, h = image.height
+        guard let ctx = Self.context(width: w, height: h) else { return }
+        if horizontal { ctx.translateBy(x: CGFloat(w), y: 0); ctx.scaleBy(x: -1, y: 1) }
+        else { ctx.translateBy(x: 0, y: CGFloat(h)); ctx.scaleBy(x: 1, y: -1) }
+        ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
+        replace(ctx.makeImage(), size: baseSize)
+    }
+
+    private func replace(_ img: CGImage?, size: NSSize) {
+        guard let img else { return }
+        image = img
+        baseSize = size
+        contentView?.layer?.contents = img
+        setZoom(zoom)
+    }
+
+    private static func context(width: Int, height: Int) -> CGContext? {
+        CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                  space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+    }
 
     /// 半透明（方便对照着下面的内容）和不透明之间切换
     func toggleTranslucent() {
