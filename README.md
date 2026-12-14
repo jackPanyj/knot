@@ -20,7 +20,7 @@ Get the latest `Knot-x.y.z.dmg` from [Releases](https://github.com/jackPanyj/kno
 
 | | |
 |---|---|
-| **Launcher** | Search apps (English, Chinese, pinyin and initials), files by name (Spotlight), Knot commands with their hotkeys, math (`12*3+4`) and currency conversion (`100 usd to jpy`). Type a path starting with `/` or `~` to open it: Tab completes, ⌘↩ shows it in Finder, ⌘C copies the path. |
+| **Launcher** | Search apps (English, Chinese, pinyin and initials), files by name (Spotlight), Knot commands with their hotkeys, math (`12*3+4`), currency conversion (`100 usd to jpy`) and unit conversion (`10 km to mi`, `30°C`, `1 GB to MB`; length, weight, temperature, area, volume, speed and data size, Chinese units included). Type a path starting with `/` or `~` to open it: Tab completes, ⌘↩ shows it in Finder, ⌘C copies the path. |
 | **Widgets** | A 4×2 grid on the launcher home: System (CPU trend, memory pressure, disk, battery, network, top apps), Weather, Calendar, plus your own script plugins. Cards come in small, medium and large, and any card can be pinned to the desktop. |
 | **Ask AI** | Type a question and press **Tab**. Answers stream in the launcher and you can ask follow-ups. Works with your Claude subscription (local Claude Code), Anthropic, OpenAI, DeepSeek, OpenRouter, Ollama or any OpenAI-compatible API. |
 | **Translation** | Translate selected text, a screenshot area or typed text. Compare Apple Translation (offline), Google and AI side by side; single words get dictionary entries. |

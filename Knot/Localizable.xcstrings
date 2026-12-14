@@ -1105,6 +1105,22 @@
         }
       }
     },
+    "体积": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volume"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "体积"
+          }
+        }
+      }
+    },
     "使用电池": {
       "localizations": {
         "en": {
@@ -1645,6 +1661,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "半透明"
+          }
+        }
+      }
+    },
+    "单位换算": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unit Conversion"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "单位换算"
           }
         }
       }
@@ -3937,6 +3969,22 @@
         }
       }
     },
+    "数据大小": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Data Size"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "数据大小"
+          }
+        }
+      }
+    },
     "数据来自 Open-Meteo（免费，不用 key），中英文城市名都行。": {
       "localizations": {
         "en": {
@@ -4797,6 +4845,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "清空剪贴板历史…"
+          }
+        }
+      }
+    },
+    "温度": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temperature"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "温度"
           }
         }
       }
@@ -6625,6 +6689,22 @@
         }
       }
     },
+    "速度": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speed"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "速度"
+          }
+        }
+      }
+    },
     "都已经加上了": {
       "localizations": {
         "en": {
@@ -6753,6 +6833,22 @@
         }
       }
     },
+    "重量": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weight"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重量"
+          }
+        }
+      }
+    },
     "钉住：点别处不关闭": {
       "localizations": {
         "en": {
@@ -6813,6 +6909,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "钉在屏幕上 ⌘P"
+          }
+        }
+      }
+    },
+    "长度": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Length"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "长度"
           }
         }
       }
@@ -7069,6 +7181,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "需要日历权限"
+          }
+        }
+      }
+    },
+    "面积": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Area"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "面积"
           }
         }
       }

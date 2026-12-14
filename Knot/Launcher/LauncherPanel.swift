@@ -126,11 +126,12 @@ struct LauncherView<Home: View, Detail: View>: View {
     }
 
     private var sections: [Section] {
-        var money: [(Int, LauncherItem)] = [], calc: [(Int, LauncherItem)] = [], tools: [(Int, LauncherItem)] = [],
+        var money: [(Int, LauncherItem)] = [], units: [(Int, LauncherItem)] = [], calc: [(Int, LauncherItem)] = [], tools: [(Int, LauncherItem)] = [],
             apps: [(Int, LauncherItem)] = [], files: [(Int, LauncherItem)] = [], other: [(Int, LauncherItem)] = []
         for (i, item) in model.items.enumerated() {
             switch item {
             case .currency: money.append((i, item))
+            case .unit: units.append((i, item))
             case .calc: calc.append((i, item))
             case .command: tools.append((i, item))
             case .app: apps.append((i, item))
@@ -138,7 +139,7 @@ struct LauncherView<Home: View, Detail: View>: View {
             case .translate, .askAI, .continueAI: other.append((i, item))
             }
         }
-        return [Section(title: String(localized: "货币换算"), rows: money), Section(title: String(localized: "计算器"), rows: calc), Section(title: "Knot", rows: tools),
+        return [Section(title: String(localized: "货币换算"), rows: money), Section(title: String(localized: "单位换算"), rows: units), Section(title: String(localized: "计算器"), rows: calc), Section(title: "Knot", rows: tools),
                 Section(title: String(localized: "应用"), rows: apps), Section(title: String(localized: "文件"), rows: files),
                 Section(title: String(localized: "命令"), rows: other)]
             .filter { !$0.rows.isEmpty }
@@ -187,6 +188,15 @@ struct LauncherView<Home: View, Detail: View>: View {
                     calcSide(c.resultText.map { "\($0) \(c.to)" } ?? "…", caption: c.resultText == nil ? String(localized: "汇率加载中") : CurrencyQuery.displayName(c.to))
                 }
                 if let rate = c.rateText { Text(rate).font(.ks(size: 10.5)).foregroundStyle(.tertiary) }
+            }
+            .frame(height: UIScale.s(120))
+            .background(RoundedRectangle(cornerRadius: 10).fill(Color.primary.opacity(selected ? 0.1 : 0.04)))
+            .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.primary.opacity(selected ? 0.15 : 0), lineWidth: 1))
+        case .unit(let u):
+            HStack(spacing: 0) {
+                calcSide("\(u.amountText) \(u.fromSymbol)", caption: u.category)
+                Image(systemName: "arrow.right").font(.ks(size: 18, weight: .light)).foregroundStyle(.secondary)
+                calcSide("\(u.resultText) \(u.toSymbol)", caption: u.category)
             }
             .frame(height: UIScale.s(120))
             .background(RoundedRectangle(cornerRadius: 10).fill(Color.primary.opacity(selected ? 0.1 : 0.04)))
@@ -320,7 +330,7 @@ struct LauncherView<Home: View, Detail: View>: View {
         case .command(let c)?:
             if let key = model.commandHotkeys[c.id] { return [(String(localized: "执行"), "↩"), (String(localized: "快捷键"), key)] }
             return [(String(localized: "执行"), "↩")]
-        case .calc?, .currency?: return [(String(localized: "复制结果"), "↩")]
+        case .calc?, .currency?, .unit?: return [(String(localized: "复制结果"), "↩")]
         case .translate?: return [(String(localized: "翻译"), "↩"), (String(localized: "问 AI"), "Tab")]
         case .askAI?: return [(String(localized: "问 AI"), "↩")]
         case .continueAI?: return [(String(localized: "接着问"), "↩")]
@@ -528,6 +538,10 @@ final class LauncherController<Home: View, Detail: View> {
             guard let r = c.resultText else { return }
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(r.replacingOccurrences(of: ",", with: ""), forType: .string)
+            panel?.close()
+        case .unit(let u):
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(u.copyText, forType: .string)
             panel?.close()
         case .command(let c):
             panel?.close()
