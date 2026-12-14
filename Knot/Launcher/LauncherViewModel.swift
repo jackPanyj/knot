@@ -112,10 +112,8 @@ final class LauncherViewModel: ObservableObject {
         if let c = CurrencyQuery.parse(q) { out.append(.currency(CurrencyResult(query: c, rates: rates))) }
         else if let u = UnitConversion.convert(q) { out.append(.unit(u)) }
         if let v = Calculator.evaluate(q) { out.append(.calc(Calculator.format(v))) }
-        // 两步验证码：输入 2fa 这类关键词时排第一；按名字搜到的排在应用后面（输入 slack 多半是想打开 App）
-        let otps = otpSearch(q).map { LauncherItem.otp($0) }
-        let otpFirst = TwoFactorStore.isListAllQuery(q)
-        if otpFirst { out += otps }
+        // 两步验证码：只有输入 2fa 这类关键词（可以加空格再筛选）才出，排第一
+        out += otpSearch(q).map { LauncherItem.otp($0) }
         let t = now()
         let ranked = apps.compactMap { app -> (AppEntry, Int)? in
             guard let s = AppEntry.bestScore(query: q, keys: app.keys) else { return nil }
@@ -133,7 +131,6 @@ final class LauncherViewModel: ObservableObject {
             out += commands.prefix(3).map { .command($0.0) }
         }
         out += ranked.prefix(9).map { .app($0.0) }
-        if !otpFirst { out += otps }
         if q == fileHitsQuery { out += fileHits.map { .file($0) } }
         out.append(.askAI(q))
         if !ai.history.isEmpty { out.append(.continueAI(q)) }

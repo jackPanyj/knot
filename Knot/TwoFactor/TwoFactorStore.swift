@@ -57,21 +57,24 @@ final class TwoFactorStore: ObservableObject {
         save()
     }
 
-    /// 输入这些词（或者它们的前两个字以上）列出全部账号
-    nonisolated static let listAllKeywords = ["2fa", "otp", "totp", "mfa", "验证码", "两步验证", "动态码", "yzm", "lbyz", "dtm"]
+    /// 输入这些词进入验证码模式：单独输入列出全部，后面加空格再输入文字按名字筛选（2fa github）
+    nonisolated static let listAllKeywords = ["2fa", "otp", "totp", "mfa", "验证码", "两步验证", "动态码", "yzm", "lbyz"]
 
-    /// 是不是「列出全部验证码」的关键词（至少 2 个字符的前缀）
-    nonisolated static func isListAllQuery(_ query: String) -> Bool {
-        let q = query.trimmingCharacters(in: .whitespaces).lowercased()
-        return q.count >= 2 && listAllKeywords.contains { $0.hasPrefix(q) }
+    /// 拆开查询：是验证码模式就返回筛选文字（可能为空），否则 nil
+    nonisolated static func filter(in query: String) -> String? {
+        let q = query.trimmingCharacters(in: .whitespaces)
+        let head = q.prefix { !$0.isWhitespace }
+        guard listAllKeywords.contains(head.lowercased()) else { return nil }
+        return q.dropFirst(head.count).trimmingCharacters(in: .whitespaces)
     }
 
-    /// 启动器里怎么搜到：关键词列出全部；否则按发行方、账号名匹配（至少 2 个字符）
+    nonisolated static func isListAllQuery(_ query: String) -> Bool { filter(in: query) != nil }
+
+    /// 启动器里只有验证码模式才出结果：单独输入名字不显示（免得搜 App 时冒出来）
     func matches(_ query: String) -> [OTPAccount] {
-        let q = query.trimmingCharacters(in: .whitespaces).lowercased()
-        guard q.count >= 2 else { return [] }
-        if Self.isListAllQuery(q) { return accounts }
-        return accounts.filter { $0.issuer.lowercased().contains(q) || $0.name.lowercased().contains(q) }
+        guard let f = Self.filter(in: query)?.lowercased() else { return [] }
+        if f.isEmpty { return accounts }
+        return accounts.filter { $0.issuer.lowercased().contains(f) || $0.name.lowercased().contains(f) }
     }
 
     private func save() {

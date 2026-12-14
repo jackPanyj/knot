@@ -1,18 +1,18 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
-    " 列出全部账号，输入账号名只看那一个，回车复制验证码。": {
+    " 列出全部账号，后面加空格再输入名字筛选（比如 ": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": " in the launcher to list all accounts, or type an account name to see just that one. Press Return to copy the code."
+            "value": " to list all accounts, or add a space and a name to filter (e.g. "
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": " 列出全部账号，输入账号名只看那一个，回车复制验证码。"
+            "value": " 列出全部账号，后面加空格再输入名字筛选（比如 "
           }
         }
       }
@@ -8141,6 +8141,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "（空）"
+          }
+        }
+      }
+    },
+    "），回车复制验证码。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "), then press Return to copy the code."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "），回车复制验证码。"
           }
         }
       }

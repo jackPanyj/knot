@@ -108,15 +108,23 @@ struct TwoFactorStoreTests {
         let store = TwoFactorStore(defaults: UserDefaults(suiteName: "knot-2fa-\(UUID().uuidString)")!, secrets: Vault().box)
         store.add([OTPAccount(issuer: "GitHub", name: "alice", secret: Data("a".utf8)),
                    OTPAccount(issuer: "Google", name: "bob@gmail.com", secret: Data("b".utf8))])
-        // 列出全部：完整关键词、关键词的前两个字以上、拼音首字母
-        for q in ["2fa", "2f", "OTP", "mfa", "totp", "验证码", "验证", "两步验证", "两步", "动态码", "yzm", "lbyz"] {
+        // 完整关键词列出全部
+        for q in ["2fa", "2FA", "otp", "mfa", "totp", "验证码", "两步验证", "动态码", "yzm", "lbyz"] {
             #expect(store.matches(q).count == 2, "\(q)")
         }
-        #expect(store.matches("git").map(\.issuer) == ["GitHub"])
-        #expect(store.matches("gmail").map(\.issuer) == ["Google"])
-        #expect(store.matches("g").isEmpty)   // 一个字母太泛，不出
-        #expect(store.matches("weather").isEmpty)
+        // 关键词 + 空格 + 文字：按发行方 / 账号筛选
+        #expect(store.matches("2fa git").map(\.issuer) == ["GitHub"])
+        #expect(store.matches("2fa  gmail").map(\.issuer) == ["Google"])
+        #expect(store.matches("验证码 git").map(\.issuer) == ["GitHub"])
+        #expect(store.matches("2fa weather").isEmpty)
+        #expect(store.matches("2fa ").count == 2)
+        // 单独输入名字、关键词的一部分：不显示验证码（免得搜 App 时冒出来）
+        #expect(store.matches("github").isEmpty)
+        #expect(store.matches("git").isEmpty)
+        #expect(store.matches("to").isEmpty)
+        #expect(store.matches("2f").isEmpty)
     }
+
 }
 
 /// 测试用的假钥匙串
@@ -191,19 +199,24 @@ struct LauncherOTPOrderTests {
     private func vm(apps: [AppEntry], accounts: [OTPAccount]) -> LauncherViewModel {
         let vm = LauncherViewModel(apps: apps, usage: UsageStore(defaults: UserDefaults(suiteName: "jt-otp-order-\(UUID().uuidString)")!))
         let store = accounts
-        vm.otpSearch = { q in TwoFactorStore.isListAllQuery(q) || q.count >= 2 ? store.filter { TwoFactorStore.isListAllQuery(q) || $0.issuer.lowercased().contains(q.lowercased()) } : [] }
+        let real = TwoFactorStore(defaults: UserDefaults(suiteName: "jt-otp-order-s-\(UUID().uuidString)")!, secrets: Vault().box)
+        real.add(store)
+        vm.otpSearch = { real.matches($0) }
         return vm
     }
     private let slackApp = AppEntry(name: "Slack", url: URL(fileURLWithPath: "/Applications/Slack.app"), bundleID: "com.tinyspeck.slackmacgap",
                                     keys: AppEntry.keys(name: "Slack", fileName: "Slack"))
     private let slackOTP = OTPAccount(issuer: "Slack", name: "me", secret: Data("s".utf8))
 
-    /// 输入名字时先给应用（多半是想打开 App），验证码排在应用后面
-    @Test func nameQueryPutsAppsFirst() {
+    /// 单独输入名字：只有应用，不出验证码；2fa + 空格 + 名字：验证码排第一
+    @Test func nameQueryShowsNoCodes() {
         let m = vm(apps: [slackApp], accounts: [slackOTP])
         m.query = "slack"
         guard case .app? = m.items.first else { Issue.record("first should be app: \(m.items)"); return }
-        #expect(m.items.contains { if case .otp = $0 { true } else { false } })
+        #expect(!m.items.contains { if case .otp = $0 { true } else { false } })
+        m.query = "2fa slack"
+        guard case .otp(let a)? = m.items.first else { Issue.record("first should be otp: \(m.items)"); return }
+        #expect(a.issuer == "Slack")
     }
 
     /// 输入 2fa / 验证码 这类关键词：验证码排第一

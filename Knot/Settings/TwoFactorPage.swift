@@ -57,7 +57,9 @@ struct TwoFactorPage: View {
                 Text(store.accounts.isEmpty ? String(localized: "两步验证") : String(localized: "\(store.accounts.count) 个账号"))
                     .font(.title3.weight(.semibold))
                 (Text("启动器里输入 ") + Text("2fa").font(.callout.monospaced()).foregroundColor(.primary)
-                 + Text(" 列出全部账号，输入账号名只看那一个，回车复制验证码。"))
+                 + Text(" 列出全部账号，后面加空格再输入名字筛选（比如 ")
+                 + Text("2fa github").font(.callout.monospaced()).foregroundColor(.primary)
+                 + Text("），回车复制验证码。"))
                     .font(.callout).foregroundStyle(.secondary)
             }
             Spacer()

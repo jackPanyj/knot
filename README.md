@@ -60,7 +60,7 @@ While taking a screenshot: drag to select, click to pick a window, ↩ or double
 
 ## Two-factor codes
 
-Knot can generate Google Authenticator-style 6-digit codes locally. Add accounts in **Settings → Two-Factor**: scan a QR code with the camera (including Google Authenticator's *Export accounts* code, which moves many accounts at once), scan one on screen, import an image, or paste an `otpauth://` link or secret key. Then type the account name or `2fa` in the launcher and press ↩ to copy the current code. Secret keys stay in this Mac's Keychain.
+Knot can generate Google Authenticator-style 6-digit codes locally. Add accounts in **Settings → Two-Factor**: scan a QR code with the camera (including Google Authenticator's *Export accounts* code, which moves many accounts at once), scan one on screen, import an image, or paste an `otpauth://` link or secret key. Then type `2fa` in the launcher to list all codes, or `2fa` plus a space and a name to filter (e.g. `2fa github`), and press ↩ to copy the current code. Secret keys stay in this Mac's Keychain.
 
 ## Reporting problems
 
