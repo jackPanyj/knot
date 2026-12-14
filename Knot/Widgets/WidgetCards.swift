@@ -298,21 +298,17 @@ struct Sparkline: View {
 
     var body: some View {
         GeometryReader { g in
-            let top = max(values.max() ?? 0, 0.25) * 1.15
+            // 价格这类窄幅波动只看数据附近，用量这类从 0 画
+            let range = ChartScale.domain(values) ?? 0...(max(values.max() ?? 0, 0.25) * 1.15)
             let pts: [CGPoint] = values.enumerated().map { i, v in
                 CGPoint(x: values.count > 1 ? g.size.width * CGFloat(i) / CGFloat(values.count - 1) : 0,
-                        y: g.size.height * (1 - CGFloat(min(v / top, 1))))
+                        y: g.size.height * (1 - CGFloat(min(max((v - range.lowerBound) / (range.upperBound - range.lowerBound), 0), 1))))
             }
             if pts.count >= 2 {
                 ZStack {
-                    Path { p in
-                        p.move(to: CGPoint(x: 0, y: g.size.height))
-                        pts.forEach { p.addLine(to: $0) }
-                        p.addLine(to: CGPoint(x: g.size.width, y: g.size.height))
-                        p.closeSubpath()
-                    }
-                    .fill(LinearGradient(colors: [color.opacity(0.35), color.opacity(0.02)], startPoint: .top, endPoint: .bottom))
-                    Path { p in p.addLines(pts) }
+                    SmoothCurve.path(pts, closeTo: g.size.height)
+                        .fill(LinearGradient(colors: [color.opacity(0.35), color.opacity(0.02)], startPoint: .top, endPoint: .bottom))
+                    SmoothCurve.path(pts)
                         .stroke(color, style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round))
                 }
             } else {
@@ -338,13 +334,18 @@ struct TrendChart: View {
     }
 
     var body: some View {
+        // 价格这类窄幅波动只看数据附近（不然是一条直线），用量这类从 0 画
+        let zoom = ChartScale.domain(points.map(\.value))
+        let domain = zoom ?? 0...max((points.map(\.value).max() ?? 0) * 1.05, 0.0001)
         VStack(alignment: .leading, spacing: 4) {
             Chart {
                 ForEach(points) { p in
-                    AreaMark(x: .value("x", p.label), y: .value(String(localized: "值"), p.value))
+                    AreaMark(x: .value("x", p.label), yStart: .value(String(localized: "值"), domain.lowerBound), yEnd: .value(String(localized: "值"), p.value))
                         .foregroundStyle(LinearGradient(colors: [color.opacity(0.35), color.opacity(0.02)], startPoint: .top, endPoint: .bottom))
+                        .interpolationMethod(.monotone)
                     LineMark(x: .value("x", p.label), y: .value(String(localized: "值"), p.value))
                         .foregroundStyle(color).lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+                        .interpolationMethod(.monotone)
                 }
                 if let average {
                     RuleMark(y: .value(String(localized: "日均"), average)).foregroundStyle(Color.gray.opacity(0.8)).lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
@@ -361,6 +362,7 @@ struct TrendChart: View {
             }
             .chartXAxis(.hidden)
             .chartYAxis(.hidden)
+            .chartYScale(domain: domain)
             .chartOverlay { proxy in
                 Rectangle().fill(.clear).contentShape(Rectangle())
                     .onContinuousHover { phase in
