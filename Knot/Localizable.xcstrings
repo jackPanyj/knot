@@ -1073,6 +1073,22 @@
         }
       }
     },
+    "保持在最上层": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep on Top"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保持在最上层"
+          }
+        }
+      }
+    },
     "保留时长": {
       "localizations": {
         "en": {
@@ -3261,6 +3277,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "打开翻译窗口"
+          }
+        }
+      }
+    },
+    "打开详情": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Details"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开详情"
           }
         }
       }
@@ -6205,6 +6237,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "钉住：点别处不关闭"
+          }
+        }
+      }
+    },
+    "钉到桌面": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pin to Desktop"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "钉到桌面"
           }
         }
       }

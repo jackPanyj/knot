@@ -138,8 +138,36 @@ final class WidgetDataStore: ObservableObject {
     }
 
     /// 启动器打开时调用
+    /// 钉到桌面的卡：就算不在首页也要刷新；有钉住的卡时启动器关着也继续实时更新
+    var pinnedIDs: [String] = [] {
+        didSet {
+            guard pinnedIDs != oldValue else { return }
+            updateLive()
+            refreshPlugins()
+        }
+    }
+    private var launcherOpen = false
+    /// 要刷新的卡：首页上的 + 钉住的
+    private var activeIDs: [String] { visibleIDs + pinnedIDs.filter { !visibleIDs.contains($0) } }
+
+    private func updateLive() {
+        if launcherOpen || !pinnedIDs.isEmpty {
+            if liveTimer == nil { startLive() }
+        } else {
+            liveTimer?.invalidate()
+            liveTimer = nil
+        }
+    }
+
     func appear() {
+        launcherOpen = true
         liveTimer?.invalidate()
+        liveTimer = nil
+        startLive()
+        refreshPlugins()
+    }
+
+    private func startLive() {
         refreshSystem()
         sampleNet()
         sampleProcesses()
@@ -149,18 +177,20 @@ final class WidgetDataStore: ObservableObject {
                 guard let self else { return }
                 self.sampleNet()
                 self.liveTick += 1
-                if self.liveTick % 2 == 0 { self.sampleProcesses() }
+                // 进程排行：启动器开着 4 秒一次；只有钉住的卡时 8 秒一次
+                if self.liveTick % (self.launcherOpen ? 2 : 4) == 0 { self.sampleProcesses() }
                 self.refreshSystem()
+                // 启动器关着、只有钉住的卡：每分钟看一次插件有没有过期
+                if !self.launcherOpen, self.liveTick % 30 == 0 { self.refreshPlugins() }
             }
         }
         RunLoop.main.add(live, forMode: .common)
         liveTimer = live
-        refreshPlugins()
     }
 
     func disappear() {
-        liveTimer?.invalidate()
-        liveTimer = nil
+        launcherOpen = false
+        updateLive()
     }
 
     func plugin(_ id: String) -> PluginState? {
@@ -213,7 +243,8 @@ final class WidgetDataStore: ObservableObject {
             return s
         }
         // 只跑首页上显示的插件
-        for i in plugins.indices where visibleIDs.contains(plugins[i].id) && !plugins[i].loading
+        let active = activeIDs
+        for i in plugins.indices where active.contains(plugins[i].id) && !plugins[i].loading
             && (force || Self.isStale(updated: plugins[i].updated, interval: plugins[i].file?.interval ?? 300, now: now)) {
             plugins[i].loading = true
         }
@@ -250,7 +281,7 @@ final class WidgetDataStore: ObservableObject {
 
     /// 天气、日历：过了间隔或配置变了就重新取，各自独立跑
     private func refreshBuiltins(force: Bool, now: Date, cached: [String: PluginOutput]) {
-        let kinds = visibleIDs.compactMap(BuiltinWidget.init(id:)).filter { $0 != .system }
+        let kinds = activeIDs.compactMap(BuiltinWidget.init(id:)).filter { $0 != .system }
         let old = Dictionary(uniqueKeysWithValues: builtins.map { ($0.id, $0) })
         builtins = kinds.map { k in
             var s = old[k.id] ?? PluginState(builtin: k)

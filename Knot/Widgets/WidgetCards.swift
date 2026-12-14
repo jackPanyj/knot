@@ -7,6 +7,9 @@ struct WidgetHome: View {
     @ObservedObject var store: WidgetDataStore
     var open: (LauncherRoute) -> Void
     var openSettings: () -> Void = {}
+    var pin: (String) -> Void = { _ in }
+    var unpin: (String) -> Void = { _ in }
+    var isPinned: (String) -> Bool = { _ in false }
 
     var body: some View {
         let ids = store.visibleIDs
@@ -49,20 +52,51 @@ struct WidgetHome: View {
 
     @ViewBuilder
     private func card(_ id: String) -> some View {
+        WidgetCardView(store: store, id: id, open: open)
+            .contextMenu {
+                if isPinned(id) {
+                    Button("取消钉住") { unpin(id) }
+                } else {
+                    Button("钉到桌面") { pin(id) }
+                }
+            }
+    }
+}
+
+/// 一张小组件卡（首页和钉到桌面共用）
+struct WidgetCardView: View {
+    @ObservedObject var store: WidgetDataStore
+    let id: String
+    var open: (LauncherRoute) -> Void
+    /// 钉住的窗口自己处理点击（要区分拖动和单击）
+    var tappable = true
+
+    /// 点卡片去哪：系统卡和有详情的插件进详情页
+    static func route(for id: String, store: WidgetDataStore) -> LauncherRoute? {
+        if id == BuiltinWidget.system.id { return .plugin(id: id, title: String(localized: "系统")) }
+        if let out = store.plugin(id)?.output, out.detail?.items.isEmpty == false { return .plugin(id: id, title: out.title) }
+        return nil
+    }
+
+    var body: some View {
+        content
+            .contentShape(Rectangle())
+            .onTapGesture {
+                guard tappable else { return }
+                if let r = Self.route(for: id, store: store) { open(r) }
+                else if let url = store.plugin(id)?.output?.open { NSWorkspace.shared.open(url) }
+            }
+    }
+
+    @ViewBuilder
+    private var content: some View {
         if id == BuiltinWidget.system.id {
             SystemCard(snapshot: store.system)
-                .contentShape(Rectangle())
-                .onTapGesture { open(.plugin(id: id, title: String(localized: "系统"))) }
-                .help("点击看 CPU、内存占用排行")
+                .help(tappable ? String(localized: "点击看 CPU、内存占用排行") : "")
         } else if let p = store.plugin(id) {
             PluginCard(state: p)
-                .onTapGesture {
-                    if let out = p.output, out.detail?.items.isEmpty == false {
-                        open(.plugin(id: p.id, title: out.title))
-                    } else if let url = p.output?.open {
-                        NSWorkspace.shared.open(url)
-                    }
-                }
+        } else {
+            Color.clear
         }
     }
 }

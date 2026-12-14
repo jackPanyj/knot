@@ -33,6 +33,8 @@ final class AppSettings: ObservableObject {
     @Published var captureCorner: CaptureCorner { didSet { defaults.set(captureCorner.rawValue, forKey: "captureCorner") } }
     @Published var captureBackground: CaptureBackground { didSet { defaults.set(captureBackground.rawValue, forKey: "captureBackground") } }
     @Published var beautifyPreset: BeautifyPreset { didSet { defaults.set(beautifyPreset.rawValue, forKey: "beautifyPreset") } }
+    /// 钉到桌面的小组件（位置、在不在最上层）
+    @Published var pinnedWidgets: [PinnedWidget] { didSet { save(pinnedWidgets, "pinnedWidgets") } }
     @Published var clipboardMaxItems: Int { didSet { defaults.set(clipboardMaxItems, forKey: "clipboardMaxItems") } }
     @Published var clipboardMaxDays: Int { didSet { defaults.set(clipboardMaxDays, forKey: "clipboardMaxDays") } }
     @Published var clipboardExcludedBundleIDs: [String] { didSet { defaults.set(clipboardExcludedBundleIDs, forKey: "clipboardExcludedBundleIDs") } }
@@ -92,6 +94,7 @@ final class AppSettings: ObservableObject {
         captureCorner = CaptureCorner(rawValue: defaults.string(forKey: "captureCorner") ?? "") ?? .none
         captureBackground = CaptureBackground(rawValue: defaults.string(forKey: "captureBackground") ?? "") ?? .transparent
         beautifyPreset = BeautifyPreset(rawValue: defaults.string(forKey: "beautifyPreset") ?? "") ?? .sunset
+        pinnedWidgets = Self.load(defaults, "pinnedWidgets") ?? []
         clipboardMaxItems = defaults.object(forKey: "clipboardMaxItems") as? Int ?? 1000
         clipboardMaxDays = defaults.object(forKey: "clipboardMaxDays") as? Int ?? 30
         clipboardExcludedBundleIDs = defaults.stringArray(forKey: "clipboardExcludedBundleIDs") ?? Self.defaultExcludedBundleIDs

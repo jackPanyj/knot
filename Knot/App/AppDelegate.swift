@@ -10,6 +10,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var menuBar: MenuBarController?
     /// 已知会抢同一快捷键、且正在运行的 App
     private(set) var hotkeyConflicts: [HotkeyAction: String] = [:]
+    private var pinnedWidgets: PinnedWidgets?
     private var clipboardStore: ClipboardStore?
     private var clipboardMonitor: ClipboardMonitor?
     private var clipboardPanel: ClipboardPanelController?
@@ -347,14 +348,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         store.refreshPlugins()   // 启动时先取一次，第一次打开启动器就有数
         var openRoute: (LauncherRoute) -> Void = { _ in }
         var closeLauncher: () -> Void = {}
+        var pinned: PinnedWidgets?
         let launcher = LauncherController<AnyView, AnyView>(
             home: { AnyView(WidgetHome(store: store, open: { openRoute($0) }, openSettings: { [weak self] in
                 closeLauncher()
                 self?.settingsWindow.show(page: .widgets)
-            })) },
+            }, pin: { pinned?.pin($0) }, unpin: { pinned?.unpin($0) }, isPinned: { pinned?.isPinned($0) ?? false })) },
             detail: { route, selection in AnyView(WidgetDetailView(store: store, route: route, selection: selection)) })
         openRoute = { [weak launcher] in launcher?.open($0) }
         closeLauncher = { [weak launcher] in launcher?.close() }
+        // 钉到桌面的卡：点一下打开启动器并进详情页
+        pinned = PinnedWidgets(settings: settings, store: store, open: { [weak launcher] route in
+            launcher?.show()
+            launcher?.open(route)
+        })
+        pinnedWidgets = pinned
         launcher.detailCount = { route in
             if case .plugin(let id, _) = route { return store.plugin(id)?.output?.detail?.items.count ?? 0 }
             return 0
