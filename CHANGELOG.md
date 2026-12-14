@@ -8,6 +8,14 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 
 ### 新功能 · New
 
+### 改进 · Improved
+
+### 修复 · Fixed
+
+## 0.2.4 · 2026-12-14
+
+### 新功能 · New
+
 - 「两步验证码」命令：搜 `两步`、`验证` 或 `authenticator` 能找到，回车进入 2fa 模式 · Two-Factor Codes command: search `两步`, `验证` or `authenticator` and press ↩ to enter 2fa mode
 - 更新后菜单栏图标会出现小红点，点开能看这一版更新了什么 · After an update, a dot on the menu bar icon leads to what's new in this version
 
