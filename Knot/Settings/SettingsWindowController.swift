@@ -59,6 +59,7 @@ struct SettingsRoot: View {
     @ObservedObject var status: SettingsStatus
     let clearClipboard: () -> Void
     var widgetStore: WidgetDataStore?
+    var twoFactorStore: TwoFactorStore = .shared
 
     var body: some View {
         NavigationSplitView {
@@ -81,7 +82,7 @@ struct SettingsRoot: View {
                 case .ai: AISettingsPage(settings: settings)
                 case .translation: TranslationTab(settings: settings)
                 case .clipboard: ClipboardTab(settings: settings, clear: clearClipboard)
-                case .twoFactor: TwoFactorPage(store: .shared)
+                case .twoFactor: TwoFactorPage(store: twoFactorStore)
                 case .permissions: PermissionsTab()
                 }
             }

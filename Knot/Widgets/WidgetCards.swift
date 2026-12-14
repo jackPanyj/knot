@@ -465,17 +465,30 @@ struct ScrollPager {
     }
 }
 
-/// 鼠标在卡片上时接管滚动事件（只在悬停期间挂监听，移开就撤）
+/// 鼠标在卡片上时接管滚动事件（只在悬停期间挂监听，移开就撤）。
+/// 监听是全 App 的，所以只接管鼠标确实在这张卡片上的事件；万一漏收了「移出」，发现鼠标不在卡片上就自己撤掉，
+/// 不然会把设置窗口等别处的滚动全吞掉
 @MainActor
 final class ScrollPagingMonitor {
     private var monitor: Any?
     private var pager = ScrollPager()
+    /// 卡片自己的视图（由 ScrollPagingAnchor 填）
+    weak var anchor: NSView?
+
+    static func isOver(_ view: NSView?, window: NSWindow?, locationInWindow: NSPoint) -> Bool {
+        guard let view, let window, view.window === window else { return false }
+        return view.bounds.contains(view.convert(locationInWindow, from: nil))
+    }
 
     func start(_ onStep: @escaping (Int) -> Void) {
         stop()
         pager = ScrollPager()
         monitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] e in
             guard let self else { return e }
+            guard Self.isOver(self.anchor, window: e.window, locationInWindow: e.locationInWindow) else {
+                DispatchQueue.main.async { [weak self] in self?.stop() }
+                return e
+            }
             let gesture: ScrollPager.Gesture
             if e.momentumPhase != [] {
                 gesture = .momentum
@@ -553,6 +566,7 @@ struct PluginCard: View {
             }
         }
         .onDisappear { scroll.stop() }
+        .background(ScrollPagingAnchor(monitor: scroll))
         .help(state.output?.detail?.items.isEmpty == false ? String(localized: "点击看明细") : state.output?.open != nil ? String(localized: "点击打开链接") : "")
     }
 
@@ -661,4 +675,15 @@ struct LoadPlaceholder: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
+}
+
+/// 把卡片的 NSView 交给滚轮监听，用来判断鼠标是不是在这张卡片上
+private struct ScrollPagingAnchor: NSViewRepresentable {
+    let monitor: ScrollPagingMonitor
+    func makeNSView(context: Context) -> NSView {
+        let v = NSView()
+        monitor.anchor = v
+        return v
+    }
+    func updateNSView(_ nsView: NSView, context: Context) { monitor.anchor = nsView }
 }
