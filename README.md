@@ -12,7 +12,7 @@ A tiny native macOS menu bar app that replaces five tools: a launcher with widge
 
 Get the latest `Knot-x.y.z.dmg` from [Releases](https://github.com/jackPanyj/knot/releases/latest), open it and drag Knot into Applications.
 
-- Requires **macOS 26** or later.
+- Requires **macOS 14 (Sonoma)** or later. Built-in Apple translation needs macOS 26; recording the microphone and highlighting clicks need macOS 15.
 - The app isn't notarized yet, so macOS blocks the first launch. Go to System Settings → Privacy & Security and click **Open Anyway** at the bottom, or run `xattr -dr com.apple.quarantine /Applications/Knot.app`.
 - Knot checks GitHub Releases once a day and offers to download new versions. You can also use **Check for Updates…** in the menu bar, or turn automatic checks off in Settings → General.
 

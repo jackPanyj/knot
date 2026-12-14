@@ -20,6 +20,11 @@ struct TranslationServiceConfig: Codable, Identifiable, Hashable, Sendable {
     static let defaultClaudePath = FileManager.default.homeDirectoryForCurrentUser
         .appendingPathComponent(".local/bin/claude").path
 
+    /// 去掉这台 Mac 用不了的服务（系统翻译要 macOS 26）
+    static func usable(_ list: [TranslationServiceConfig], appleAvailable: Bool = AppleTranslationEngine.isAvailable) -> [TranslationServiceConfig] {
+        appleAvailable ? list : list.filter { $0.kind != .apple }
+    }
+
     static let defaults: [TranslationServiceConfig] = [
         TranslationServiceConfig(kind: .apple, name: String(localized: "系统翻译")),
         TranslationServiceConfig(kind: .google, name: String(localized: "Google 翻译")),

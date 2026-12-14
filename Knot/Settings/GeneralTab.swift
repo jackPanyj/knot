@@ -70,8 +70,10 @@ struct GeneralTab: View {
                 }
             }
             Toggle("录屏时录系统声音", isOn: $settings.recordSystemAudio)
-            Toggle("录屏时录麦克风", isOn: $settings.recordMicrophone)
-            Toggle("录屏时显示鼠标点击", isOn: $settings.recordShowClicks)
+            if ScreenRecorder.supportsMicAndClicks {
+                Toggle("录屏时录麦克风", isOn: $settings.recordMicrophone)
+                Toggle("录屏时显示鼠标点击", isOn: $settings.recordShowClicks)
+            }
             Toggle("录屏缩到 1 倍分辨率（文件小很多）", isOn: $settings.recordDownscale)
             Toggle("录屏时显示摄像头小窗", isOn: $settings.recordWebcam)
             Picker("录屏倒计时", selection: $settings.recordCountdown) {

@@ -374,7 +374,7 @@ final class TranslationPanelController {
     /// text 为空或不可翻译时进入输入模式；near 为空时在屏幕中间显示
     func show(text: String?, near: CGPoint?) {
         model.cancel()
-        model.engines = settings.translationServices.filter(\.enabled).map { ($0, TranslationEngineFactory.make($0, providers: settings.aiProviders)) }
+        model.engines = TranslationServiceConfig.usable(settings.translationServices.filter(\.enabled)).map { ($0, TranslationEngineFactory.make($0, providers: settings.aiProviders)) }
         model.providerKinds = Dictionary(settings.aiProviders.map { ($0.id, $0.kind) }, uniquingKeysWith: { a, _ in a })
         model.targetOverride = settings.targetLanguageOverride.map { Locale.Language(identifier: $0) }
         let p = panel ?? makePanel()

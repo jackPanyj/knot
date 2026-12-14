@@ -20,6 +20,14 @@ enum OverlayCursor: Equatable {
         case .arrow: return .arrow
         case .move: return .openHand
         case .resize(let h):
+            guard #available(macOS 15, *) else {
+                // macOS 14 没有斜向缩放光标：左右、上下用系统的，四个角用十字
+                switch h {
+                case .left, .right: return .resizeLeftRight
+                case .top, .bottom: return .resizeUpDown
+                default: return .crosshair
+                }
+            }
             let pos: NSCursor.FrameResizePosition = switch h {
             case .topLeft: .topLeft
             case .top: .top

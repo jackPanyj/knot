@@ -12,7 +12,7 @@
 
 到 [Releases](https://github.com/jackPanyj/knot/releases/latest) 下载最新的 `Knot-x.y.z.dmg`，打开后把 Knot 拖进「应用程序」。
 
-- 需要 **macOS 26** 或更新的系统。
+- 需要 **macOS 14（Sonoma）** 或更新的系统。系统自带翻译要 macOS 26；录屏时录麦克风、显示鼠标点击要 macOS 15。
 - 安装包还没经过苹果公证，第一次打开会被系统拦下：到 系统设置 → 隐私与安全性，在页面底部点「仍要打开」；或者在终端运行 `xattr -dr com.apple.quarantine /Applications/Knot.app`。
 - Knot 每天去 GitHub Releases 检查一次新版本，有就提示下载。也可以在菜单栏点「检查更新…」，或者在 设置 → 通用 里关掉自动检查。
 

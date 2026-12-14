@@ -77,15 +77,24 @@ final class ScreenRecorder {
     nonisolated static func applyOptions(_ config: SCStreamConfiguration, systemAudio: Bool, microphone: Bool, showClicks: Bool) {
         config.minimumFrameInterval = CMTime(value: 1, timescale: 30)
         config.showsCursor = true
-        config.showMouseClicks = showClicks
         config.queueDepth = 6
         config.pixelFormat = kCVPixelFormatType_32BGRA
         config.capturesAudio = systemAudio
-        config.captureMicrophone = microphone
         config.excludesCurrentProcessAudio = true
+        if #available(macOS 15, *) {
+            config.showMouseClicks = showClicks
+            config.captureMicrophone = microphone
+        }
     }
 
-    func start(_ target: RecordTarget, to url: URL, systemAudio: Bool, microphone: Bool, showClicks: Bool, excluding: [CGWindowID]) async throws {
+    /// 录麦克风、显示鼠标点击要 macOS 15
+    nonisolated static var supportsMicAndClicks: Bool {
+        if #available(macOS 15, *) { return true }
+        return false
+    }
+
+    func start(_ target: RecordTarget, to url: URL, systemAudio: Bool, microphone wantMic: Bool, showClicks: Bool, excluding: [CGWindowID]) async throws {
+        let microphone = wantMic && Self.supportsMicAndClicks
         let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
         let config = SCStreamConfiguration()
         let filter: SCContentFilter
@@ -108,7 +117,7 @@ final class ScreenRecorder {
         let s = SCStream(filter: filter, configuration: config, delegate: nil)
         try s.addStreamOutput(w, type: .screen, sampleHandlerQueue: w.queue)
         if systemAudio { try s.addStreamOutput(w, type: .audio, sampleHandlerQueue: w.queue) }
-        if microphone { try s.addStreamOutput(w, type: .microphone, sampleHandlerQueue: w.queue) }
+        if microphone, #available(macOS 15, *) { try s.addStreamOutput(w, type: .microphone, sampleHandlerQueue: w.queue) }
         try await s.startCapture()
         stream = s
         writer = w

@@ -4,6 +4,7 @@ import ScreenCaptureKit
 @testable import Knot
 
 struct RecordingClicksTests {
+    @available(macOS 15, *)
     @Test func clicksFollowSetting() {
         let c = SCStreamConfiguration()
         ScreenRecorder.applyOptions(c, systemAudio: false, microphone: false, showClicks: true)

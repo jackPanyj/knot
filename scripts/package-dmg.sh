@@ -27,7 +27,7 @@ cat > "$STAGE/打开说明 How to open.txt" <<'TXT'
    （或者在终端运行：xattr -dr com.apple.quarantine /Applications/Knot.app）
 3. Knot 在菜单栏右上角。按 ⌥Space 打开启动器，⌃⌘A 截图，⌃⌘R 录屏，⌥A 翻译。
    截图、录屏第一次用时，按提示在「屏幕与系统录音」里允许 Knot，然后退出 Knot 再打开。
-需要 macOS 26 或更新版本。
+需要 macOS 14（Sonoma）或更新版本。
 
 1. Drag Knot into Applications.
 2. The first launch is blocked ("can't verify the developer"). Click Done,
@@ -36,7 +36,7 @@ cat > "$STAGE/打开说明 How to open.txt" <<'TXT'
 3. Knot lives in the menu bar. ⌥Space opens the launcher, ⌃⌘A takes a screenshot,
    ⌃⌘R records the screen, ⌥A translates. Allow Knot under "Screen & System Audio Recording"
    when asked, then quit and reopen Knot.
-Requires macOS 26 or later.
+Requires macOS 14 (Sonoma) or later.
 TXT
 DMG="$OUT/Knot-$VERSION.dmg"
 rm -f "$DMG"

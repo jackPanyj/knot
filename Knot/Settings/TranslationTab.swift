@@ -24,7 +24,9 @@ struct TranslationTab: View {
                 .frame(width: 240)
                 HStack {
                     Menu {
-                        Button("系统翻译（离线）") { add(TranslationServiceConfig(kind: .apple, name: String(localized: "系统翻译"))) }
+                        if AppleTranslationEngine.isAvailable {
+                            Button("系统翻译（离线）") { add(TranslationServiceConfig(kind: .apple, name: String(localized: "系统翻译"))) }
+                        }
                         Button("Google 翻译（免 key）") { add(TranslationServiceConfig(kind: .google, name: String(localized: "Google 翻译"))) }
                         Button("AI 翻译") {
                             let c = settings.modelChoices.first
