@@ -3,7 +3,10 @@ import Foundation
 /// Knot 自己的运行日志：~/Library/Logs/Knot/knot.log，超过上限就挪成 knot.1.log 重新写（最多留两份）。
 /// 只记事件和错误，不记剪贴板内容、输入的文字这类隐私。反馈问题时一起打包。
 final class AppLog: @unchecked Sendable {
-    static let shared = AppLog(directory: FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/Knot"))
+    /// 跑测试时写到临时目录，免得测试里的假数据混进用户的日志
+    static let shared = AppLog(directory: ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+        ? FileManager.default.temporaryDirectory.appendingPathComponent("knot-test-logs")
+        : FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/Knot"))
 
     let directory: URL
     private let maxBytes: Int

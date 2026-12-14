@@ -91,3 +91,10 @@ struct FeedbackBundleTests {
         #expect(FeedbackBundle.issueURL(note: String(repeating: "长", count: 20000), info: "").absoluteString.count < 8000)
     }
 }
+
+struct AppLogIsolationTests {
+    /// 测试里写的日志不能进用户的 ~/Library/Logs/Knot
+    @Test func testsDoNotTouchUserLog() {
+        #expect(!AppLog.shared.directory.path.contains("Library/Logs/Knot"))
+    }
+}
