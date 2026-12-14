@@ -30,7 +30,7 @@ struct ScrollStitcher {
         guard frame.width == reference.width, frame.height == reference.height else { return .lost }
         let next = Self.rows(of: frame)
         let h = next.count
-        if next == refRows { return .unchanged }
+        if Self.same(refRows, next) { return .unchanged }
         let (top, bottom) = bands ?? Self.staticBands(refRows, next)
         let c0 = top, c1 = h - bottom, content = c1 - c0
         guard content > 16 else { return .unchanged }
@@ -77,13 +77,59 @@ struct ScrollStitcher {
 
     // MARK: 内部
 
-    /// 一行的指纹；纯色行（空白）不参与比对，免得到处都「对得上」
+    /// 一行的指纹：把一行分成 32 段，每段的平均亮度。真实截屏有细小的颜色噪声（色彩转换的抖动），
+    /// 所以按容差比较，不要求像素完全相同；最右边 6% 不算（滚动时会出现浮动滚动条），最左边 2% 也不算
     struct Row: Equatable {
-        let hash: UInt64
+        static let buckets = 32
+        let levels: [UInt8]
+        let mean: Int
+        /// 几乎是纯色（空白行）：不参与比对，免得到处都「对得上」
         let uniform: Bool
+
+        func matches(_ o: Row) -> Bool {
+            guard abs(mean - o.mean) <= 4 else { return false }
+            for i in 0..<levels.count where abs(Int(levels[i]) - Int(o.levels[i])) > 10 { return false }
+            return true
+        }
     }
 
     static func rows(of image: CGImage) -> [Row] {
+        // 直接读原始字节，不画到别的色彩空间（那样会再加一层抖动）
+        if image.bitsPerPixel == 32, let data = image.dataProvider?.data, let base = CFDataGetBytePtr(data) {
+            let w = image.width, h = image.height, stride = image.bytesPerRow
+            guard CFDataGetLength(data) >= stride * h else { return [] }
+            return (0..<h).map { y in row(UnsafeBufferPointer(start: base.advanced(by: y * stride), count: w * 4)) }
+        }
+        return drawnRows(of: image)
+    }
+
+    /// 一行 RGBA / BGRA 字节 → 指纹（四个字节相加：颜色顺序无所谓，截屏的 alpha 恒为 255）
+    private static func row(_ p: UnsafeBufferPointer<UInt8>) -> Row {
+        let w = p.count / 4
+        let x0 = w / 50, x1 = max(x0 + Row.buckets, w - max(8, w * 6 / 100))
+        let span = Double(x1 - x0) / Double(Row.buckets)
+        let step = span >= 8 ? 2 : 1
+        var levels = [UInt8](repeating: 0, count: Row.buckets)
+        var total = 0, count = 0
+        for b in 0..<Row.buckets {
+            let a = x0 + Int(Double(b) * span), e = min(x1, x0 + Int(Double(b + 1) * span))
+            var sum = 0, n = 0
+            var x = a
+            while x < max(e, a + 1) {
+                let i = x * 4
+                sum += Int(p[i]) + Int(p[i + 1]) + Int(p[i + 2]) + Int(p[i + 3])
+                n += 1
+                x += step
+            }
+            let v = sum / max(n * 4, 1)
+            levels[b] = UInt8(clamping: v)
+            total += sum; count += n
+        }
+        let lo = levels.min() ?? 0, hi = levels.max() ?? 0
+        return Row(levels: levels, mean: total / max(count * 4, 1), uniform: Int(hi) - Int(lo) <= 6)
+    }
+
+    private static func drawnRows(of image: CGImage) -> [Row] {
         let w = image.width, h = image.height
         var buf = [UInt8](repeating: 0, count: w * h * 4)
         let ok = buf.withUnsafeMutableBytes { raw -> Bool in
@@ -93,34 +139,28 @@ struct ScrollStitcher {
             return true
         }
         guard ok else { return [] }
-        return buf.withUnsafeBytes { raw -> [Row] in
-            let p = raw.bindMemory(to: UInt32.self)
-            var out: [Row] = []
-            out.reserveCapacity(h)
-            for y in 0..<h {   // 位图内存从上往下
-                var hash: UInt64 = 0xcbf29ce484222325
-                let base = y * w
-                let firstPx = p[base]
-                var uniform = true
-                // 每隔 3 个像素取一个：指纹够用，速度快三倍
-                for x in stride(from: 0, to: w, by: 3) {
-                    let v = p[base + x]
-                    if v != firstPx { uniform = false }
-                    hash = (hash ^ UInt64(v)) &* 0x100000001b3
-                }
-                out.append(Row(hash: hash, uniform: uniform))
-            }
-            return out
+        return buf.withUnsafeBufferPointer { p in
+            (0..<h).map { y in row(UnsafeBufferPointer(rebasing: p[(y * w * 4)..<((y + 1) * w * 4)])) }
         }
     }
 
-    /// 两帧上下两端完全一样的行数（固定的导航栏 / 底栏），各自最多算到 40%
+    /// 两帧几乎一样（只有噪声）
+    static func same(_ a: [Row], _ b: [Row]) -> Bool {
+        var misses = 0
+        for i in a.indices where !a[i].matches(b[i]) {
+            misses += 1
+            if misses > max(1, a.count / 100) { return false }
+        }
+        return true
+    }
+
+    /// 两帧上下两端几乎一样的行数（固定的导航栏 / 底栏），各自最多算到 40%
     static func staticBands(_ a: [Row], _ b: [Row]) -> (Int, Int) {
         let h = a.count, cap = h * 2 / 5
         var top = 0
-        while top < cap, a[top] == b[top] { top += 1 }
+        while top < cap, a[top].matches(b[top]) { top += 1 }
         var bottom = 0
-        while bottom < cap, a[h - 1 - bottom] == b[h - 1 - bottom] { bottom += 1 }
+        while bottom < cap, a[h - 1 - bottom].matches(b[h - 1 - bottom]) { bottom += 1 }
         return (top, bottom)
     }
 
@@ -138,7 +178,7 @@ struct ScrollStitcher {
                 let ra = a[c0 + k + dy], rb = b[c0 + k]
                 if ra.uniform && rb.uniform { continue }
                 informative += 1
-                if ra == rb { matched += 1 } else {
+                if ra.matches(rb) { matched += 1 } else {
                     misses += 1
                     if misses > allowed { break }
                 }

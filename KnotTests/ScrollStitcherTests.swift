@@ -106,3 +106,38 @@ struct ScrollStitcherTests {
         #expect(pixels(s.makeImage()!) == Array(rows(p, width: w, 0..<460)))
     }
 }
+
+/// 真实截屏带细小噪声（颜色转换的抖动）、滚动时右边会出现浮动滚动条
+struct ScrollStitcherNoiseTests {
+    let w = 160, vh = 220
+
+    /// 每个像素加 ±(0~12) 的噪声，每帧噪声不同
+    private func noisy(_ px: ArraySlice<UInt8>, seed: UInt32) -> ArraySlice<UInt8> {
+        var out = Array(px); var r = seed &* 747796405 &+ 2891336453
+        for i in out.indices where i % 4 != 3 {
+            r = r &* 1664525 &+ 1013904223
+            let n = Int(r >> 28) - 8   // -8...7
+            out[i] = UInt8(clamping: Int(out[i]) + n + (n > 4 ? 5 : 0))
+        }
+        return out[...]
+    }
+
+    /// 右边 8 像素画一条深色竖条（滚动条），位置每帧不同
+    private func scroller(_ px: ArraySlice<UInt8>, top: Int) -> ArraySlice<UInt8> {
+        var out = Array(px)
+        let h = out.count / (w * 4)
+        for y in top..<min(h, top + 60) { for x in (w - 8)..<w { let i = (y * w + x) * 4; out[i] = 40; out[i + 1] = 40; out[i + 2] = 40 } }
+        return out[...]
+    }
+
+    @Test func toleratesNoiseAndScroller() {
+        let p = page(width: w, height: 1200, blank: [70..<110, 400..<430])
+        func f(_ off: Int, _ seed: UInt32) -> CGImage { frame([scroller(noisy(rows(p, width: w, off..<(off + vh)), seed: seed), top: off / 6)], width: w) }
+        var s = ScrollStitcher(first: f(0, 1))
+        #expect(s.add(f(0, 2)) == .unchanged)   // 只有噪声不一样 = 没动
+        #expect(s.add(f(130, 3)) == .appended(130))
+        #expect(s.add(f(300, 4)) == .appended(170))
+        #expect(s.add(f(410, 5)) == .appended(110))
+        #expect(s.height == 410 + vh)
+    }
+}
