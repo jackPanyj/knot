@@ -309,6 +309,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 NSLog("Knot: save failed: \(error)")
                 CaptureExporter.copy(image, scale: scale)
             }
+        case .scroll:
+            ScrollCaptureController.start(selection: result.selection, screen: result.screen) { [weak self] image in
+                guard let self, let image else { return }
+                let styled = ImageStyler.output(image, scale: scale, isWindow: false, style: style)
+                CaptureExporter.copy(styled, scale: scale)
+                LongShotWindow.show(image, scale: scale, settings: self.settings)
+            }
         case .beautify:
             let image = ImageStyler.beautify(result.image, scale: scale, preset: settings.beautifyPreset)
             CaptureExporter.copy(image, scale: scale)

@@ -23,6 +23,7 @@ struct AnnotationToolbar: View {
                 button("arrow.uturn.forward", String(localized: "重做 ⇧⌘Z"), disabled: !controller.model.canRedo) { controller.redo() }
                 divider
                 button("pin", String(localized: "钉在屏幕上 ⌘P")) { controller.finish(.pin) }
+                button("scroll", String(localized: "长截图：往下滚动拼成一张长图")) { controller.finish(.scroll) }
                 button("wand.and.stars", String(localized: "背景美化：加渐变背景，复制并钉在屏幕上预览")) { controller.finish(.beautify) }
                 button("text.viewfinder", String(localized: "识别文字")) { controller.finish(.ocr) }
                 button("character.bubble", String(localized: "翻译")) { controller.finish(.translate) }

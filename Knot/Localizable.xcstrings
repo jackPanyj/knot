@@ -1057,6 +1057,22 @@
         }
       }
     },
+    "保存失败：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save failed: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存失败：%@"
+          }
+        }
+      }
+    },
     "保留时长": {
       "localizations": {
         "en": {
@@ -1149,6 +1165,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "停止并保存（⌃⌘R）"
+          }
+        }
+      }
+    },
+    "停止滚动": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止滚动"
           }
         }
       }
@@ -1622,7 +1654,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cancel esc"
+            "value": "Cancel (esc)"
           }
         },
         "zh-Hans": {
@@ -2049,6 +2081,22 @@
         }
       }
     },
+    "在选区里往下滚，或点「自动滚动」": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scroll down inside the area, or click Auto-scroll"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在选区里往下滚，或点「自动滚动」"
+          }
+        }
+      }
+    },
     "城市": {
       "localizations": {
         "en": {
@@ -2321,6 +2369,22 @@
         }
       }
     },
+    "完成": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完成"
+          }
+        }
+      }
+    },
     "小": {
       "localizations": {
         "en": {
@@ -2417,6 +2481,22 @@
         }
       }
     },
+    "已保存到 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved to %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已保存到 %@"
+          }
+        }
+      }
+    },
     "已停止": {
       "localizations": {
         "en": {
@@ -2449,6 +2529,22 @@
         }
       }
     },
+    "已到最长长度，按 ↩ 完成": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maximum length reached. Press ↩ to finish"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已到最长长度，按 ↩ 完成"
+          }
+        }
+      }
+    },
     "已复制": {
       "localizations": {
         "en": {
@@ -2461,6 +2557,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "已复制"
+          }
+        }
+      }
+    },
+    "已复制到剪贴板": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copied to clipboard"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已复制到剪贴板"
           }
         }
       }
@@ -2481,6 +2593,22 @@
         }
       }
     },
+    "已滚到底，按 ↩ 完成": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reached the bottom. Press ↩ to finish"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已滚到底，按 ↩ 完成"
+          }
+        }
+      }
+    },
     "已用": {
       "localizations": {
         "en": {
@@ -2493,6 +2621,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "已用"
+          }
+        }
+      }
+    },
+    "已美化并复制": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beautified and copied"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已美化并复制"
           }
         }
       }
@@ -4209,6 +4353,22 @@
         }
       }
     },
+    "滚得太快了，慢一点": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scrolling too fast, slow down"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "滚得太快了，慢一点"
+          }
+        }
+      }
+    },
     "点击打开链接": {
       "localizations": {
         "en": {
@@ -4477,6 +4637,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "画笔"
+          }
+        }
+      }
+    },
+    "画面对不上（可能有动画或在加载），可以自己慢慢往下滚": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frames don't line up (animation or loading?). Try scrolling slowly by hand"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画面对不上（可能有动画或在加载），可以自己慢慢往下滚"
           }
         }
       }
@@ -4945,6 +5121,22 @@
         }
       }
     },
+    "背景美化": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beautify"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "背景美化"
+          }
+        }
+      }
+    },
     "背景美化的渐变": {
       "localizations": {
         "en": {
@@ -5021,6 +5213,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "自动检测"
+          }
+        }
+      }
+    },
+    "自动滚动": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto-scroll"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动滚动"
+          }
+        }
+      }
+    },
+    "自动滚动需要「辅助功能」权限，允许后再点一次": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto-scroll needs Accessibility permission. Allow it, then click again"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动滚动需要「辅助功能」权限，允许后再点一次"
           }
         }
       }
@@ -5997,6 +6221,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "钉在屏幕上 ⌘P"
+          }
+        }
+      }
+    },
+    "长截图": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scrolling Capture"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "长截图"
+          }
+        }
+      }
+    },
+    "长截图：往下滚动拼成一张长图": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scrolling capture: scroll down to stitch a long image"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "长截图：往下滚动拼成一张长图"
           }
         }
       }
