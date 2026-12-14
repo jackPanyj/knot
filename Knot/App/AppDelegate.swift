@@ -323,10 +323,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 LongShotWindow.show(image, scale: scale, settings: self.settings)
             }
         case .beautify:
-            let image = ImageStyler.beautify(result.image, scale: scale, preset: settings.beautifyPreset)
-            CaptureExporter.copy(image, scale: scale)
-            let pad = ImageStyler.beautifyPadding(width: result.image.width, height: result.image.height, scale: scale) / scale
-            PinWindow.pin(image, scale: scale, at: result.selection.insetBy(dx: -pad, dy: -pad))
+            BeautifyWindow.show(result.image, scale: scale, settings: settings)
         case .pin:
             PinWindow.pin(result.image, scale: scale, at: result.selection)
         case .ocr, .translate:

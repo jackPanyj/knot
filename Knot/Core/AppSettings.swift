@@ -95,7 +95,7 @@ final class AppSettings: ObservableObject {
         captureRegionShadow = defaults.bool(forKey: "captureRegionShadow")
         captureCorner = CaptureCorner(rawValue: defaults.string(forKey: "captureCorner") ?? "") ?? .none
         captureBackground = CaptureBackground(rawValue: defaults.string(forKey: "captureBackground") ?? "") ?? .transparent
-        beautifyPreset = BeautifyPreset(rawValue: defaults.string(forKey: "beautifyPreset") ?? "") ?? .sunset
+        beautifyPreset = BeautifyPreset(rawValue: defaults.string(forKey: "beautifyPreset") ?? "") ?? .mist
         pinnedWidgets = Self.load(defaults, "pinnedWidgets") ?? []
         clipboardMaxItems = defaults.object(forKey: "clipboardMaxItems") as? Int ?? 1000
         clipboardMaxDays = defaults.object(forKey: "clipboardMaxDays") as? Int ?? 30

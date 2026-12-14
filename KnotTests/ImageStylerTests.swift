@@ -89,7 +89,7 @@ struct CaptureStyleSettingsTests {
         #expect(s.captureRegionShadow == false)
         #expect(s.captureCorner == .none)
         #expect(s.captureBackground == .transparent)
-        #expect(s.beautifyPreset == .sunset)
+        #expect(s.beautifyPreset == .mist)
     }
 
     @Test func persists() {
@@ -127,5 +127,33 @@ struct CaptureOutputStyleTests {
         let img = transparentCorner(100, 80)
         let out = ImageStyler.output(img, scale: 2, isWindow: false, style: CaptureStyle(shadow: true, corner: .none, background: .transparent))
         #expect(out.width == 100 + Int(ImageStyler.shadowMargin * 4))
+    }
+}
+
+@MainActor
+struct BeautifyPreviewTests {
+    private func img() -> CGImage {
+        let ctx = CGContext(data: nil, width: 300, height: 200, bitsPerComponent: 8, bytesPerRow: 0,
+                            space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        ctx.setFillColor(CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 1)); ctx.fill(CGRect(x: 0, y: 0, width: 300, height: 200))
+        return ctx.makeImage()!
+    }
+
+    /// 默认用柔和的雾蓝（日落太红）
+    @Test func defaultPresetIsMist() {
+        let s = AppSettings(defaults: UserDefaults(suiteName: "knot-bp-\(UUID())")!)
+        #expect(s.beautifyPreset == .mist)
+        #expect(BeautifyPreset.allCases.first == .mist)
+    }
+
+    /// 预览里换一个渐变：图跟着变，设置记住这次的选择
+    @Test func switchingPresetRerendersAndRemembers() {
+        let s = AppSettings(defaults: UserDefaults(suiteName: "knot-bp-\(UUID())")!)
+        let m = BeautifyModel(source: img(), scale: 2, settings: s)
+        #expect(m.preset == .mist)
+        let before = pixel(m.image, 2, 2)
+        m.select(.sunset)
+        #expect(m.preset == .sunset && s.beautifyPreset == .sunset)
+        #expect(pixel(m.image, 2, 2) != before)
     }
 }

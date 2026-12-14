@@ -2705,22 +2705,6 @@
         }
       }
     },
-    "已美化并复制": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Beautified and copied"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已美化并复制"
-          }
-        }
-      }
-    },
     "已运行": {
       "localizations": {
         "en": {
@@ -5265,18 +5249,18 @@
         }
       }
     },
-    "背景美化：加渐变背景，复制并钉在屏幕上预览": {
+    "背景美化：加渐变背景，预览后复制 / 保存 / 钉住": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Beautify: add a gradient background, copy, and pin a preview"
+            "value": "Beautify: add a gradient background, preview, then copy / save / pin"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "背景美化：加渐变背景，复制并钉在屏幕上预览"
+            "value": "背景美化：加渐变背景，预览后复制 / 保存 / 钉住"
           }
         }
       }
@@ -6321,6 +6305,22 @@
         }
       }
     },
+    "钉到屏幕": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pin to Screen"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "钉到屏幕"
+          }
+        }
+      }
+    },
     "钉到桌面": {
       "localizations": {
         "en": {
@@ -6525,6 +6525,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "雾"
+          }
+        }
+      }
+    },
+    "雾蓝": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mist"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雾蓝"
           }
         }
       }

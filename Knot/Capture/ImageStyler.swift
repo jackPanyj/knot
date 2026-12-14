@@ -32,10 +32,11 @@ struct CaptureStyle: Equatable, Sendable {
 
 /// 背景美化的渐变
 enum BeautifyPreset: String, CaseIterable, Identifiable, Sendable {
-    case sunset, ocean, mint, grape, peach, graphite
+    case mist, sunset, ocean, mint, grape, peach, graphite
     var id: String { rawValue }
     var title: String {
         switch self {
+        case .mist: String(localized: "雾蓝")
         case .sunset: String(localized: "日落")
         case .ocean: String(localized: "海洋")
         case .mint: String(localized: "薄荷")
@@ -47,6 +48,7 @@ enum BeautifyPreset: String, CaseIterable, Identifiable, Sendable {
     /// 左上 → 右下的两个颜色（sRGB 0xRRGGBB）
     var colors: (UInt32, UInt32) {
         switch self {
+        case .mist: (0xDCE6F2, 0x9DB2CF)
         case .sunset: (0xFF7A59, 0xC2367A)
         case .ocean: (0x2F80ED, 0x56CCF2)
         case .mint: (0x11998E, 0x38EF7D)

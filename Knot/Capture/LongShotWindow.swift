@@ -41,9 +41,7 @@ final class LongShotWindow: NSWindow {
                 model.note = String(localized: "保存失败：\(error.localizedDescription)")
             }
         }, beautify: {
-            model.image = ImageStyler.beautify(model.image, scale: scale, preset: settings.beautifyPreset)
-            CaptureExporter.copy(model.image, scale: scale)
-            model.note = String(localized: "已美化并复制")
+            BeautifyWindow.show(model.image, scale: scale, settings: settings)
         }))
     }
 
