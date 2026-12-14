@@ -28,6 +28,11 @@ final class AppSettings: ObservableObject {
     @Published var hotkeys: [HotkeyAction: KeyCombo] { didSet { save(hotkeys, "hotkeys") } }
     @Published var saveDirectory: URL { didSet { defaults.set(saveDirectory.path, forKey: "saveDirectory") } }
     @Published var captureWindowShadow: Bool { didSet { defaults.set(captureWindowShadow, forKey: "captureWindowShadow") } }
+    /// 框选区域的截图加阴影（复制 / 保存时）
+    @Published var captureRegionShadow: Bool { didSet { defaults.set(captureRegionShadow, forKey: "captureRegionShadow") } }
+    @Published var captureCorner: CaptureCorner { didSet { defaults.set(captureCorner.rawValue, forKey: "captureCorner") } }
+    @Published var captureBackground: CaptureBackground { didSet { defaults.set(captureBackground.rawValue, forKey: "captureBackground") } }
+    @Published var beautifyPreset: BeautifyPreset { didSet { defaults.set(beautifyPreset.rawValue, forKey: "beautifyPreset") } }
     @Published var clipboardMaxItems: Int { didSet { defaults.set(clipboardMaxItems, forKey: "clipboardMaxItems") } }
     @Published var clipboardMaxDays: Int { didSet { defaults.set(clipboardMaxDays, forKey: "clipboardMaxDays") } }
     @Published var clipboardExcludedBundleIDs: [String] { didSet { defaults.set(clipboardExcludedBundleIDs, forKey: "clipboardExcludedBundleIDs") } }
@@ -83,6 +88,10 @@ final class AppSettings: ObservableObject {
         saveDirectory = defaults.string(forKey: "saveDirectory").map { URL(fileURLWithPath: $0) }
             ?? FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask)[0]
         captureWindowShadow = defaults.bool(forKey: "captureWindowShadow")
+        captureRegionShadow = defaults.bool(forKey: "captureRegionShadow")
+        captureCorner = CaptureCorner(rawValue: defaults.string(forKey: "captureCorner") ?? "") ?? .none
+        captureBackground = CaptureBackground(rawValue: defaults.string(forKey: "captureBackground") ?? "") ?? .transparent
+        beautifyPreset = BeautifyPreset(rawValue: defaults.string(forKey: "beautifyPreset") ?? "") ?? .sunset
         clipboardMaxItems = defaults.object(forKey: "clipboardMaxItems") as? Int ?? 1000
         clipboardMaxDays = defaults.object(forKey: "clipboardMaxDays") as? Int ?? 30
         clipboardExcludedBundleIDs = defaults.stringArray(forKey: "clipboardExcludedBundleIDs") ?? Self.defaultExcludedBundleIDs

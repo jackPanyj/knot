@@ -50,6 +50,19 @@ struct GeneralTab: View {
                 }
             }
             Toggle("单击选中窗口时，带上窗口阴影", isOn: $settings.captureWindowShadow)
+            Toggle("框选区域的截图加阴影", isOn: $settings.captureRegionShadow)
+            Picker("框选区域的截图圆角", selection: $settings.captureCorner) {
+                ForEach(CaptureCorner.allCases) { Text($0.title).tag($0) }
+            }
+            Picker("阴影、圆角外面的背景", selection: $settings.captureBackground) {
+                ForEach(CaptureBackground.allCases) { Text($0.title).tag($0) }
+            }
+            .help("透明：贴进支持透明的地方最好看；白色：有的聊天软件会把透明显示成黑色，选白色")
+            Picker("背景美化的渐变", selection: $settings.beautifyPreset) {
+                ForEach(BeautifyPreset.allCases) { p in
+                    Label { Text(p.title) } icon: { Image(nsImage: BeautifyPreset.swatch(p)) }.tag(p)
+                }
+            }
             Toggle("录屏时录系统声音", isOn: $settings.recordSystemAudio)
             Toggle("录屏时录麦克风", isOn: $settings.recordMicrophone)
             Toggle("录屏时显示鼠标点击", isOn: $settings.recordShowClicks)

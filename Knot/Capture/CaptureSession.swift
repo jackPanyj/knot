@@ -3,7 +3,7 @@ import AppKit
 enum CaptureMode { case annotate, translate, record }
 
 /// 截完要做什么（工具条上的按钮）
-enum CaptureAction: Sendable { case copy, save, pin, ocr, translate }
+enum CaptureAction: Sendable { case copy, save, pin, ocr, translate, beautify }
 
 struct CaptureResult {
     let image: CGImage

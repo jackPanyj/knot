@@ -769,6 +769,22 @@
         }
       }
     },
+    "不要": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不要"
+          }
+        }
+      }
+    },
     "不记录这些 App 里复制的内容": {
       "localizations": {
         "en": {
@@ -3505,6 +3521,22 @@
         }
       }
     },
+    "日落": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sunset"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "日落"
+          }
+        }
+      }
+    },
     "日语": {
       "localizations": {
         "en": {
@@ -3825,6 +3857,38 @@
         }
       }
     },
+    "框选区域的截图加阴影": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a shadow to area screenshots"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "框选区域的截图加阴影"
+          }
+        }
+      }
+    },
+    "框选区域的截图圆角": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Corner radius for area screenshots"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "框选区域的截图圆角"
+          }
+        }
+      }
+    },
     "框选屏幕上的文字直接翻译": {
       "localizations": {
         "en": {
@@ -4061,6 +4125,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "测试"
+          }
+        }
+      }
+    },
+    "海洋": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ocean"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "海洋"
           }
         }
       }
@@ -4401,6 +4481,22 @@
         }
       }
     },
+    "白色": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "White"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "白色"
+          }
+        }
+      }
+    },
     "目标语言": {
       "localizations": {
         "en": {
@@ -4445,6 +4541,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "矩形"
+          }
+        }
+      }
+    },
+    "石墨": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Graphite"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "石墨"
           }
         }
       }
@@ -4833,6 +4945,38 @@
         }
       }
     },
+    "背景美化的渐变": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beautify gradient"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "背景美化的渐变"
+          }
+        }
+      }
+    },
+    "背景美化：加渐变背景，复制并钉在屏幕上预览": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beautify: add a gradient background, copy, and pin a preview"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "背景美化：加渐变背景，复制并钉在屏幕上预览"
+          }
+        }
+      }
+    },
     "自动": {
       "localizations": {
         "en": {
@@ -5005,6 +5149,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "获取模型"
+          }
+        }
+      }
+    },
+    "葡萄": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grape"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "葡萄"
+          }
+        }
+      }
+    },
+    "薄荷": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mint"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "薄荷"
+          }
+        }
+      }
+    },
+    "蜜桃": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Peach"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "蜜桃"
           }
         }
       }
@@ -5601,6 +5793,38 @@
         }
       }
     },
+    "透明": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transparent"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "透明"
+          }
+        }
+      }
+    },
+    "透明：贴进支持透明的地方最好看；白色：有的聊天软件会把透明显示成黑色，选白色": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transparent looks best where transparency is supported; choose White for chat apps that show transparency as black"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "透明：贴进支持透明的地方最好看；白色：有的聊天软件会把透明显示成黑色，选白色"
+          }
+        }
+      }
+    },
     "通用": {
       "localizations": {
         "en": {
@@ -5821,6 +6045,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "阴"
+          }
+        }
+      }
+    },
+    "阴影、圆角外面的背景": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Background behind shadows and corners"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "阴影、圆角外面的背景"
           }
         }
       }

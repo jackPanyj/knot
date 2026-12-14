@@ -297,16 +297,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func handle(_ result: CaptureResult) {
         let scale = result.screen.scale
+        let style = CaptureStyle(shadow: settings.captureRegionShadow, corner: settings.captureCorner, background: settings.captureBackground)
         switch result.action {
         case .copy:
-            CaptureExporter.copy(result.image, scale: scale)
+            CaptureExporter.copy(ImageStyler.output(result.image, scale: scale, isWindow: result.windowID != nil, style: style), scale: scale)
         case .save:
+            let image = ImageStyler.output(result.image, scale: scale, isWindow: result.windowID != nil, style: style)
             do {
-                _ = try CaptureExporter.save(result.image, to: settings.saveDirectory, at: Date(), scale: scale)
+                _ = try CaptureExporter.save(image, to: settings.saveDirectory, at: Date(), scale: scale)
             } catch {
                 NSLog("Knot: save failed: \(error)")
-                CaptureExporter.copy(result.image, scale: scale)
+                CaptureExporter.copy(image, scale: scale)
             }
+        case .beautify:
+            let image = ImageStyler.beautify(result.image, scale: scale, preset: settings.beautifyPreset)
+            CaptureExporter.copy(image, scale: scale)
+            let pad = ImageStyler.beautifyPadding(width: result.image.width, height: result.image.height, scale: scale) / scale
+            PinWindow.pin(image, scale: scale, at: result.selection.insetBy(dx: -pad, dy: -pad))
         case .pin:
             PinWindow.pin(result.image, scale: scale, at: result.selection)
         case .ocr, .translate:
