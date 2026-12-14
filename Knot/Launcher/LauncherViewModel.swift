@@ -8,6 +8,8 @@ enum LauncherItem: Equatable, Identifiable {
     case currency(CurrencyResult)
     case unit(UnitResult)
     case otp(OTPAccount)
+    /// 搜名字时的提示：这个账号有两步验证码，回车改成「2fa 名字」
+    case otpHint(title: String, query: String)
     case translate(String)
     case askAI(String)
     /// 接着上一段对话问
@@ -23,6 +25,7 @@ enum LauncherItem: Equatable, Identifiable {
         case .currency(let c): "cur:\(c.amountText)\(c.from)\(c.to)"
         case .unit(let u): "unit:\(u.amountText)\(u.fromSymbol)\(u.toSymbol)"
         case .otp(let a): "otp:\(a.id)"
+        case .otpHint(_, let q): "otphint:\(q)"
         case .translate(let t): "tr:" + t
         case .askAI(let t): "ai:" + t
         case .continueAI(let t): "aic:" + t
@@ -76,6 +79,15 @@ final class LauncherViewModel: ObservableObject {
     var fileSearch: ((String, @escaping ([FileHit]) -> Void) -> Void)?
     /// 两步验证账号搜索（输入 2fa / 账号名）
     var otpSearch: (String) -> [OTPAccount] = { _ in [] }
+    /// 按名字找两步验证账号（用来给提示行）
+    var otpNameSearch: (String) -> [OTPAccount] = { _ in [] }
+
+    /// 「两步验证码」命令：有账号就把输入框改成「2fa 」进入验证码模式；没有账号返回 false（调用方去打开设置页）
+    func enterTwoFactorMode() -> Bool {
+        guard !otpSearch("2fa").isEmpty else { return false }
+        query = "2fa "
+        return true
+    }
     private var fileHits: [FileHit] = []
     private var fileHitsQuery = ""
     /// 输入的是路径（/ 或 ~ 开头）
@@ -123,7 +135,9 @@ final class LauncherViewModel: ObservableObject {
         // Knot 自己的命令：至少 2 个字，且匹配得不比最好的应用差，才排在应用前面（和分组显示顺序一致）
         if q.count >= 2 {
             let bestApp = ranked.first.map { AppEntry.bestScore(query: q, keys: $0.0.keys) ?? 0 } ?? Int.min
+            let inTwoFactor = TwoFactorStore.isListAllQuery(q)
             let commands = ToolCommands.all.compactMap { c -> (ToolCommand, Int)? in
+                if inTwoFactor, c.id == ToolCommands.twoFactor.id { return nil }
                 guard let s = AppEntry.bestScore(query: q, keys: c.keys), s >= bestApp else { return nil }
                 return (c, s)
             }
@@ -132,6 +146,13 @@ final class LauncherViewModel: ObservableObject {
         }
         out += ranked.prefix(9).map { .app($0.0) }
         if q == fileHitsQuery { out += fileHits.map { .file($0) } }
+        if !TwoFactorStore.isListAllQuery(q) {
+            let named = otpNameSearch(q)
+            if let first = named.first {
+                let title = named.count == 1 ? first.title : String(localized: "\(first.title) 等 \(named.count) 个账号")
+                out.append(.otpHint(title: title, query: q))
+            }
+        }
         out.append(.askAI(q))
         if !ai.history.isEmpty { out.append(.continueAI(q)) }
         out.append(.translate(q))

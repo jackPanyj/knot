@@ -226,3 +226,49 @@ struct LauncherOTPOrderTests {
         guard case .otp? = m.items.first else { Issue.record("first should be otp: \(m.items)"); return }
     }
 }
+
+@MainActor
+struct LauncherOTPDiscoveryTests {
+    private func vm(_ accounts: [OTPAccount]) -> LauncherViewModel {
+        let store = TwoFactorStore(defaults: UserDefaults(suiteName: "jt-otp-disc-\(UUID().uuidString)")!, secrets: Vault().box)
+        store.add(accounts)
+        let app = AppEntry(name: "Slack", url: URL(fileURLWithPath: "/Applications/Slack.app"), bundleID: "x", keys: AppEntry.keys(name: "Slack", fileName: "Slack"))
+        let m = LauncherViewModel(apps: [app], usage: UsageStore(defaults: UserDefaults(suiteName: "jt-otp-disc-u-\(UUID().uuidString)")!))
+        m.otpSearch = { store.matches($0) }
+        m.otpNameSearch = { store.nameMatches($0) }
+        return m
+    }
+    private let slack = OTPAccount(issuer: "Slack", name: "me", secret: Data("s".utf8))
+
+    /// 搜名字时，有同名验证码账号就在应用后面给一行提示；回车把输入框改成「2fa 名字」
+    @Test func hintRowForNameMatch() {
+        let m = vm([slack])
+        m.query = "slack"
+        guard case .app? = m.items.first else { Issue.record("app first: \(m.items)"); return }
+        let hint = m.items.first { if case .otpHint = $0 { true } else { false } }
+        guard case .otpHint(let title, let q)? = hint else { Issue.record("no hint: \(m.items)"); return }
+        #expect(title == "Slack" && q == "slack")
+        #expect(!m.items.contains { if case .otp = $0 { true } else { false } })
+        m.query = "2fa slack"
+        #expect(!m.items.contains { if case .otpHint = $0 { true } else { false } })
+        m.query = "weather"
+        #expect(!m.items.contains { if case .otpHint = $0 { true } else { false } })
+    }
+
+    /// 「两步验证码」命令：搜得到；回车把输入框改成「2fa 」；已经在 2fa 模式里就不再显示这条命令
+    @Test func twoFactorCommand() {
+        let m = vm([slack])
+        for q in ["两步", "验证", "lby", "authenticator"] {
+            m.query = q
+            #expect(m.items.contains { if case .command(let c) = $0 { c.id == "twoFactor" } else { false } }, Comment(rawValue: q + " -> \(m.items)"))
+        }
+        m.query = "2fa"
+        #expect(!m.items.contains { if case .command(let c) = $0 { c.id == "twoFactor" } else { false } })
+        m.query = "两步"
+        #expect(m.enterTwoFactorMode())
+        #expect(m.query == "2fa ")
+        // 没有账号：不改输入框（交给调用方去打开设置页）
+        let empty = vm([])
+        #expect(!empty.enterTwoFactorMode())
+    }
+}

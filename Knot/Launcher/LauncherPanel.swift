@@ -132,7 +132,7 @@ struct LauncherView<Home: View, Detail: View>: View {
             switch item {
             case .currency: money.append((i, item))
             case .unit: units.append((i, item))
-            case .otp: otp.append((i, item))
+            case .otp, .otpHint: otp.append((i, item))
             case .calc: calc.append((i, item))
             case .command: tools.append((i, item))
             case .app: apps.append((i, item))
@@ -198,6 +198,18 @@ struct LauncherView<Home: View, Detail: View>: View {
             .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.primary.opacity(selected ? 0.15 : 0), lineWidth: 1))
         case .otp(let a):
             OTPRow(account: a, selected: selected)
+        case .otpHint(let title, let q):
+            HStack(spacing: 10) {
+                Image(systemName: "lock.rotation").font(.ks(size: 12, weight: .semibold)).foregroundStyle(.secondary)
+                    .frame(width: UIScale.s(22), height: UIScale.s(22))
+                Text("\(title) 有两步验证码").font(.ks(size: 13)).foregroundStyle(.secondary)
+                Spacer()
+                Text("2fa \(q)").font(.system(size: UIScale.s(12), design: .monospaced)).foregroundStyle(.secondary)
+                    .padding(.horizontal, 6).padding(.vertical, 2)
+                    .background(RoundedRectangle(cornerRadius: 4).fill(Color.primary.opacity(0.08)))
+            }
+            .padding(.horizontal, 10).frame(height: UIScale.s(34))
+            .background(RoundedRectangle(cornerRadius: 8).fill(selected ? Color.primary.opacity(0.1) : .clear))
         case .unit(let u):
             HStack(spacing: 0) {
                 calcSide("\(u.amountText) \(u.fromSymbol)", caption: u.category)
@@ -338,6 +350,7 @@ struct LauncherView<Home: View, Detail: View>: View {
             return [(String(localized: "执行"), "↩")]
         case .calc?, .currency?, .unit?: return [(String(localized: "复制结果"), "↩")]
         case .otp?: return [(String(localized: "复制验证码"), "↩")]
+        case .otpHint?: return [(String(localized: "查看验证码"), "↩")]
         case .translate?: return [(String(localized: "翻译"), "↩"), (String(localized: "问 AI"), "Tab")]
         case .askAI?: return [(String(localized: "问 AI"), "↩")]
         case .continueAI?: return [(String(localized: "接着问"), "↩")]
@@ -560,7 +573,11 @@ final class LauncherController<Home: View, Detail: View> {
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(a.code(), forType: .string)
             panel?.close()
+        case .otpHint(_, let q):
+            model.query = "2fa \(q)"
         case .command(let c):
+            // 两步验证码：有账号就留在启动器里进入 2fa 模式，没有账号走下面去打开设置页
+            if c.id == ToolCommands.twoFactor.id, model.enterTwoFactorMode() { return }
             panel?.close()
             // 等启动器收起来再执行（截图 / 录屏要先定格屏幕）
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in self?.onToolCommand?(c.id) }

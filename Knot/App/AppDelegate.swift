@@ -373,6 +373,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         })
         pinnedWidgets = pinned
         launcher.model.otpSearch = { TwoFactorStore.shared.matches($0) }
+        launcher.model.otpNameSearch = { TwoFactorStore.shared.nameMatches($0) }
         launcher.detailCount = { route in
             if case .plugin(let id, _) = route { return store.plugin(id)?.output?.detail?.items.count ?? 0 }
             return 0
@@ -381,6 +382,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         launcher.onToolCommand = { [weak self] id in
             guard let self else { return }
             if id == "settings" { self.settingsWindow.show(); return }
+            if id == "twoFactor" { self.settingsWindow.show(page: .twoFactor); return }
             if let action = HotkeyAction(rawValue: id) { self.handlers[action]?() }
         }
         launcher.quickAI = { [settings] q, history in

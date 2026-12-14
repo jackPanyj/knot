@@ -97,6 +97,22 @@
         }
       }
     },
+    "%@ 有两步验证码": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ has a two-factor code"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 有两步验证码"
+          }
+        }
+      }
+    },
     "%@ 的 API key": {
       "localizations": {
         "en": {
@@ -125,6 +141,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ 的地址或模型"
+          }
+        }
+      }
+    },
+    "%@ 等 %lld 个账号": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ and %lld more accounts"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 等 %lld 个账号"
           }
         }
       }
@@ -1053,6 +1085,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "两步验证"
+          }
+        }
+      }
+    },
+    "两步验证码": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two-Factor Codes"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "两步验证码"
           }
         }
       }
@@ -4945,6 +4993,22 @@
         }
       }
     },
+    "查看验证码": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show Code"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看验证码"
+          }
+        }
+      }
+    },
     "标准": {
       "localizations": {
         "en": {
@@ -6989,6 +7053,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "辅助功能"
+          }
+        }
+      }
+    },
+    "输入 2fa 列出全部，2fa 加空格再输入名字筛选": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type 2fa to list all, or 2fa plus a space and a name to filter"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "输入 2fa 列出全部，2fa 加空格再输入名字筛选"
           }
         }
       }

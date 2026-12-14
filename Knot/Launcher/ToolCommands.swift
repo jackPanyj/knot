@@ -32,5 +32,8 @@ enum ToolCommands {
     static let settings = ToolCommand(id: "settings", title: String(localized: "Knot 设置"), subtitle: String(localized: "快捷键、AI 服务、翻译、剪贴板"), icon: "gearshape",
                                       aliases: ["设置", "偏好设置", "settings", "preferences", "jack tools"])
 
-    static let all = [capture, record, captureTranslate, inputTranslate, clipboard, settings]
+    static let twoFactor = ToolCommand(id: "twoFactor", title: String(localized: "两步验证码"), subtitle: String(localized: "输入 2fa 列出全部，2fa 加空格再输入名字筛选"), icon: "lock.rotation",
+                                       aliases: ["两步验证", "验证码", "动态码", "谷歌验证器", "two factor", "authenticator", "2fa", "otp"])
+
+    static let all = [capture, record, captureTranslate, inputTranslate, clipboard, twoFactor, settings]
 }

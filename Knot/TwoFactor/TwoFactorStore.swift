@@ -77,6 +77,13 @@ final class TwoFactorStore: ObservableObject {
         return accounts.filter { $0.issuer.lowercased().contains(f) || $0.name.lowercased().contains(f) }
     }
 
+    /// 按名字找账号（用来在搜 App 时提示「这个有两步验证码」），至少 2 个字符
+    func nameMatches(_ query: String) -> [OTPAccount] {
+        let q = query.trimmingCharacters(in: .whitespaces).lowercased()
+        guard q.count >= 2 else { return [] }
+        return accounts.filter { $0.issuer.lowercased().contains(q) || $0.name.lowercased().contains(q) }
+    }
+
     private func save() {
         let metas = accounts.map { Meta(id: $0.id, issuer: $0.issuer, name: $0.name, digits: $0.digits, period: $0.period, algorithm: $0.algorithm) }
         defaults.set(try? JSONEncoder().encode(metas), forKey: Self.key)
