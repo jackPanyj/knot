@@ -33,9 +33,10 @@ enum PinnedWidgetLayout {
         return CGPoint(x: max(vf.minX + 8, x), y: max(vf.minY + 8, y))
     }
 
-    /// 桌面层：桌面图标上面、普通窗口下面（像系统桌面小组件）；最上层：浮在普通窗口上面
+    /// 桌面层：桌面图标上面、普通窗口下面（像系统桌面小组件）；
+    /// 最上层：和菜单栏同级，高过其他 App 的浮动面板（.floating 会被别人的浮窗盖住）
     static func level(onTop: Bool) -> NSWindow.Level {
-        onTop ? .floating : NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopIconWindow)) + 1)
+        onTop ? .statusBar : NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopIconWindow)) + 1)
     }
 }
 
@@ -61,7 +62,7 @@ final class PinnedWidgets {
         let size = PinnedWidgetLayout.size(for: settings.widgetSize(id), scale: UIScale.factor)
         let vf = NSScreen.main?.visibleFrame ?? CGRect(x: 0, y: 0, width: 1440, height: 900)
         let o = PinnedWidgetLayout.defaultOrigin(index: settings.pinnedWidgets.count, size: size, visible: vf)
-        settings.pinnedWidgets.append(PinnedWidget(id: id, x: o.x, y: o.y, onTop: false))
+        settings.pinnedWidgets.append(PinnedWidget(id: id, x: o.x, y: o.y, onTop: true))
         sync()
     }
 

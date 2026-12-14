@@ -4,6 +4,17 @@ import AppKit
 
 @MainActor
 struct PinnedWidgetTests {
+    /// 新钉的卡默认在最上层（jack 12-14：桌面层会被窗口盖住）
+    @Test func newPinDefaultsOnTop() {
+        let st = AppSettings(defaults: UserDefaults(suiteName: "knot-pin-\(UUID())")!)
+        let store = WidgetDataStore(folder: FileManager.default.temporaryDirectory, runner: FakeRunner().run, builtinLoader: FakeBuiltinLoader().load)
+        let m = PinnedWidgets(settings: st, store: store, open: { _ in })
+        m.pin(BuiltinWidget.system.id)
+        #expect(st.pinnedWidgets.first?.onTop == true)
+        m.unpin(BuiltinWidget.system.id)
+        #expect(st.pinnedWidgets.isEmpty)
+    }
+
     @Test func settingsPersist() {
         let d = UserDefaults(suiteName: "knot-pin-\(UUID())")!
         let s = AppSettings(defaults: d)
@@ -34,9 +45,10 @@ struct PinnedWidgetTests {
         #expect(far.y >= vf.minY)
     }
 
-    /// 桌面层在普通窗口下面、桌面图标上面；最上层浮在普通窗口上面
+    /// 桌面层在普通窗口下面、桌面图标上面；最上层要高过其他 App 的浮动面板（.floating）
     @Test func layers() {
-        #expect(PinnedWidgetLayout.level(onTop: true) == .floating)
+        #expect(PinnedWidgetLayout.level(onTop: true).rawValue > NSWindow.Level.floating.rawValue)
+        #expect(PinnedWidgetLayout.level(onTop: true).rawValue < NSWindow.Level.screenSaver.rawValue)
         let desk = PinnedWidgetLayout.level(onTop: false)
         #expect(desk.rawValue < NSWindow.Level.normal.rawValue)
         #expect(desk.rawValue > Int(CGWindowLevelForKey(.desktopIconWindow)))
