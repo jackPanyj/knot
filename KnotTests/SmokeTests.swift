@@ -1,0 +1,25 @@
+import Testing
+import Foundation
+import AppKit
+@testable import Knot
+
+struct SmokeTests {
+    @Test func appBundleIdentifier() {
+        #expect(Bundle.main.bundleIdentifier == "com.jack.knot")
+    }
+
+    @Test func menuHasAllEntries() {
+        #expect(MenuBarController.entryTitles == ["截图", "录屏", "截图翻译", "输入翻译", "剪贴板历史", "启动器", "暂停记录剪贴板", "设置…", "退出 Knot"])
+    }
+}
+
+@MainActor
+struct BrandingTests {
+    @Test func menuBarIconAndAppName() {
+        let img = NSImage(named: "MenuBarIcon")
+        #expect(img != nil)
+        #expect(img?.isTemplate == true)
+        #expect(LauncherRoute.home.title == "Knot")
+        #expect(ToolCommands.settings.title == "Knot 设置")
+    }
+}

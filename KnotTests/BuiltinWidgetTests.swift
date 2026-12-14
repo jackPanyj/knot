@@ -1,0 +1,185 @@
+import Testing
+import Foundation
+@testable import Knot
+
+struct WidgetLayoutTests {
+    let sys = BuiltinWidget.system.id, wx = BuiltinWidget.weather.id, cal = BuiltinWidget.calendar.id
+
+    /// 新用户、没有插件：系统 + 天气 + 日历
+    @Test func defaultForNewUser() {
+        let r = WidgetLayout.resolve(saved: nil, known: [], plugins: [])
+        #expect(r.layout == [sys, wx, cal])
+    }
+
+    /// 老用户已经有插件：保持现在的样子（系统 + 插件），内置的自己去设置里加
+    @Test func existingUserKeepsPlugins() {
+        let r = WidgetLayout.resolve(saved: nil, known: [], plugins: ["a.5m.py", "b.1h.sh"])
+        #expect(r.layout == [sys, "a.5m.py", "b.1h.sh"])
+        #expect(r.known == ["a.5m.py", "b.1h.sh"])
+    }
+
+    /// 新放进文件夹的脚本自动加到最后；移除过的不再回来
+    @Test func newPluginAppendedRemovedStaysRemoved() {
+        let r = WidgetLayout.resolve(saved: [sys, "a.5m.py"], known: ["a.5m.py", "old.sh"], plugins: ["a.5m.py", "old.sh", "c.1m.sh"])
+        #expect(r.layout == [sys, "a.5m.py", "c.1m.sh"])
+        #expect(r.known == ["a.5m.py", "old.sh", "c.1m.sh"])
+    }
+}
+
+struct WeatherWidgetTests {
+    @Test func defaultCityFromTimeZone() {
+        #expect(WeatherWidget.defaultCity(TimeZone(identifier: "Asia/Shanghai")!) == "Shanghai")
+        #expect(WeatherWidget.defaultCity(TimeZone(identifier: "America/New_York")!) == "New York")
+        #expect(WeatherWidget.defaultCity(TimeZone(identifier: "GMT")!) == "")
+    }
+
+    @Test func weatherCodes() {
+        #expect(WeatherWidget.describe(0).text == "晴")
+        #expect(WeatherWidget.describe(2).icon == "cloud.sun.fill")
+        #expect(WeatherWidget.describe(63).text == "中雨")
+        #expect(WeatherWidget.describe(95).icon == "cloud.bolt.rain.fill")
+    }
+
+    private func fixture() -> Data {
+        let hours = (0..<48).map { h in String(format: "\"2026-12-%02dT%02d:00\"", 14 + h / 24, h % 24) }.joined(separator: ",")
+        let temps = (0..<48).map { String(Double($0) / 2) }.joined(separator: ",")
+        let days = (0..<7).map { "\"2026-12-\(14 + $0)\"" }.joined(separator: ",")
+        return Data("""
+        {"current":{"time":"2026-12-14T21:00","temperature_2m":12.3,"apparent_temperature":10.1,"weather_code":2},
+         "hourly":{"time":[\(hours)],"temperature_2m":[\(temps)]},
+         "daily":{"time":[\(days)],"weather_code":[2,61,0,0,3,71,95],
+                  "temperature_2m_max":[15.2,14,13,12,11,10,9],"temperature_2m_min":[8.1,7,6,5,4,3,2],
+                  "precipitation_probability_max":[10,80,0,0,20,60,90]}}
+        """.utf8)
+    }
+
+    @Test func outputPages() throws {
+        let out = try WeatherWidget.output(from: fixture(), city: "上海")
+        #expect(out.title == "天气")
+        #expect(out.pages[0].stat?.text == "12°")
+        #expect(out.pages[0].stat?.subtitle == "多云 · 体感 10° · 8°~15°")
+        #expect(out.pages[0].value == "上海")
+        #expect(out.pages[0].icon == "cloud.sun.fill")
+        // 第二页：从现在起 24 小时
+        let pts = try #require(out.pages[1].chart?.points)
+        #expect(pts.count == 24)
+        #expect(pts[0].label == "21时" && pts[0].value == 10.5)
+        // 详情：7 天
+        let items = try #require(out.detail?.items)
+        #expect(items.count == 7)
+        #expect(items[0].title == "12-14" && items[0].subtitle == "周一" && items[0].badge == "今天")
+        #expect(items[0].value == "8°~15°")
+        #expect(items[1].badge == "明天" && items[1].note == "小雨")
+    }
+}
+
+struct CalendarWidgetTests {
+    var cal: Calendar = { var c = Calendar(identifier: .gregorian); c.timeZone = TimeZone(identifier: "Asia/Shanghai")!; return c }()
+    func at(_ day: Int, _ h: Int, _ m: Int = 0) -> Date { cal.date(from: DateComponents(year: 2026, month: 12, day: day, hour: h, minute: m))! }
+    func ev(_ t: String, _ s: Date, _ e: Date, allDay: Bool = false) -> CalEvent {
+        CalEvent(title: t, start: s, end: e, allDay: allDay, calendar: "工作", color: "#3B82F6")
+    }
+
+    @Test func todayUpcoming() throws {
+        let events = [ev("早会", at(14, 9), at(14, 9, 30)), ev("评审", at(14, 14), at(14, 15)),
+                      ev("假期", at(14, 0), at(15, 0), allDay: true), ev("周会", at(15, 9, 30), at(15, 10))]
+        let out = CalendarWidget.output(events: events, now: at(14, 10), calendar: cal)
+        #expect(out.title == "日历")
+        #expect(out.pages[0].value == "今天 3 项")
+        let rows = try #require(out.pages[0].rows)
+        #expect(rows.map(\.label) == ["假期", "评审"])          // 已经结束的早会不显示；全天的排前面
+        #expect(rows.map(\.value) == ["全天", "14:00"])
+        let items = try #require(out.detail?.items)
+        #expect(items.count == 7)
+        #expect(items[0].badge == "今天" && items[0].value == "3 项")
+        #expect(items[1].badge == "明天" && items[1].table?.rows == [["09:30", "周会", "工作"]])
+    }
+
+    @Test func nothingLeftToday() {
+        let out = CalendarWidget.output(events: [ev("周会", at(15, 9, 30), at(15, 10))], now: at(14, 10), calendar: cal)
+        #expect(out.pages[0].stat?.text == "今天没日程")
+        #expect(out.pages[0].stat?.subtitle == "明天 1 项 · 09:30 周会")
+    }
+
+    @Test func noPermissionLinksToSettings() {
+        let out = CalendarWidget.permissionOutput
+        #expect(out.open?.absoluteString.hasPrefix("x-apple.systempreferences:") == true)
+    }
+}
+
+/// 记录内置卡被加载的次数和配置
+final class FakeBuiltinLoader: @unchecked Sendable {
+    var calls: [String] = []
+    func load(_ k: BuiltinWidget, _ cfg: String) async throws -> PluginOutput {
+        calls.append("\(k.rawValue):\(cfg)")
+        return PluginOutput(title: k.title, pages: [.init(title: k.title, icon: nil, tint: nil, value: cfg, chart: nil,
+                                                          stat: .init(text: "1", subtitle: nil), rows: nil)])
+    }
+}
+
+@MainActor
+struct WidgetStoreLayoutTests {
+    private func settings() -> AppSettings { AppSettings(defaults: UserDefaults(suiteName: "knot-wl-\(UUID().uuidString)")!) }
+    private func folder(_ names: [String]) throws -> URL {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("knot-wl-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        for n in names { try "echo".write(to: dir.appendingPathComponent(n), atomically: true, encoding: .utf8) }
+        return dir
+    }
+    private func settle(_ s: WidgetDataStore) async {
+        for _ in 0..<50 where (s.plugins + s.builtins).contains(where: \.loading) { try? await Task.sleep(for: .milliseconds(20)) }
+    }
+
+    /// 新用户：默认三张卡，天气和日历都取一次；改城市只重取天气
+    @Test func defaultBuiltinsAndCityChange() async throws {
+        let st = settings(); st.weatherCity = "Shanghai"
+        let fake = FakeBuiltinLoader()
+        let store = WidgetDataStore(folder: try folder([]), runner: FakeRunner().run, builtinLoader: fake.load)
+        store.settings = st
+        store.refreshPlugins(now: Date()); await settle(store)
+        #expect(store.visibleIDs == WidgetLayout.defaultLayout)
+        #expect(st.widgetLayout == WidgetLayout.defaultLayout)
+        #expect(Set(fake.calls) == ["weather:Shanghai", "calendar:"])
+        st.weatherCity = "Tokyo"
+        store.refreshPlugins(now: Date()); await settle(store)
+        #expect(fake.calls.filter { $0.hasPrefix("weather") } == ["weather:Shanghai", "weather:Tokyo"])
+        #expect(fake.calls.filter { $0.hasPrefix("calendar") }.count == 1)
+        #expect(store.plugin(BuiltinWidget.weather.id)?.output?.pages.first?.value == "Tokyo")
+    }
+
+    /// 在设置里移除的插件不跑、不显示
+    @Test func removedPluginNotRun() async throws {
+        let st = settings()
+        st.widgetLayout = [BuiltinWidget.system.id]
+        st.knownPlugins = ["a.5m.sh"]
+        let runner = FakeRunner()
+        let store = WidgetDataStore(folder: try folder(["a.5m.sh"]), runner: runner.run, builtinLoader: FakeBuiltinLoader().load)
+        store.settings = st
+        store.refreshPlugins(now: Date()); await settle(store)
+        #expect(runner.calls.isEmpty)
+        #expect(store.visibleIDs == [BuiltinWidget.system.id])
+    }
+}
+
+@MainActor
+struct WidgetMaxVisibleTests {
+    /// 全是小卡时首页最多 8 张，按设置里的顺序取前 8 张；第 9 张不显示也不去跑
+    @Test func onlyFirstEightShown() async throws {
+        let st = AppSettings(defaults: UserDefaults(suiteName: "knot-max-\(UUID().uuidString)")!)
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("knot-max-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let names = (1...8).map { "p\($0).5m.sh" }
+        for n in names { try "echo".write(to: dir.appendingPathComponent(n), atomically: true, encoding: .utf8) }
+        st.widgetLayout = [BuiltinWidget.system.id] + names
+        st.knownPlugins = names
+        for id in st.widgetLayout! { st.setWidgetSize(.small, for: id) }   // 全是小卡：8 格放 8 张
+        let runner = FakeRunner()
+        let store = WidgetDataStore(folder: dir, runner: runner.run, builtinLoader: FakeBuiltinLoader().load)
+        store.settings = st
+        store.refreshPlugins(now: Date())
+        for _ in 0..<100 where Set(runner.calls).count < 7 { try? await Task.sleep(for: .milliseconds(20)) }
+        try? await Task.sleep(for: .milliseconds(100))
+        #expect(store.visibleIDs == [BuiltinWidget.system.id] + names.prefix(7))
+        #expect(Set(runner.calls) == Set(names.prefix(7)))
+    }
+}

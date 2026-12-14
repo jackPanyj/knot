@@ -1,0 +1,64 @@
+import Testing
+import Foundation
+import SwiftUI
+@testable import Knot
+
+@MainActor
+struct ToolCommandTests {
+    private func vm(_ apps: [AppEntry] = []) -> LauncherViewModel {
+        LauncherViewModel(apps: apps, usage: UsageStore(defaults: UserDefaults(suiteName: "jt-cmd-\(UUID().uuidString)")!))
+    }
+
+    private func firstCommand(_ m: LauncherViewModel) -> String? {
+        m.items.compactMap { if case .command(let c) = $0 { c.id } else { nil } }.first
+    }
+
+    /// 启动器里能搜到 Knot 自己的功能：中文、拼音、英文都行
+    @Test func findsRecordByChinesePinyinEnglish() {
+        let m = vm()
+        for q in ["录屏", "luping", "record"] {
+            m.query = q
+            #expect(firstCommand(m) == "record", "\(q)")
+            #expect(m.items.first == .command(ToolCommands.record), "\(q)")
+        }
+    }
+
+    @Test func otherCommands() {
+        let m = vm()
+        m.query = "截图"; #expect(firstCommand(m) == "capture")
+        m.query = "剪贴板"; #expect(firstCommand(m) == "clipboard")
+        m.query = "knot 设置"; #expect(firstCommand(m) == "settings")
+        m.query = "jack tools"; #expect(firstCommand(m) == "settings")
+    }
+
+    /// 命令放在应用前面（和分组显示顺序一致，选中行才对得上）
+    @Test func commandsBeforeApps() {
+        let app = AppEntry(name: "Screen Recorder Pro", url: URL(fileURLWithPath: "/Applications/Screen Recorder Pro.app"), bundleID: nil,
+                           keys: AppEntry.keys(name: "Screen Recorder Pro", fileName: "Screen Recorder Pro"))
+        let m = vm([app])
+        m.query = "record"
+        let kinds = m.items.map { item -> String in
+            switch item { case .command: "cmd"; case .app: "app"; default: "other" }
+        }
+        #expect(kinds.firstIndex(of: "cmd")! < kinds.firstIndex(of: "app")!)
+    }
+}
+
+@MainActor
+struct CommandHotkeyDisplayTests {
+    /// 打开启动器时把各功能当前的快捷键交给界面显示（改了快捷键下次打开就是新的）
+    @Test func showPassesCurrentHotkeys() {
+        let c = LauncherController(home: { EmptyView() }, detail: { _, _ in EmptyView() })
+        var capture = "⌃⌘A"
+        c.commandHotkey = { $0 == "capture" ? capture : $0 == "settings" ? "⌘," : nil }
+        c.show()
+        #expect(c.model.commandHotkeys["capture"] == "⌃⌘A")
+        #expect(c.model.commandHotkeys["settings"] == "⌘,")
+        #expect(c.model.commandHotkeys["record"] == nil)
+        c.close()
+        capture = "⌥X"
+        c.show()
+        #expect(c.model.commandHotkeys["capture"] == "⌥X")
+        c.close()
+    }
+}

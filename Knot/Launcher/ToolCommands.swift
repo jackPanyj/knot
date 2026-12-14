@@ -1,0 +1,36 @@
+import Foundation
+
+/// 启动器里能搜到的 Knot 自己的功能
+struct ToolCommand: Equatable, Hashable, Sendable {
+    /// 对应 HotkeyAction 的 rawValue，或 "settings"
+    let id: String
+    let title: String
+    let subtitle: String
+    let icon: String
+    let keys: [String]
+
+    init(id: String, title: String, subtitle: String, icon: String, aliases: [String]) {
+        self.id = id
+        self.title = title
+        self.subtitle = subtitle
+        self.icon = icon
+        self.keys = AppEntry.keys(name: title, fileName: title) + aliases.flatMap { AppEntry.keys(name: $0, fileName: $0) }
+    }
+}
+
+enum ToolCommands {
+    static let capture = ToolCommand(id: "capture", title: String(localized: "截图"), subtitle: String(localized: "框选区域或窗口，标注、钉图、识别文字"), icon: "scissors",
+                                     aliases: ["截屏", "screenshot", "capture", "snip"])
+    static let record = ToolCommand(id: "record", title: String(localized: "录屏"), subtitle: String(localized: "录区域、窗口或整块屏，可导出 GIF"), icon: "record.circle",
+                                    aliases: ["录制屏幕", "屏幕录制", "录像", "record", "screen record", "video", "gif"])
+    static let captureTranslate = ToolCommand(id: "captureTranslate", title: String(localized: "截图翻译"), subtitle: String(localized: "框选屏幕上的文字直接翻译"), icon: "text.viewfinder",
+                                              aliases: ["ocr 翻译", "screenshot translate"])
+    static let inputTranslate = ToolCommand(id: "inputTranslate", title: String(localized: "输入翻译"), subtitle: String(localized: "打开翻译窗口"), icon: "character.bubble",
+                                            aliases: ["翻译", "translate"])
+    static let clipboard = ToolCommand(id: "clipboard", title: String(localized: "剪贴板历史"), subtitle: String(localized: "复制过的文字、图片、文件"), icon: "doc.on.clipboard",
+                                       aliases: ["剪切板", "clipboard", "paste history"])
+    static let settings = ToolCommand(id: "settings", title: String(localized: "Knot 设置"), subtitle: String(localized: "快捷键、AI 服务、翻译、剪贴板"), icon: "gearshape",
+                                      aliases: ["设置", "偏好设置", "settings", "preferences", "jack tools"])
+
+    static let all = [capture, record, captureTranslate, inputTranslate, clipboard, settings]
+}

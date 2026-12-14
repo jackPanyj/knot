@@ -1,0 +1,123 @@
+import AppKit
+import SwiftUI
+
+/// 给设置窗口看的运行状态（快捷键注册结果等）
+@MainActor
+final class SettingsStatus: ObservableObject {
+    @Published var failedHotkeys: Set<HotkeyAction> = []
+    @Published var hotkeyConflicts: [HotkeyAction: String] = [:]
+    @Published var page: SettingsPage = .general
+}
+
+enum SettingsPage: String, CaseIterable, Identifiable {
+    case general, hotkeys, widgets, ai, translation, clipboard, permissions
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .general: String(localized: "通用")
+        case .hotkeys: String(localized: "快捷键")
+        case .widgets: String(localized: "小组件")
+        case .ai: "AI"
+        case .translation: String(localized: "翻译")
+        case .clipboard: String(localized: "剪贴板")
+        case .permissions: String(localized: "权限")
+        }
+    }
+
+    var icon: String {
+        switch self {
+        case .general: "gearshape"
+        case .hotkeys: "keyboard"
+        case .widgets: "square.grid.2x2"
+        case .ai: "sparkles"
+        case .translation: "character.bubble"
+        case .clipboard: "doc.on.clipboard"
+        case .permissions: "lock.shield"
+        }
+    }
+
+    var tint: Color {
+        switch self {
+        case .general: .gray
+        case .hotkeys: .blue
+        case .widgets: .indigo
+        case .ai: .orange
+        case .translation: .teal
+        case .clipboard: .purple
+        case .permissions: .green
+        }
+    }
+}
+
+/// Raycast 风格：左边侧栏，右边内容
+struct SettingsRoot: View {
+    @ObservedObject var settings: AppSettings
+    @ObservedObject var status: SettingsStatus
+    let clearClipboard: () -> Void
+    var widgetStore: WidgetDataStore?
+
+    var body: some View {
+        NavigationSplitView {
+            List(SettingsPage.allCases, selection: $status.page) { p in
+                Label {
+                    Text(p.title)
+                } icon: {
+                    Image(systemName: p.icon).font(.system(size: 11, weight: .semibold)).foregroundStyle(.white)
+                        .frame(width: 20, height: 20).background(RoundedRectangle(cornerRadius: 5).fill(p.tint.gradient))
+                }
+                .tag(p)
+            }
+            .navigationSplitViewColumnWidth(170)
+        } detail: {
+            Group {
+                switch status.page {
+                case .general: GeneralTab(settings: settings)
+                case .hotkeys: HotkeysTab(settings: settings, status: status)
+                case .widgets: WidgetsSettingsPage(settings: settings, store: widgetStore)
+                case .ai: AISettingsPage(settings: settings)
+                case .translation: TranslationTab(settings: settings)
+                case .clipboard: ClipboardTab(settings: settings, clear: clearClipboard)
+                case .permissions: PermissionsTab()
+                }
+            }
+            .padding(16)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .navigationTitle(status.page.title)
+        }
+    }
+}
+
+@MainActor
+final class SettingsWindowController {
+    private var window: NSWindow?
+    private let settings: AppSettings
+    private let status: SettingsStatus
+    private let clearClipboard: () -> Void
+    var widgetStore: WidgetDataStore?
+
+    init(settings: AppSettings, status: SettingsStatus, clearClipboard: @escaping () -> Void) {
+        self.settings = settings
+        self.status = status
+        self.clearClipboard = clearClipboard
+    }
+
+    func show(page: SettingsPage? = nil) {
+        if let page { status.page = page }
+        if window == nil {
+            let root = SettingsRoot(settings: settings, status: status, clearClipboard: clearClipboard, widgetStore: widgetStore)
+                .frame(minWidth: 780, minHeight: 520)
+            let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 820, height: 560),
+                             styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
+            w.title = String(localized: "Knot 设置")
+            w.titlebarAppearsTransparent = true
+            w.toolbarStyle = .unified
+            w.isReleasedWhenClosed = false
+            w.contentView = NSHostingView(rootView: root)
+            w.center()
+            window = w
+        }
+        NSApp.activate()
+        window?.makeKeyAndOrderFront(nil)
+    }
+}

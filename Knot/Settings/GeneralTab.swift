@@ -1,0 +1,82 @@
+import AppKit
+import SwiftUI
+
+struct GeneralTab: View {
+    @ObservedObject var settings: AppSettings
+
+    private static let targets: [(String, String?)] = [
+        (String(localized: "自动（中文 → 英文，其他 → 简体中文）"), nil), ("简体中文", "zh-Hans"), ("English", "en"),
+        ("日本語", "ja"), ("한국어", "ko"), ("繁體中文", "zh-Hant"),
+    ]
+
+    /// 打开设置时的语言；改了以后显示「重启生效」
+    @State private var startLanguage = AppLanguage(rawValue: UserDefaults.standard.string(forKey: "appLanguage") ?? "") ?? .system
+
+    static func relaunch() {
+        let path = Bundle.main.bundlePath
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/bin/sh")
+        p.arguments = ["-c", "sleep 0.6; /usr/bin/open \"$0\"", path]
+        try? p.run()
+        NSApp.terminate(nil)
+    }
+
+    var body: some View {
+        Form {
+            Toggle("开机自动启动", isOn: $settings.launchAtLogin)
+            LabeledContent("语言") {
+                HStack {
+                    Picker("", selection: $settings.appLanguage) {
+                        Text("跟随系统").tag(AppLanguage.system)
+                        Text(verbatim: "简体中文").tag(AppLanguage.chinese)
+                        Text(verbatim: "English").tag(AppLanguage.english)
+                    }
+                    .labelsHidden().fixedSize()
+                    if settings.appLanguage != startLanguage {
+                        Button("重启 Knot 生效") { Self.relaunch() }
+                    }
+                }
+            }
+            Picker("启动器大小", selection: $settings.launcherSize) {
+                ForEach(LauncherSize.allCases) { s in
+                    Text(s == .standard ? String(localized: "标准（和 Raycast 默认一样）") : s.title).tag(s)
+                }
+            }
+            LabeledContent("截图保存到") {
+                HStack {
+                    Text(settings.saveDirectory.path.replacingOccurrences(of: NSHomeDirectory(), with: "~"))
+                        .lineLimit(1).truncationMode(.middle)
+                    Button("选择…") { chooseDirectory() }
+                }
+            }
+            Toggle("单击选中窗口时，带上窗口阴影", isOn: $settings.captureWindowShadow)
+            Toggle("录屏时录系统声音", isOn: $settings.recordSystemAudio)
+            Toggle("录屏时录麦克风", isOn: $settings.recordMicrophone)
+            Toggle("录屏时显示鼠标点击", isOn: $settings.recordShowClicks)
+            Toggle("录屏缩到 1 倍分辨率（文件小很多）", isOn: $settings.recordDownscale)
+            Toggle("录屏时显示摄像头小窗", isOn: $settings.recordWebcam)
+            Picker("录屏倒计时", selection: $settings.recordCountdown) {
+                Text("不倒计时").tag(0)
+                Text("3 秒").tag(3)
+                Text("5 秒").tag(5)
+            }
+            Picker("默认翻译成", selection: $settings.targetLanguageOverride) {
+                ForEach(Self.targets, id: \.1) { Text($0.0).tag($0.1) }
+            }
+            Section {
+                Text("查单词时显示的是「词典」App 排在第一位的词典。想看英汉释义，打开「词典」App → 设置，把「简体中文-英文」拖到最上面。")
+                    .font(.callout).foregroundStyle(.secondary)
+            }
+        }
+        .formStyle(.grouped)
+    }
+
+    private func chooseDirectory() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.canCreateDirectories = true
+        panel.directoryURL = settings.saveDirectory
+        if panel.runModal() == .OK, let url = panel.url { settings.saveDirectory = url }
+    }
+}

@@ -1,0 +1,380 @@
+import AppKit
+import SwiftUI
+import Combine
+import ServiceManagement
+
+@MainActor
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    let settings = AppSettings.shared
+    let hotkeys = HotkeyManager()
+    private var menuBar: MenuBarController?
+    /// 已知会抢同一快捷键、且正在运行的 App
+    private(set) var hotkeyConflicts: [HotkeyAction: String] = [:]
+    private var clipboardStore: ClipboardStore?
+    private var clipboardMonitor: ClipboardMonitor?
+    private var clipboardPanel: ClipboardPanelController?
+    private lazy var translationPanel = TranslationPanelController(settings: settings)
+    private var launcher: LauncherController<AnyView, AnyView>?
+    private var widgetStore: WidgetDataStore?
+    private let settingsStatus = SettingsStatus()
+    private lazy var settingsWindow = SettingsWindowController(settings: settings, status: settingsStatus) { [weak self] in
+        try? self?.clipboardStore?.clearAll()
+    }
+    private var observers: Set<AnyCancellable> = []
+    private let recorder = ScreenRecorder()
+    private var recordTimer: Timer?
+    private var recordBorder: RecordingBorderWindow?
+
+    /// 各功能入口，后续任务逐个接上
+    private(set) lazy var handlers: [HotkeyAction: () -> Void] = [
+        .capture: {},
+        .record: {},
+        .selectionTranslate: {},
+        .captureTranslate: {},
+        .inputTranslate: {},
+        .clipboard: {},
+        .launcher: {},
+    ]
+
+    /// 跑单元测试时 App 只是测试宿主，不注册快捷键、不登记开机自启、不监听剪贴板
+    static var isRunningTests: Bool { ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil }
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        NSApp.mainMenu = MainMenu.make()
+        guard !Self.isRunningTests else { return }
+        PinWindow.saveDirectory = { [settings] in settings.saveDirectory }
+        var actions = MenuActions()
+        actions.capture = { [weak self] in self?.handlers[.capture]?() }
+        actions.record = { [weak self] in self?.handlers[.record]?() }
+        actions.captureTranslate = { [weak self] in self?.handlers[.captureTranslate]?() }
+        actions.inputTranslate = { [weak self] in self?.handlers[.inputTranslate]?() }
+        actions.clipboard = { [weak self] in self?.handlers[.clipboard]?() }
+        actions.launcher = { [weak self] in self?.handlers[.launcher]?() }
+        actions.toggleClipboardPause = { [weak self] in
+            guard let self else { return }
+            self.settings.clipboardPaused.toggle()
+            self.menuBar?.setClipboardPaused(self.settings.clipboardPaused)
+        }
+        actions.settings = { [weak self] in self?.settingsWindow.show() }
+        FloatingPanel.openSettings = { [weak self] in self?.settingsWindow.show() }
+        menuBar = MenuBarController(actions: actions)
+        menuBar?.setClipboardPaused(settings.clipboardPaused)
+        setUpClipboard()
+        setUpTranslation()
+        setUpCapture()
+        setUpLauncher()
+        registerHotkeys()
+        applyLaunchAtLogin(settings.launchAtLogin)
+        settings.$hotkeys.dropFirst().sink { [weak self] _ in
+            DispatchQueue.main.async { self?.registerHotkeys() }
+        }.store(in: &observers)
+        let ws = NSWorkspace.shared.notificationCenter
+        for name in [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification] {
+            ws.publisher(for: name).receive(on: DispatchQueue.main).sink { [weak self] _ in
+                MainActor.assumeIsolated { self?.refreshHotkeyConflicts() }
+            }.store(in: &observers)
+        }
+        settings.$launchAtLogin.dropFirst().sink { [weak self] on in self?.applyLaunchAtLogin(on) }.store(in: &observers)
+        settings.$clipboardPaused.dropFirst().sink { [weak self] paused in self?.menuBar?.setClipboardPaused(paused) }.store(in: &observers)
+    }
+
+    /// 按当前设置重新注册全部快捷键；有失败就在菜单栏图标上提示
+    func registerHotkeys() {
+        hotkeys.unregisterAll()
+        for action in HotkeyAction.allCases {
+            guard let combo = settings.hotkeys[action] else { continue }
+            hotkeys.register(combo, for: action) { [weak self] in self?.handlers[action]?() }
+        }
+        refreshHotkeyConflicts()
+    }
+
+    /// 按当前运行的 App 重新算快捷键冲突，更新菜单栏提示和设置页
+    func refreshHotkeyConflicts() {
+        let running = Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier))
+        hotkeyConflicts = HotkeyConflicts.conflicts(hotkeys: settings.hotkeys, runningBundleIDs: running, system: SystemShortcuts.current())
+        menuBar?.setWarning(!hotkeys.failed.isEmpty || !hotkeyConflicts.isEmpty)
+        let menuOrder: [HotkeyAction] = [.capture, .record, .captureTranslate, .inputTranslate, .clipboard, .launcher]
+        var hints: [Int: String] = [:]
+        for (index, action) in menuOrder.enumerated() {
+            let text = settings.hotkeys[action]?.display ?? ""
+            if let owner = hotkeyConflicts[action] {
+                hints[index] = String(localized: "\(text)（与 \(owner) 冲突）")
+            } else {
+                hints[index] = hotkeys.failed.contains(action) ? String(localized: "\(text)（被占用）") : text
+            }
+        }
+        menuBar?.setShortcutHints(hints)
+        settingsStatus.failedHotkeys = hotkeys.failed
+        settingsStatus.hotkeyConflicts = hotkeyConflicts
+    }
+
+    /// 开机自启：登记的是当前这个 .app 的位置
+    private func applyLaunchAtLogin(_ on: Bool) {
+        let service = SMAppService.mainApp
+        let here = Bundle.main.bundlePath
+        let key = "launchAtLoginPath"
+        do {
+            if on {
+                // App 换了位置（比如改名 Knot → Knot）：旧登记指向旧路径，重新登记一次
+                if service.status == .enabled, UserDefaults.standard.string(forKey: key) != here { try? service.unregister() }
+                if service.status != .enabled { try service.register() }
+                UserDefaults.standard.set(here, forKey: key)
+            }
+            if !on, service.status == .enabled { try service.unregister() }
+        } catch {
+            NSLog("Knot: launch at login failed: \(error)")
+        }
+    }
+
+    private func setUpClipboard() {
+        do {
+            let store = try ClipboardStore(directory: AppPaths.clipboard)
+            clipboardStore = store
+            let monitor = ClipboardMonitor(store: store, settings: settings)
+            monitor.start()
+            clipboardMonitor = monitor
+            let panel = ClipboardPanelController(store: store)
+            clipboardPanel = panel
+            setHandler(.clipboard) { panel.toggle() }
+        } catch {
+            NSLog("Knot: clipboard store failed: \(error)")
+        }
+    }
+
+    private func setUpTranslation() {
+        setHandler(.selectionTranslate) { [weak self] in
+            Task { @MainActor in
+                let text = await SelectionGrabber.grab()
+                self?.translationPanel.show(text: text, near: NSEvent.mouseLocation)
+            }
+        }
+        setHandler(.inputTranslate) { [weak self] in self?.translationPanel.show(text: nil, near: nil) }
+    }
+
+    private func setUpCapture() {
+        setHandler(.capture) { [weak self] in
+            guard let self else { return }
+            CaptureSession.start(mode: .annotate, settings: self.settings) { [weak self] result in
+                guard let self, let result else { return }
+                self.handle(result)
+            }
+        }
+        setHandler(.record) { [weak self] in self?.toggleRecording() }
+        menuBar?.onStopRecording = { [weak self] in self?.stopRecording() }
+        setHandler(.captureTranslate) { [weak self] in
+            guard let self else { return }
+            CaptureSession.start(mode: .translate, settings: self.settings) { [weak self] result in
+                guard let self, var result else { return }
+                result.action = .translate
+                self.handle(result)
+            }
+        }
+        OCRResultPanel.shared.onTranslate = { [weak self] text in self?.translationPanel.show(text: text, near: NSEvent.mouseLocation) }
+    }
+
+    // MARK: 录屏
+
+    /// 录制时的控制条
+    private var recordBar: RecordingControlBar?
+    /// 摄像头小窗（设置里打开才有）
+    private var recordWebcam: WebcamBubble?
+    /// 上一次录的区域（重录用）
+    private var lastRecording: CaptureResult?
+    /// 录屏前的倒计时（进行中才有）
+    private var countdown: RecordingCountdown?
+
+    private func toggleRecording() {
+        // 倒计时中再按一次 ⌃⌘R：取消这次录屏
+        if let countdown { countdown.cancel(); return }
+        if recorder.isRecording { stopRecording(); return }
+        CaptureSession.start(mode: .record, settings: settings) { [weak self] result in
+            guard let self, let result else { return }
+            self.startRecording(result)
+        }
+    }
+
+    private func startRecording(_ r: CaptureResult) {
+        lastRecording = r
+        let scale = RecordGeometry.outputScale(screen: r.screen.scale, downscale: settings.recordDownscale)
+        let target: RecordTarget = r.windowID.map { .window($0, scale: scale) }
+            ?? .region(displayID: r.screen.displayID, selection: r.selection, screenFrame: r.screen.frame, scale: scale)
+        // 录区域时画红框（整块屏、单个窗口不画）；红框本身不录进去
+        let border = (r.windowID == nil && r.selection != r.screen.frame) ? RecordingBorderWindow(around: r.selection) : nil
+        border?.orderFrontRegardless()
+        try? FileManager.default.createDirectory(at: settings.saveDirectory, withIntermediateDirectories: true)
+        Task {
+            // 先倒计时（倒计时窗关掉后才开录，不会录进去）
+            if settings.recordCountdown > 0 {
+                let cd = RecordingCountdown(seconds: settings.recordCountdown)
+                let window = CountdownWindow(centeredIn: r.selection)
+                window.onSkip = { [weak cd] in cd?.skip() }
+                window.onCancel = { [weak cd] in cd?.cancel() }
+                window.orderFrontRegardless()
+                window.makeKey()
+                countdown = cd
+                let outcome = await cd.run { [total = settings.recordCountdown] n in window.show(n, of: total) }
+                countdown = nil
+                window.close()
+                if outcome == .cancelled { border?.close(); return }
+            }
+            let url = settings.saveDirectory.appendingPathComponent(ScreenRecorder.fileName(for: Date()))
+            // 录制区域旁边的控制条，和压暗层一样排除在画面外
+            let bar = RecordingControlBar(selection: r.selection,
+                                          onStop: { [weak self] in self?.stopRecording() },
+                                          onDiscard: { [weak self] in self?.stopRecording(keep: false) },
+                                          onTogglePause: { [weak self] in self?.togglePause() },
+                                          onRestart: { [weak self] in self?.restartRecording() })
+            bar.orderFrontRegardless()
+            // 摄像头小窗要录进去，所以不排除；录单个窗口时录不到它，就不放
+            if settings.recordWebcam, r.windowID == nil { recordWebcam = await WebcamBubble.show(in: r.selection) }
+            do {
+                try await recorder.start(target, to: url, systemAudio: settings.recordSystemAudio, microphone: settings.recordMicrophone,
+                                         showClicks: settings.recordShowClicks, excluding: ([border, bar] as [NSWindow?]).compactMap { $0.map { CGWindowID($0.windowNumber) } })
+                recordBorder = border
+                recordBar = bar
+                menuBar?.setRecording(ScreenRecorder.elapsedText(0))
+                recordTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+                    MainActor.assumeIsolated { self?.updateRecordingTime() }
+                }
+            } catch {
+                border?.close()
+                bar.close()
+                recordWebcam?.close()
+                recordWebcam = nil
+                let alert = NSAlert()
+                alert.messageText = String(localized: "录屏没开始")
+                alert.informativeText = String(localized: "\(error.localizedDescription)\n\n需要在 系统设置 → 隐私与安全性 → 屏幕与系统录音 里允许 Knot。")
+                NSApp.activate()
+                alert.runModal()
+            }
+        }
+    }
+
+    private func updateRecordingTime() {
+        let text = ScreenRecorder.elapsedText(recorder.elapsedSeconds)
+        menuBar?.setRecording(recorder.isPaused ? "⏸ " + text : text)
+        recordBar?.model.elapsed = text
+        recordBar?.model.paused = recorder.isPaused
+    }
+
+    private func togglePause() {
+        if recorder.isPaused { recorder.resume() } else { recorder.pause() }
+        updateRecordingTime()
+    }
+
+    /// 重录：丢掉这段，同一块区域重新倒计时开录
+    private func restartRecording() {
+        guard let r = lastRecording else { return }
+        stopRecording(keep: false) { [weak self] in self?.startRecording(r) }
+    }
+
+    /// keep = false：丢弃（停掉并删掉文件，不弹预览）
+    private func stopRecording(keep: Bool = true, then: (() -> Void)? = nil) {
+        guard recorder.isRecording else { return }
+        recordWebcam?.close()
+        recordWebcam = nil
+        recordTimer?.invalidate()
+        recordTimer = nil
+        menuBar?.setRecording(nil)
+        recordBorder?.close()
+        recordBorder = nil
+        recordBar?.close()
+        recordBar = nil
+        Task {
+            guard let url = await recorder.stop() else { NSLog("Knot: recording stop failed"); NSSound.beep(); return }
+            if !keep {
+                try? FileManager.default.removeItem(at: url)
+                NSLog("Knot: recording discarded")
+                then?()
+                return
+            }
+            NSLog("Knot: recording saved \(url.lastPathComponent)")
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.writeObjects([url as NSURL])
+            RecordingToast.shared.show(url)
+        }
+    }
+
+    private func handle(_ result: CaptureResult) {
+        let scale = result.screen.scale
+        switch result.action {
+        case .copy:
+            CaptureExporter.copy(result.image, scale: scale)
+        case .save:
+            do {
+                _ = try CaptureExporter.save(result.image, to: settings.saveDirectory, at: Date(), scale: scale)
+            } catch {
+                NSLog("Knot: save failed: \(error)")
+                CaptureExporter.copy(result.image, scale: scale)
+            }
+        case .pin:
+            PinWindow.pin(result.image, scale: scale, at: result.selection)
+        case .ocr, .translate:
+            let image = result.image
+            let action = result.action
+            let anchor = CGPoint(x: result.selection.minX, y: result.selection.minY)
+            Task { @MainActor in
+                let text = (try? await TextRecognizer.recognize(image)) ?? ""
+                if action == .translate, LanguageRouter.isTranslatable(text) {
+                    self.translationPanel.show(text: text, near: anchor)
+                } else {
+                    OCRResultPanel.shared.show(text)
+                }
+            }
+        }
+    }
+
+    private func setUpLauncher() {
+        // 第一次启动：建插件文件夹，放一份插件写法说明
+        do { try PluginInstaller.installDefaultsIfNeeded() } catch { NSLog("Knot: install plugin readme failed: \(error)") }
+        let store = WidgetDataStore(cacheURL: WidgetDataStore.defaultCacheURL)
+        store.settings = settings
+        settingsWindow.widgetStore = store
+        store.refreshPlugins()   // 启动时先取一次，第一次打开启动器就有数
+        var openRoute: (LauncherRoute) -> Void = { _ in }
+        var closeLauncher: () -> Void = {}
+        let launcher = LauncherController<AnyView, AnyView>(
+            home: { AnyView(WidgetHome(store: store, open: { openRoute($0) }, openSettings: { [weak self] in
+                closeLauncher()
+                self?.settingsWindow.show(page: .widgets)
+            })) },
+            detail: { route, selection in AnyView(WidgetDetailView(store: store, route: route, selection: selection)) })
+        openRoute = { [weak launcher] in launcher?.open($0) }
+        closeLauncher = { [weak launcher] in launcher?.close() }
+        launcher.detailCount = { route in
+            if case .plugin(let id, _) = route { return store.plugin(id)?.output?.detail?.items.count ?? 0 }
+            return 0
+        }
+        launcher.onTranslate = { [weak self] text in self?.translationPanel.show(text: text, near: nil) }
+        launcher.onToolCommand = { [weak self] id in
+            guard let self else { return }
+            if id == "settings" { self.settingsWindow.show(); return }
+            if let action = HotkeyAction(rawValue: id) { self.handlers[action]?() }
+        }
+        launcher.quickAI = { [settings] q, history in
+            guard let ref = settings.quickAIModel, let p = settings.provider(ref.providerID), p.enabled else { return nil }
+            return (ref.title(in: settings.aiProviders),
+                    AIClient.stream(provider: p, model: ref.model, system: QuickAIState.systemPrompt(
+                        instructions: settings.aiInstructions,
+                        claudeMD: settings.aiIncludeClaudeMD ? try? String(contentsOf: FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".claude/CLAUDE.md"), encoding: .utf8) : nil),
+                                    text: q, history: history))
+        }
+        launcher.commandHotkey = { [settings] id in
+            id == "settings" ? "⌘," : HotkeyAction(rawValue: id).flatMap { settings.hotkeys[$0]?.display }
+        }
+        launcher.aiAvailable = { [settings] in
+            guard let ref = settings.quickAIModel, let p = settings.provider(ref.providerID), p.enabled else { return false }
+            return p.isUsable(apiKey: p.kind.needsKey ? Keychain.get(account: p.id.uuidString) : nil)
+        }
+        launcher.onShow = { store.appear() }
+        launcher.onHide = { store.disappear() }
+        widgetStore = store
+        self.launcher = launcher
+        settings.$launcherSize.sink { [weak launcher] in launcher?.size = $0 }.store(in: &observers)
+        setHandler(.launcher) { launcher.toggle() }
+    }
+
+    func setHandler(_ action: HotkeyAction, _ handler: @escaping () -> Void) {
+        handlers[action] = handler
+    }
+}

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyLists/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- 让 displayName 按系统语言返回 App 名（备忘录而不是 Notes），启动器拼音搜索靠它 -->
+	<key>CFBundleAllowMixedLocalizations</key>
+	<true/>
+	<!-- 录屏时可选录麦克风 -->
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>在启动器的日历小组件里显示今天的日程（设置里加了日历卡才会用）。</string>
+	<key>NSCameraUsageDescription</key>
+	<string>录屏时在角落显示摄像头小窗（设置里打开才会用）。</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>录屏时录下你的声音（可在设置里关掉）。</string>
+</dict>
+</plist>

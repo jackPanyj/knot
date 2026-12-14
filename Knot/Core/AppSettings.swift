@@ -1,0 +1,186 @@
+import Foundation
+import Carbon.HIToolbox
+import Combine
+
+/// 所有设置项，存 UserDefaults（API key 除外，见 Keychain）
+@MainActor
+final class AppSettings: ObservableObject {
+    static let shared = AppSettings(defaults: .standard)
+
+    static let defaultHotkeys: [HotkeyAction: KeyCombo] = [
+        .capture: KeyCombo(keyCode: UInt32(kVK_ANSI_A), modifiers: UInt32(controlKey | cmdKey)),
+        .record: KeyCombo(keyCode: UInt32(kVK_ANSI_R), modifiers: UInt32(controlKey | cmdKey)),
+        .selectionTranslate: KeyCombo(keyCode: UInt32(kVK_ANSI_D), modifiers: UInt32(optionKey)),
+        .captureTranslate: KeyCombo(keyCode: UInt32(kVK_ANSI_S), modifiers: UInt32(optionKey)),
+        .inputTranslate: KeyCombo(keyCode: UInt32(kVK_ANSI_A), modifiers: UInt32(optionKey)),
+        .clipboard: KeyCombo(keyCode: UInt32(kVK_ANSI_V), modifiers: UInt32(optionKey)),
+        // 默认 ⌥Space：⌘Space 一般被 Spotlight 占着（和 Raycast、Alfred 一样）。老用户没改过的保留 ⌘Space，见 init
+        .launcher: KeyCombo(keyCode: UInt32(kVK_Space), modifiers: UInt32(optionKey)),
+    ]
+
+    static let defaultExcludedBundleIDs = [
+        "com.apple.keychainaccess", "com.apple.Passwords",
+        "com.1password.1password", "com.agilebits.onepassword7", "com.bitwarden.desktop",
+    ]
+
+    private let defaults: UserDefaults
+
+    @Published var hotkeys: [HotkeyAction: KeyCombo] { didSet { save(hotkeys, "hotkeys") } }
+    @Published var saveDirectory: URL { didSet { defaults.set(saveDirectory.path, forKey: "saveDirectory") } }
+    @Published var captureWindowShadow: Bool { didSet { defaults.set(captureWindowShadow, forKey: "captureWindowShadow") } }
+    @Published var clipboardMaxItems: Int { didSet { defaults.set(clipboardMaxItems, forKey: "clipboardMaxItems") } }
+    @Published var clipboardMaxDays: Int { didSet { defaults.set(clipboardMaxDays, forKey: "clipboardMaxDays") } }
+    @Published var clipboardExcludedBundleIDs: [String] { didSet { defaults.set(clipboardExcludedBundleIDs, forKey: "clipboardExcludedBundleIDs") } }
+    @Published var clipboardPaused: Bool { didSet { defaults.set(clipboardPaused, forKey: "clipboardPaused") } }
+    @Published var translationServices: [TranslationServiceConfig] { didSet { save(translationServices, "translationServices") } }
+    @Published var aiProviders: [AIProvider] { didSet { save(aiProviders, "aiProviders") } }
+    /// 启动器里问 AI 用的模型
+    @Published var quickAIModel: AIModelRef? { didSet { save(quickAIModel, "quickAIModel") } }
+    /// 问 AI 的自定义规则（类似 Raycast 的 Custom Instructions），只用于问 AI，不影响翻译
+    @Published var aiInstructions: String { didSet { defaults.set(aiInstructions, forKey: "aiInstructions") } }
+    /// 问 AI 时附带 ~/.claude/CLAUDE.md（大，默认关）
+    @Published var aiIncludeClaudeMD: Bool { didSet { defaults.set(aiIncludeClaudeMD, forKey: "aiIncludeClaudeMD") } }
+    @Published var recordSystemAudio: Bool { didSet { defaults.set(recordSystemAudio, forKey: "recordSystemAudio") } }
+    @Published var recordMicrophone: Bool { didSet { defaults.set(recordMicrophone, forKey: "recordMicrophone") } }
+    /// 启动器首页的卡片顺序（nil = 还没设过，按默认）
+    @Published var widgetLayout: [String]? { didSet { defaults.set(widgetLayout, forKey: "widgetLayout") } }
+    /// 见过的插件脚本（移除过的不会自动回来）
+    @Published var knownPlugins: [String] { didSet { defaults.set(knownPlugins, forKey: "knownPlugins") } }
+    /// 每张小组件选的尺寸（小 / 中 / 大），没设过的用默认
+    @Published var widgetSizes: [String: String] { didSet { defaults.set(widgetSizes, forKey: "widgetSizes") } }
+    func widgetSize(_ id: String) -> WidgetSize { widgetSizes[id].flatMap(WidgetSize.init(rawValue:)) ?? WidgetSize.defaultSize(for: id) }
+    func setWidgetSize(_ s: WidgetSize, for id: String) { widgetSizes[id] = s.rawValue }
+    /// 天气卡的城市（中英文都行）
+    @Published var weatherCity: String { didSet { defaults.set(weatherCity, forKey: "weatherCity") } }
+    /// Retina 屏录出来缩到 1 倍像素（文件小很多，看着几乎没区别）
+    @Published var recordDownscale: Bool { didSet { defaults.set(recordDownscale, forKey: "recordDownscale") } }
+    /// 录屏时在录制区域右下角放摄像头小窗
+    @Published var recordWebcam: Bool { didSet { defaults.set(recordWebcam, forKey: "recordWebcam") } }
+    @Published var launcherSize: LauncherSize { didSet { defaults.set(launcherSize.rawValue, forKey: "launcherSize") } }
+    @Published var appLanguage: AppLanguage {
+        didSet {
+            defaults.set(appLanguage.rawValue, forKey: "appLanguage")
+            if let code = appLanguage.code { defaults.set([code], forKey: "AppleLanguages") } else { defaults.removeObject(forKey: "AppleLanguages") }
+        }
+    }
+    /// 录屏时在点击处画圈
+    @Published var recordShowClicks: Bool { didSet { defaults.set(recordShowClicks, forKey: "recordShowClicks") } }
+    /// 录屏前倒计时秒数，0 = 不倒计时
+    @Published var recordCountdown: Int { didSet { defaults.set(recordCountdown, forKey: "recordCountdown") } }
+    /// 手动指定的目标语言（BCP-47，如 "en"），nil 表示自动
+    @Published var targetLanguageOverride: String? { didSet { defaults.set(targetLanguageOverride, forKey: "targetLanguageOverride") } }
+    @Published var launchAtLogin: Bool { didSet { defaults.set(launchAtLogin, forKey: "launchAtLogin") } }
+
+    init(defaults: UserDefaults) {
+        self.defaults = defaults
+        let decoded: [HotkeyAction: KeyCombo]? = Self.load(defaults, "hotkeys")
+        var h = Self.defaultHotkeys.merging(decoded ?? [:]) { _, stored in stored }
+        // 启动器默认从 ⌘Space 改成 ⌥Space 之前就在用的人：没改过快捷键的保留 ⌘Space，并存下来
+        let keepCommandSpace = decoded == nil
+            && (defaults.object(forKey: "migratedFromJackTools") != nil || defaults.object(forKey: "launcherUsage") != nil)
+        if keepCommandSpace { h[.launcher] = KeyCombo(keyCode: UInt32(kVK_Space), modifiers: UInt32(cmdKey)) }
+        hotkeys = h
+        saveDirectory = defaults.string(forKey: "saveDirectory").map { URL(fileURLWithPath: $0) }
+            ?? FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask)[0]
+        captureWindowShadow = defaults.bool(forKey: "captureWindowShadow")
+        clipboardMaxItems = defaults.object(forKey: "clipboardMaxItems") as? Int ?? 1000
+        clipboardMaxDays = defaults.object(forKey: "clipboardMaxDays") as? Int ?? 30
+        clipboardExcludedBundleIDs = defaults.stringArray(forKey: "clipboardExcludedBundleIDs") ?? Self.defaultExcludedBundleIDs
+        clipboardPaused = defaults.bool(forKey: "clipboardPaused")
+        var services: [TranslationServiceConfig] = Self.load(defaults, "translationServices") ?? TranslationServiceConfig.defaults
+        // 2026-12-14 新增 Google 翻译：老用户也补上一次，删掉后不再加回来
+        if !defaults.bool(forKey: "migratedGoogleTranslate") {
+            if !services.contains(where: { $0.kind == .google }) {
+                let at = (services.firstIndex { $0.kind == .apple }).map { $0 + 1 } ?? 0
+                services.insert(TranslationServiceConfig(kind: .google, name: String(localized: "Google 翻译")), at: at)
+            }
+            defaults.set(true, forKey: "migratedGoogleTranslate")
+        }
+        var providers: [AIProvider] = Self.load(defaults, "aiProviders") ?? []
+        var quick: AIModelRef? = Self.load(defaults, "quickAIModel")
+        if !defaults.bool(forKey: "migratedAIProviders") {
+            (services, providers) = Self.migrateToProviders(services, providers)
+            if quick == nil {
+                let claude = providers.first { $0.kind == .claudeSubscription }
+                quick = claude.map { AIModelRef(providerID: $0.id, model: "sonnet") }
+                    ?? providers.first.flatMap { p in p.models.first.map { AIModelRef(providerID: p.id, model: $0) } }
+            }
+            defaults.set(true, forKey: "migratedAIProviders")
+        }
+        aiInstructions = defaults.string(forKey: "aiInstructions") ?? String(localized: "始终使用中文回复。")
+        aiIncludeClaudeMD = defaults.bool(forKey: "aiIncludeClaudeMD")
+        recordSystemAudio = defaults.bool(forKey: "recordSystemAudio")
+        recordMicrophone = defaults.bool(forKey: "recordMicrophone")
+        recordCountdown = defaults.object(forKey: "recordCountdown") as? Int ?? 3
+        recordShowClicks = defaults.object(forKey: "recordShowClicks") as? Bool ?? true
+        recordDownscale = defaults.object(forKey: "recordDownscale") as? Bool ?? true
+        widgetLayout = defaults.stringArray(forKey: "widgetLayout")
+        knownPlugins = defaults.stringArray(forKey: "knownPlugins") ?? []
+        widgetSizes = defaults.dictionary(forKey: "widgetSizes") as? [String: String] ?? [:]
+        weatherCity = defaults.string(forKey: "weatherCity") ?? WeatherWidget.defaultCity()
+        recordWebcam = defaults.bool(forKey: "recordWebcam")
+        launcherSize = LauncherSize(rawValue: defaults.string(forKey: "launcherSize") ?? "") ?? .large
+        appLanguage = AppLanguage(rawValue: defaults.string(forKey: "appLanguage") ?? "") ?? .system
+        translationServices = services
+        aiProviders = providers
+        quickAIModel = quick
+        targetLanguageOverride = defaults.string(forKey: "targetLanguageOverride")
+        launchAtLogin = defaults.object(forKey: "launchAtLogin") as? Bool ?? true
+        // 迁移结果落盘（didSet 在 init 里不触发）
+        save(translationServices, "translationServices")
+        save(aiProviders, "aiProviders")
+        save(quickAIModel, "quickAIModel")
+        if keepCommandSpace { save(hotkeys, "hotkeys") }
+    }
+
+    /// 2026-12-14：老的翻译服务各自带 key / 地址，迁成「AI 服务 + AI 翻译」；沿用 UUID，钥匙串里的 key 不用搬
+    static func migrateToProviders(_ services: [TranslationServiceConfig], _ existing: [AIProvider]) -> ([TranslationServiceConfig], [AIProvider]) {
+        var providers = existing
+        let migrated: [TranslationServiceConfig] = services.map { s in
+            let kind: AIProvider.Kind
+            switch s.kind {
+            case .claudeCLI: kind = .claudeSubscription
+            case .openAICompatible: kind = .openAICompatible
+            case .anthropic: kind = .anthropic
+            default: return s
+            }
+            if !providers.contains(where: { $0.id == s.id }) {
+                providers.append(AIProvider(id: s.id, kind: kind, name: s.name, baseURL: s.baseURL ?? kind.defaultBaseURL,
+                                            binaryPath: kind == .claudeSubscription ? (s.binaryPath ?? AIProvider.defaultClaudePath) : nil,
+                                            models: migratedModels(kind, s.model)))
+            }
+            var t = TranslationServiceConfig(kind: .ai, name: s.name, model: s.model ?? kind.defaultModels.first, providerID: s.id)
+            t.id = s.id
+            t.enabled = s.enabled
+            return t
+        }
+        // 新装（或老设置里没有 Claude 订阅）：补一个，问 AI 默认用它
+        if !providers.contains(where: { $0.kind == .claudeSubscription }) {
+            providers.insert(AIProvider.defaultClaude, at: 0)
+        }
+        return (migrated, providers)
+    }
+
+    /// Claude 订阅保留 haiku / sonnet / opus 再加上原来用的；其他只留原来用的那个
+    private static func migratedModels(_ kind: AIProvider.Kind, _ model: String?) -> [String] {
+        guard let model, !model.isEmpty else { return kind.defaultModels }
+        if kind == .claudeSubscription { return kind.defaultModels.contains(model) ? kind.defaultModels : kind.defaultModels + [model] }
+        return [model]
+    }
+
+    func provider(_ id: UUID?) -> AIProvider? { aiProviders.first { $0.id == id } }
+
+    /// 所有开着的服务的所有模型，选模型的下拉用
+    var modelChoices: [AIModelRef] {
+        aiProviders.filter(\.enabled).flatMap { p in p.models.map { AIModelRef(providerID: p.id, model: $0) } }
+    }
+
+    private func save<T: Encodable>(_ value: T, _ key: String) {
+        defaults.set(try? JSONEncoder().encode(value), forKey: key)
+    }
+
+    private static func load<T: Decodable>(_ defaults: UserDefaults, _ key: String) -> T? {
+        guard let data = defaults.data(forKey: key) else { return nil }
+        return try? JSONDecoder().decode(T.self, from: data)
+    }
+}

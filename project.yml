@@ -1,0 +1,65 @@
+name: Knot
+options:
+  bundleIdPrefix: com.jack
+  deploymentTarget:
+    macOS: "26.0"
+  createIntermediateGroups: true
+  # 没有对应语言时回落英文；界面字符串的源语言是简体中文（见 Knot/Localizable.xcstrings）
+  developmentLanguage: en
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MACOSX_DEPLOYMENT_TARGET: "26.0"
+    CODE_SIGN_STYLE: Manual
+    CODE_SIGN_IDENTITY: A27E66AD1447FCBC60DDBDCE52AFD05A31B5E49E
+    DEVELOPMENT_TEAM: LD7ZTLS5SR
+    ENABLE_HARDENED_RUNTIME: NO
+    SWIFT_STRICT_CONCURRENCY: complete
+    SWIFT_EMIT_LOC_STRINGS: YES
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+targets:
+  Knot:
+    type: application
+    platform: macOS
+    sources:
+      - path: Knot
+        excludes: ["Resources/DefaultWidgets/**"]
+      # 默认插件原样整个文件夹拷进 App（第一次启动时装到 ~/.config/knot/widgets）
+      - path: Knot/Resources/DefaultWidgets
+        type: folder
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_NAME: Knot
+        PRODUCT_BUNDLE_IDENTIFIER: com.jack.knot
+        PRODUCT_MODULE_NAME: Knot
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_LSUIElement: YES
+        # 生成的 Info.plist 会合并这个文件（里面只有 CFBundleAllowMixedLocalizations）
+        INFOPLIST_FILE: Knot/Info.plist
+        INFOPLIST_KEY_CFBundleDisplayName: Knot
+        INFOPLIST_KEY_NSHumanReadableCopyright: ""
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        ENABLE_APP_SANDBOX: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+  KnotTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources: [KnotTests]
+    dependencies:
+      - target: Knot
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.jack.knot.tests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Knot.app/Contents/MacOS/Knot"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+schemes:
+  Knot:
+    build:
+      targets:
+        Knot: all
+        KnotTests: [test]
+    test:
+      targets: [KnotTests]

@@ -1,0 +1,169 @@
+import Foundation
+
+enum LauncherItem: Equatable, Identifiable {
+    case app(AppEntry)
+    /// Knot 自己的功能（截图、录屏…）
+    case command(ToolCommand)
+    case calc(String)
+    case currency(CurrencyResult)
+    case translate(String)
+    case askAI(String)
+    /// 接着上一段对话问
+    case continueAI(String)
+
+    var id: String {
+        switch self {
+        case .app(let a): "app:" + a.id
+        case .command(let c): "cmd:" + c.id
+        case .calc(let v): "calc:" + v
+        case .currency(let c): "cur:\(c.amountText)\(c.from)\(c.to)"
+        case .translate(let t): "tr:" + t
+        case .askAI(let t): "ai:" + t
+        case .continueAI(let t): "aic:" + t
+        }
+    }
+}
+
+/// 启动器窗口里显示的是首页（小组件）还是某个详情页
+enum LauncherRoute: Equatable {
+    case home
+    /// 某个插件的详情页
+    case plugin(id: String, title: String)
+    /// 问 AI 的回答页
+    case ai(question: String)
+    var title: String {
+        switch self {
+        case .home: "Knot"
+        case .plugin(_, let title): title
+        case .ai: String(localized: "问 AI")
+        }
+    }
+}
+
+@MainActor
+final class LauncherViewModel: ObservableObject {
+    @Published var query = "" {
+        didSet {
+            // 在详情页打字：回到首页显示搜索结果（回答页里打字是追问，不跳）
+            if case .ai = route {} else if route != .home, !query.isEmpty { route = .home }
+            recompute()
+        }
+    }
+    /// 详情页里选中的那一行（0 = 最新一天）
+    @Published var detailIndex = 0
+    @Published private(set) var items: [LauncherItem] = []
+    @Published var selection = 0
+    @Published var route: LauncherRoute = .home {
+        didSet { if case .ai = route {} else { ai.cancel() } }
+    }
+    @Published var ai = QuickAIState()
+    /// 底部临时提示（比如没配 AI 时按 Tab），几秒后自动消失
+    @Published var notice: String?
+    /// 各功能当前的快捷键（命令 id → 显示文字），每次打开启动器时刷新
+    @Published var commandHotkeys: [String: String] = [:]
+    var apps: [AppEntry] { didSet { recompute() } }
+    var rates: CurrencyRates? { didSet { recompute() } }
+    var usage: UsageStore
+    private let now: () -> Date
+
+    init(apps: [AppEntry], usage: UsageStore, now: @escaping () -> Date = Date.init) {
+        self.apps = apps
+        self.usage = usage
+        self.now = now
+    }
+
+    private func recompute() {
+        let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        if case .ai = route { items = []; selection = 0; return }
+        guard !q.isEmpty else { items = []; selection = 0; return }
+        var out: [LauncherItem] = []
+        if let c = CurrencyQuery.parse(q) { out.append(.currency(CurrencyResult(query: c, rates: rates))) }
+        if let v = Calculator.evaluate(q) { out.append(.calc(Calculator.format(v))) }
+        let t = now()
+        let ranked = apps.compactMap { app -> (AppEntry, Int)? in
+            guard let s = AppEntry.bestScore(query: q, keys: app.keys) else { return nil }
+            return (app, s + usage.boost(app.id, now: t))
+        }
+        .sorted { $0.1 != $1.1 ? $0.1 > $1.1 : $0.0.name.count < $1.0.name.count }
+        // Knot 自己的命令：至少 2 个字，且匹配得不比最好的应用差，才排在应用前面（和分组显示顺序一致）
+        if q.count >= 2 {
+            let bestApp = ranked.first.map { AppEntry.bestScore(query: q, keys: $0.0.keys) ?? 0 } ?? Int.min
+            let commands = ToolCommands.all.compactMap { c -> (ToolCommand, Int)? in
+                guard let s = AppEntry.bestScore(query: q, keys: c.keys), s >= bestApp else { return nil }
+                return (c, s)
+            }
+            .sorted { $0.1 > $1.1 }
+            out += commands.prefix(3).map { .command($0.0) }
+        }
+        out += ranked.prefix(9).map { .app($0.0) }
+        out.append(.askAI(q))
+        if !ai.history.isEmpty { out.append(.continueAI(q)) }
+        out.append(.translate(q))
+        items = out
+        selection = 0
+    }
+
+    func move(_ delta: Int) {
+        guard !items.isEmpty else { return }
+        selection = min(max(selection + delta, 0), items.count - 1)
+    }
+
+    func moveDetail(_ delta: Int, count: Int) {
+        guard count > 0 else { return }
+        detailIndex = min(max(detailIndex + delta, 0), count - 1)
+    }
+
+    var selected: LauncherItem? { items.indices.contains(selection) ? items[selection] : nil }
+
+    /// 第 n 个 App 结果（⌘1～⌘9）
+    func app(at n: Int) -> AppEntry? {
+        let apps = items.compactMap { if case .app(let a) = $0 { a } else { nil } }
+        return apps.indices.contains(n - 1) ? apps[n - 1] : nil
+    }
+
+    func recordLaunch(_ app: AppEntry) { usage.record(app.id, at: now()) }
+
+    /// 问 AI（新对话）：切到回答页，流式显示。modelTitle / stream 为空 = 没配模型
+    func ask(_ question: String, modelTitle: String?, stream: AsyncThrowingStream<String, Error>?) {
+        ai.cancel()
+        ai = QuickAIState(turns: [], modelTitle: modelTitle ?? "")
+        start(question, stream: stream)
+    }
+
+    /// 在回答页里追问
+    func followUp(_ question: String, stream: AsyncThrowingStream<String, Error>?) {
+        guard !ai.isLoading else { return }
+        start(question, stream: stream)
+    }
+
+    /// 关掉再打开启动器后，接着上一段对话问
+    func continueConversation(_ question: String, stream: AsyncThrowingStream<String, Error>?) {
+        ai.cancel()
+        start(question, stream: stream)
+    }
+
+    private func start(_ question: String, stream: AsyncThrowingStream<String, Error>?) {
+        ai.turns.append(QuickAIState.Turn(question: question))
+        let index = ai.turns.count - 1
+        if route != .ai(question: ai.question) { route = .ai(question: ai.question) }
+        query = ""
+        guard let stream else {
+            ai.state = .failed(String(localized: "还没有可用的 AI 模型，在设置 → AI 里添加服务并选默认模型"))
+            return
+        }
+        ai.task = Task { [weak self] in
+            do {
+                for try await text in stream {
+                    try Task.checkCancellation()
+                    self?.ai.turns[index].answer = text
+                }
+                try Task.checkCancellation()
+                self?.ai.turns[index].state = .done
+            } catch is CancellationError {
+            } catch {
+                guard !Task.isCancelled else { return }
+                self?.ai.turns[index].state = .failed(error.localizedDescription)
+            }
+        }
+    }
+}
