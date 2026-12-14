@@ -57,11 +57,14 @@ final class TwoFactorStore: ObservableObject {
         save()
     }
 
-    /// 启动器里怎么搜到：2fa / otp / totp / 验证码 列出全部；否则按发行方、账号名匹配（至少 2 个字符）
+    /// 输入这些词（或者它们的前两个字以上）列出全部账号
+    static let listAllKeywords = ["2fa", "otp", "totp", "mfa", "验证码", "两步验证", "动态码", "yzm", "lbyz", "dtm"]
+
+    /// 启动器里怎么搜到：关键词列出全部；否则按发行方、账号名匹配（至少 2 个字符）
     func matches(_ query: String) -> [OTPAccount] {
         let q = query.trimmingCharacters(in: .whitespaces).lowercased()
-        if ["2fa", "otp", "totp", "mfa", "验证码", "两步验证", "动态码"].contains(q) { return accounts }
         guard q.count >= 2 else { return [] }
+        if Self.listAllKeywords.contains(where: { $0.hasPrefix(q) }) { return accounts }
         return accounts.filter { $0.issuer.lowercased().contains(q) || $0.name.lowercased().contains(q) }
     }
 

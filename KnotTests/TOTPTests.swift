@@ -108,8 +108,10 @@ struct TwoFactorStoreTests {
         let store = TwoFactorStore(defaults: UserDefaults(suiteName: "knot-2fa-\(UUID().uuidString)")!, secrets: Vault().box)
         store.add([OTPAccount(issuer: "GitHub", name: "alice", secret: Data("a".utf8)),
                    OTPAccount(issuer: "Google", name: "bob@gmail.com", secret: Data("b".utf8))])
-        #expect(store.matches("2fa").count == 2)
-        #expect(store.matches("验证码").count == 2)
+        // 列出全部：完整关键词、关键词的前两个字以上、拼音首字母
+        for q in ["2fa", "2f", "OTP", "mfa", "totp", "验证码", "验证", "两步验证", "两步", "动态码", "yzm", "lbyz"] {
+            #expect(store.matches(q).count == 2, "\(q)")
+        }
         #expect(store.matches("git").map(\.issuer) == ["GitHub"])
         #expect(store.matches("gmail").map(\.issuer) == ["Google"])
         #expect(store.matches("g").isEmpty)   // 一个字母太泛，不出
@@ -125,6 +127,25 @@ final class Vault: @unchecked Sendable {
     var box: TwoFactorStore.SecretVault {
         TwoFactorStore.SecretVault(get: { [self] k in lock.withLock { store[k] } },
                                    set: { [self] k, v in lock.withLock { store[k] = v } })
+    }
+}
+
+@MainActor
+struct OTPAvatarTests {
+    /// 同一个名字永远是同一个颜色和字母；没名字用 #
+    @Test func stableMonogram() {
+        #expect(OTPAvatar.letter(for: "github") == "G")
+        #expect(OTPAvatar.letter(for: "  ") == "#")
+        #expect(OTPAvatar.letter(for: "币安") == "币")
+        #expect(OTPAvatar.colorIndex(for: "GitHub") == OTPAvatar.colorIndex(for: "GitHub"))
+        #expect(Set(["GitHub", "Google", "Binance", "AWS", "Apple", "Discord"].map { OTPAvatar.colorIndex(for: $0) }).count >= 3)
+    }
+
+    /// 倒计时颜色：>10 秒正常，6~10 秒橙，≤5 秒红
+    @Test func urgency() {
+        #expect(OTPCountdown.level(remaining: 20) == .normal)
+        #expect(OTPCountdown.level(remaining: 8) == .soon)
+        #expect(OTPCountdown.level(remaining: 5) == .urgent)
     }
 }
 

@@ -1,6 +1,22 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
+    " 列出全部账号，输入账号名只看那一个，回车复制验证码。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " in the launcher to list all accounts, or type an account name to see just that one. Press Return to copy the code."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " 列出全部账号，输入账号名只看那一个，回车复制验证码。"
+          }
+        }
+      }
+    },
     "%.0f 万": {
       "localizations": {
         "en": {
@@ -161,6 +177,22 @@
         }
       }
     },
+    "%lld 个账号": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Accounts"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 个账号"
+          }
+        }
+      }
+    },
     "%lld 天": {
       "localizations": {
         "en": {
@@ -273,6 +305,22 @@
         }
       }
     },
+    "1. 手机上打开谷歌验证器 → 右上角菜单 → 转移账号 → 导出账号": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1. On your phone, open Google Authenticator → menu → Transfer accounts → Export accounts"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1. 手机上打开谷歌验证器 → 右上角菜单 → 转移账号 → 导出账号"
+          }
+        }
+      }
+    },
     "10 分钟平均": {
       "localizations": {
         "en": {
@@ -285,6 +333,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "10 分钟平均"
+          }
+        }
+      }
+    },
+    "2. 选好要搬的账号，点「下一步」显示二维码": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2. Pick the accounts and tap Next to show the QR code"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2. 选好要搬的账号，点「下一步」显示二维码"
           }
         }
       }
@@ -317,6 +381,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "3 秒"
+          }
+        }
+      }
+    },
+    "3. 这里点「添加账号 → 用摄像头扫码」，把手机屏幕对准 Mac 的摄像头": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3. Here, choose Add Account → Scan with Camera and hold the phone up to the Mac’s camera"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3. 这里点「添加账号 → 用摄像头扫码」，把手机屏幕对准 Mac 的摄像头"
+          }
+        }
+      }
+    },
+    "4. 账号多时会分成几张二维码，依次扫完点「完成」": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "4. With many accounts there are several codes; scan each, then click Done"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "4. 账号多时会分成几张二维码，依次扫完点「完成」"
           }
         }
       }
@@ -1105,6 +1201,22 @@
         }
       }
     },
+    "从剪贴板导入": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import from Clipboard"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从剪贴板导入"
+          }
+        }
+      }
+    },
     "从图片导入…": {
       "localizations": {
         "en": {
@@ -1133,22 +1245,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "从正在运行的 App 添加"
-          }
-        }
-      }
-    },
-    "从谷歌验证器搬过来：在手机上打开谷歌验证器 → 右上角菜单 → 转移账号 → 导出账号，选好账号后会显示二维码，用「用摄像头扫码」对准它即可（账号多时会分成几张，依次扫）。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Moving from Google Authenticator: on your phone, open Google Authenticator → menu → Transfer accounts → Export accounts. Pick the accounts, then point Scan with Camera at the QR code it shows. With many accounts there may be several codes; scan each one."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "从谷歌验证器搬过来：在手机上打开谷歌验证器 → 右上角菜单 → 转移账号 → 导出账号，选好账号后会显示二维码，用「用摄像头扫码」对准它即可（账号多时会分成几张，依次扫）。"
           }
         }
       }
@@ -2017,18 +2113,18 @@
         }
       }
     },
-    "发行方（比如 GitHub）": {
+    "发行方": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Issuer (e.g. GitHub)"
+            "value": "Issuer"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "发行方（比如 GitHub）"
+            "value": "发行方"
           }
         }
       }
@@ -2285,6 +2381,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "启动器大小"
+          }
+        }
+      }
+    },
+    "启动器里输入 ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type "
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "启动器里输入 "
           }
         }
       }
@@ -2929,6 +3041,22 @@
         }
       }
     },
+    "密钥": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Secret Key"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "密钥"
+          }
+        }
+      }
+    },
     "密钥只保存在这台 Mac 的钥匙串里，不会上传。": {
       "localizations": {
         "en": {
@@ -2941,6 +3069,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "密钥只保存在这台 Mac 的钥匙串里，不会上传。"
+          }
+        }
+      }
+    },
+    "密钥格式不对：应该是一串字母和 2~7 的数字，或者 otpauth:// 链接": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That key doesn’t look right. It should be letters and digits 2–7, or an otpauth:// link."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "密钥格式不对：应该是一串字母和 2~7 的数字，或者 otpauth:// 链接"
           }
         }
       }
@@ -3117,22 +3261,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "已复制"
-          }
-        }
-      }
-    },
-    "已复制「%@」的验证码": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Copied the code for “%@”"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已复制「%@」的验证码"
           }
         }
       }
@@ -3713,6 +3841,22 @@
         }
       }
     },
+    "怎么从谷歌验证器搬过来": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moving from Google Authenticator"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "怎么从谷歌验证器搬过来"
+          }
+        }
+      }
+    },
     "思考中…": {
       "localizations": {
         "en": {
@@ -3837,6 +3981,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "截图翻译"
+          }
+        }
+      }
+    },
+    "手动输入密钥": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter Secret Key"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手动输入密钥"
+          }
+        }
+      }
+    },
+    "手动输入密钥…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter Secret Key…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手动输入密钥…"
+          }
+        }
+      }
+    },
+    "手机问要不要删除已导出的账号时选「不删」，留一份当备份。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If your phone asks whether to remove the exported accounts, keep them as a backup."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手机问要不要删除已导出的账号时选「不删」，留一份当备份。"
           }
         }
       }
@@ -4945,6 +5137,22 @@
         }
       }
     },
+    "比如 GitHub": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "e.g. GitHub"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "比如 GitHub"
+          }
+        }
+      }
+    },
     "比如 上海 / Tokyo": {
       "localizations": {
         "en": {
@@ -4957,6 +5165,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "比如 上海 / Tokyo"
+          }
+        }
+      }
+    },
+    "比如邮箱，可以不填": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "e.g. your email (optional)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "比如邮箱，可以不填"
           }
         }
       }
@@ -5153,22 +5377,6 @@
         }
       }
     },
-    "添加": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "添加"
-          }
-        }
-      }
-    },
     "添加小组件": {
       "localizations": {
         "en": {
@@ -5281,6 +5489,22 @@
         }
       }
     },
+    "点一下复制验证码": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Click to copy the code"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点一下复制验证码"
+          }
+        }
+      }
+    },
     "点击打开链接": {
       "localizations": {
         "en": {
@@ -5357,6 +5581,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "点卡片看详情"
+          }
+        }
+      }
+    },
+    "点右上角「添加账号」：可以用摄像头扫手机上谷歌验证器的导出二维码，一次搬好几个。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Click Add Account at the top right. You can scan Google Authenticator’s export QR code with the camera to move several accounts at once."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点右上角「添加账号」：可以用摄像头扫手机上谷歌验证器的导出二维码，一次搬好几个。"
           }
         }
       }
@@ -5825,22 +6065,6 @@
         }
       }
     },
-    "粘贴 otpauth:// 链接或密钥": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Paste an otpauth:// link or secret key"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "粘贴 otpauth:// 链接或密钥"
-          }
-        }
-      }
-    },
     "系统": {
       "localizations": {
         "en": {
@@ -5933,6 +6157,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "系统翻译语言包未下载（%@）：系统设置 → 通用 → 语言与地区 → 翻译语言"
+          }
+        }
+      }
+    },
+    "系统翻译需要 macOS 26 或更新": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Translation requires macOS 26 or later"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统翻译需要 macOS 26 或更新"
           }
         }
       }
@@ -6045,6 +6285,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "编辑"
+          }
+        }
+      }
+    },
+    "网站给的一串字母数字，或 otpauth:// 链接": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The key the website gave you, or an otpauth:// link"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "网站给的一串字母数字，或 otpauth:// 链接"
           }
         }
       }
@@ -6753,22 +7009,6 @@
         }
       }
     },
-    "输入的内容": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "text you entered"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "输入的内容"
-          }
-        }
-      }
-    },
     "输入翻译": {
       "localizations": {
         "en": {
@@ -6961,18 +7201,18 @@
         }
       }
     },
-    "还没有账号。用下面的方式添加，之后在启动器里输入账号名或「2fa」就能复制验证码。": {
+    "还没有账号": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No accounts yet. Add one below, then type its name or 2fa in the launcher to copy the code."
+            "value": "No Accounts Yet"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "还没有账号。用下面的方式添加，之后在启动器里输入账号名或「2fa」就能复制验证码。"
+            "value": "还没有账号"
           }
         }
       }
