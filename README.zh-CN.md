@@ -14,7 +14,7 @@
 
 - 需要 **macOS 14（Sonoma）** 或更新的系统。系统自带翻译要 macOS 26；录屏时录麦克风、显示鼠标点击要 macOS 15。
 - 安装包还没经过苹果公证，第一次打开会被系统拦下：到 系统设置 → 隐私与安全性，在页面底部点「仍要打开」；或者在终端运行 `xattr -dr com.apple.quarantine /Applications/Knot.app`。
-- Knot 每天去 GitHub Releases 检查一次新版本，有就提示下载。也可以在菜单栏点「检查更新…」，或者在 设置 → 通用 里关掉自动检查。
+- Knot 每天去 GitHub Releases 检查一次新版本，有就提示下载。也可以在菜单栏点「检查更新…」，或者在 设置 → 通用 里关掉自动检查。更新后菜单栏图标会出现小红点，点开「更新内容…」能看这一版改了什么，完整历史见 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 功能
 
@@ -103,8 +103,10 @@ scripts/build.sh test     # 跑全部测试
 scripts/run.sh            # 重启 Debug 版
 scripts/package-dmg.sh    # Release 通用版 → dist/Knot-<版本>.dmg
 scripts/make-demo.sh      # 重新生成 docs/media/demo.mp4 和 demo.gif
-scripts/release.sh 0.3.0 "更新说明"   # 改版本号、跑测试、打 tag、打 DMG、发布 GitHub Release
+scripts/release.sh 0.3.0          # 改版本号、跑测试、打 tag、打 DMG、发布 GitHub Release
 ```
+
+更新说明来自 [CHANGELOG.md](CHANGELOG.md) 的「未发布」：每做完一个用户能感知到的改动，就往里加一行（「中文 · English」）。这一节是空的话 `release.sh` 不让发；发版时它会把这一节改成新版本号，并用作 GitHub Release 的说明和 App 里「更新内容」窗口的内容。
 
 `project.yml` 里写了签名证书指纹和团队 ID，换成你自己的才能编译。
 

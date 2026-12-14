@@ -14,7 +14,7 @@ Get the latest `Knot-x.y.z.dmg` from [Releases](https://github.com/jackPanyj/kno
 
 - Requires **macOS 14 (Sonoma)** or later. Built-in Apple translation needs macOS 26; recording the microphone and highlighting clicks need macOS 15.
 - The app isn't notarized yet, so macOS blocks the first launch. Go to System Settings → Privacy & Security and click **Open Anyway** at the bottom, or run `xattr -dr com.apple.quarantine /Applications/Knot.app`.
-- Knot checks GitHub Releases once a day and offers to download new versions. You can also use **Check for Updates…** in the menu bar, or turn automatic checks off in Settings → General.
+- Knot checks GitHub Releases once a day and offers to download new versions. You can also use **Check for Updates…** in the menu bar, or turn automatic checks off in Settings → General. After an update, a red dot on the menu bar icon leads to **What's New…**, which shows what changed. The full history is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Features
 
@@ -103,8 +103,10 @@ scripts/build.sh test     # run all tests
 scripts/run.sh            # relaunch the Debug app
 scripts/package-dmg.sh    # Release universal build → dist/Knot-<version>.dmg
 scripts/make-demo.sh      # re-render docs/media/demo.mp4 and demo.gif
-scripts/release.sh 0.3.0 "notes"   # bump version, test, tag, build the DMG, publish a GitHub Release
+scripts/release.sh 0.3.0          # bump version, test, tag, build the DMG, publish a GitHub Release
 ```
+
+Release notes come from the **Unreleased** section of [CHANGELOG.md](CHANGELOG.md): add a line there ("中文 · English") whenever you finish a user-visible change. `release.sh` refuses to run if that section is empty, renames it to the new version, and uses it for the GitHub Release and the in-app What's New window.
 
 `project.yml` pins a signing certificate fingerprint and team ID. Replace them with your own to build.
 

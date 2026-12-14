@@ -14,6 +14,7 @@ struct MenuActions {
     var settings: () -> Void = {}
     var checkUpdates: () -> Void = {}
     var feedback: () -> Void = {}
+    var whatsNew: () -> Void = {}
 }
 
 /// 菜单栏图标和菜单
@@ -29,6 +30,10 @@ final class MenuBarController: NSObject {
     private let actions: MenuActions
     private var items: [NSMenuItem] = []
     private var warning = false
+    /// 有没看过的更新：图标右上角小红点，「更新内容…」后面也带红点
+    private var whatsNewPending = false
+    private var whatsNewItem: NSMenuItem?
+    var whatsNewItemTitle: String { whatsNewItem?.title ?? "" }
 
     init(actions: MenuActions) {
         self.actions = actions
@@ -48,6 +53,35 @@ final class MenuBarController: NSObject {
     func setWarning(_ on: Bool) {
         warning = on
         updateIcon()
+    }
+
+    func setWhatsNew(_ pending: Bool) {
+        whatsNewPending = pending
+        let title = String(localized: "更新内容…")
+        whatsNewItem?.title = pending ? title + "  ●" : title
+        if pending, let item = whatsNewItem {
+            let s = NSMutableAttributedString(string: title + "  ", attributes: [.font: NSFont.menuFont(ofSize: 0)])
+            s.append(NSAttributedString(string: "●", attributes: [.foregroundColor: NSColor.systemRed, .font: NSFont.menuFont(ofSize: 9)]))
+            item.attributedTitle = s
+        } else {
+            whatsNewItem?.attributedTitle = nil
+        }
+        updateIcon()
+    }
+
+    /// 模板图标加一个红点。模板图会被系统染成单色（红点也会变灰），所以改成按菜单栏当前外观自己上色
+    static func badged(_ base: NSImage) -> NSImage {
+        let image = NSImage(size: base.size, flipped: false) { rect in
+            base.draw(in: rect)
+            NSColor.labelColor.set()
+            rect.fill(using: .sourceAtop)
+            let d = min(rect.width, rect.height) * 0.36
+            NSColor.systemRed.setFill()
+            NSBezierPath(ovalIn: NSRect(x: rect.maxX - d, y: rect.maxY - d, width: d, height: d)).fill()
+            return true
+        }
+        image.isTemplate = false
+        return image
     }
 
     func setClipboardPaused(_ paused: Bool) {
@@ -81,8 +115,9 @@ final class MenuBarController: NSObject {
 
 
     private func updateIcon() {
-        let image = warning ? NSImage(systemSymbolName: "exclamationmark.triangle", accessibilityDescription: "Knot") : NSImage(named: "MenuBarIcon")
+        var image = warning ? NSImage(systemSymbolName: "exclamationmark.triangle", accessibilityDescription: "Knot") : NSImage(named: "MenuBarIcon")
         image?.isTemplate = true
+        if whatsNewPending, !warning, let base = image { image = Self.badged(base) }
         statusItem.button?.image = image
         statusItem.button?.toolTip = warning ? String(localized: "Knot：有快捷键注册失败，请到设置里查看") : "Knot"
     }
@@ -99,6 +134,10 @@ final class MenuBarController: NSObject {
             menu.addItem(item)
             items.append(item)
         }
+        let whatsNew = NSMenuItem(title: String(localized: "更新内容…"), action: #selector(showWhatsNew), keyEquivalent: "")
+        whatsNew.target = self
+        menu.addItem(whatsNew)
+        whatsNewItem = whatsNew
         let update = NSMenuItem(title: Self.entryTitles[Self.updateIndex], action: #selector(checkUpdates), keyEquivalent: "")
         update.target = self
         menu.addItem(update)
@@ -122,6 +161,7 @@ final class MenuBarController: NSObject {
     @objc private func togglePins() { actions.togglePins() }
     @objc private func checkUpdates() { actions.checkUpdates() }
     @objc private func feedback() { actions.feedback() }
+    @objc private func showWhatsNew() { actions.whatsNew() }
     @objc private func togglePause() { actions.toggleClipboardPause() }
     @objc private func settings() { actions.settings() }
 }

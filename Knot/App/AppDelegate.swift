@@ -60,8 +60,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self.menuBar?.setClipboardPaused(self.settings.clipboardPaused)
         }
         actions.settings = { [weak self] in self?.settingsWindow.show() }
+        actions.whatsNew = { [weak self] in
+            WhatsNewWindow.show()
+            self?.settings.lastSeenVersion = UpdateChecker.currentVersion
+            self?.menuBar?.setWhatsNew(false)
+        }
         actions.checkUpdates = { Task { await UpdateManager.shared?.check(manual: true) } }
         actions.feedback = { FeedbackController.show() }
+        let usedBefore = settings.hasUsedBefore
         FeedbackController.checkCrashOnLaunch(settings: settings)
         let updates = UpdateManager(settings: settings)
         UpdateManager.shared = updates
@@ -69,6 +75,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         FloatingPanel.openSettings = { [weak self] in self?.settingsWindow.show() }
         menuBar = MenuBarController(actions: actions)
         menuBar?.setClipboardPaused(settings.clipboardPaused)
+        let current = UpdateChecker.currentVersion
+        let lastSeen = WhatsNew.initialLastSeen(stored: settings.lastSeenVersion, existingUser: usedBefore, current: current)
+        if WhatsNew.shouldShow(lastSeen: lastSeen, current: current), !Changelog.groups(for: current, in: Changelog.bundled).isEmpty {
+            menuBar?.setWhatsNew(true)
+            knotLog("whats new pending: \(lastSeen) → \(current)")
+        } else if settings.lastSeenVersion == nil || UpdateChecker.isNewer(current, than: lastSeen) {
+            settings.lastSeenVersion = current
+        }
         setUpClipboard()
         setUpTranslation()
         setUpCapture()

@@ -28,6 +28,9 @@ targets:
       - path: Knot/Resources/DefaultWidgets
         type: folder
         buildPhase: resources
+      # 更新记录拷进 App，更新后在「更新内容」里显示这一版的说明
+      - path: CHANGELOG.md
+        buildPhase: resources
     settings:
       base:
         PRODUCT_NAME: Knot

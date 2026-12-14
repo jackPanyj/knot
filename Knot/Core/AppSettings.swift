@@ -41,6 +41,16 @@ final class AppSettings: ObservableObject {
     @Published var autoCheckUpdates: Bool { didSet { defaults.set(autoCheckUpdates, forKey: "autoCheckUpdates") } }
     @Published var skippedUpdateVersion: String? { didSet { defaults.set(skippedUpdateVersion, forKey: "skippedUpdateVersion") } }
     /// 已经看过（提示过）的最新一份崩溃报告的时间
+    /// 「更新内容」看到哪个版本了
+    var lastSeenVersion: String? {
+        get { defaults.string(forKey: "lastSeenVersion") }
+        set { defaults.set(newValue, forKey: "lastSeenVersion") }
+    }
+    /// 之前用过 Knot（不是第一次打开）：有这些记录之一就算
+    var hasUsedBefore: Bool {
+        ["lastCrashSeen", "hotkeys", "widgetLayout", "lastSeenVersion"].contains { defaults.object(forKey: $0) != nil }
+    }
+
     var lastCrashSeen: Date? {
         get { defaults.object(forKey: "lastCrashSeen") as? Date }
         set { defaults.set(newValue, forKey: "lastCrashSeen") }

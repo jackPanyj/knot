@@ -1,0 +1,61 @@
+# 更新记录 · Changelog
+
+每条写成「中文 · English」，只写用户能感知到的变化。新改动加在「未发布」下面；`scripts/release.sh` 发版时会把它改成版本号，并用作 GitHub Release 的说明和 App 里的「更新内容」。
+
+Each entry reads "中文 · English" and only covers changes users can notice. Add new entries under Unreleased; `scripts/release.sh` turns it into the version heading and uses it for the GitHub Release and the in-app "What's New".
+
+## 未发布 · Unreleased
+
+### 新功能 · New
+
+- 「两步验证码」命令：搜 `两步`、`验证` 或 `authenticator` 能找到，回车进入 2fa 模式 · Two-Factor Codes command: search `两步`, `验证` or `authenticator` and press ↩ to enter 2fa mode
+- 更新后菜单栏图标会出现小红点，点开能看这一版更新了什么 · After an update, a dot on the menu bar icon leads to what's new in this version
+
+### 改进 · Improved
+
+- 两步验证码只在 2fa 模式里显示：输入 `2fa` 列出全部，`2fa 名字` 筛选；单独搜名字不再冒出验证码 · Two-factor codes only appear in 2fa mode: `2fa` lists all, `2fa name` filters; plain searches no longer show codes
+- 搜名字时如果有同名的两步验证账号，会多一行提示，回车直接切到 `2fa 名字` · When a plain search matches a two-factor account, a hint row switches to `2fa name` with ↩
+- 英文界面的账号数量单复数正确（1 Account / 3 Accounts）· Correct singular and plural account counts in English
+
+## 0.2.3 · 2026-12-14
+
+### 修复 · Fixed
+
+- 设置页等窗口有时滚不动（小组件卡片的滚轮翻页会吞掉别处的滚动）· Scrolling sometimes stopped working in Settings and other windows (widget scroll paging swallowed it)
+- 启动器输入 2fa 只显示 8 个账号，现在全部显示 · The launcher showed only 8 two-factor accounts; it now lists them all
+- 启动器里按 ⌘, 有时打不开设置：设置窗口现在会在当前桌面、最前面打开 · ⌘, in the launcher sometimes didn't open Settings; it now opens in front on the current desktop
+- 崩溃检测不再把测试进程的崩溃误报成 Knot 崩溃 · Crash detection no longer flags test-run crashes
+
+## 0.2.2 · 2026-12-14
+
+### 新功能 · New
+
+- 支持 macOS 14 Sonoma 及以上（系统自带翻译仍需 macOS 26；录屏录麦克风、显示鼠标点击需 macOS 15）· Now runs on macOS 14 Sonoma and later (Apple Translation still needs macOS 26; recording the microphone and highlighting clicks need macOS 15)
+- 两步验证码：本机生成谷歌验证器那种 6 位码，支持摄像头扫谷歌验证器导出二维码一次搬多个账号 · Two-factor codes: generate Google Authenticator-style codes locally and import many accounts by scanning Google Authenticator's export QR code
+- 启动器单位换算：10 km、30°C、5 斤、1 GB to MB 等 · Unit conversion in the launcher
+
+## 0.2.1 · 2026-12-14
+
+### 新功能 · New
+
+- 启动器搜文件（Spotlight）；输入 / 或 ~ 开头的路径直接打开，Tab 补全，⌘↩ 在 Finder 中显示，⌘C 复制路径 · Search files and open paths from the launcher
+- 菜单栏「反馈问题…」：一键生成反馈文件（描述、日志、崩溃报告），崩溃后下次启动会提示 · Report a Problem: one-click feedback bundle, prompted after a crash
+- 截图工具条悬停显示按钮名称和快捷键 · Hover labels on the screenshot toolbar
+
+### 改进 · Improved
+
+- 走势图改成平滑曲线，价格这类窄幅波动自动放大纵轴 · Smooth curves; narrow-range charts zoom in automatically
+
+## 0.2.0 · 2026-12-14
+
+第一个公开版本 · First public release
+
+### 新功能 · New
+
+- 长截图（自己滚或自动滚动）· Scrolling screenshots (manual or auto-scroll)
+- 截图阴影、圆角、渐变背景美化 · Screenshot shadow, rounded corners and gradient beautify
+- 剪贴板贴到屏幕（⌃⌘V）；钉图旋转、翻转、鼠标穿透、一键隐藏（⌃⌘H）· Pin clipboard to screen; pins rotate, flip, click-through, hide all
+- 录屏：暂停 / 重录、显示鼠标点击、剪头尾、摄像头小窗 · Recording: pause/restart, click highlights, trimming, webcam bubble
+- 小组件 4×2 格子、可选尺寸、钉到桌面；内置系统 / 天气 / 日历 · Widget grid with sizes and desktop pinning; built-in System, Weather, Calendar
+- 中英文界面 · English and Simplified Chinese
+- 自动检查更新 · Automatic update checks
