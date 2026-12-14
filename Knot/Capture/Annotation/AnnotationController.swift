@@ -54,6 +54,39 @@ final class AnnotationController: ObservableObject {
         canvas.removeFromSuperview()
         toolbar?.removeFromSuperview()
         toolbar = nil
+        tipView?.removeFromSuperview()
+        tipView = nil
+    }
+
+    // MARK: 悬停提示
+    // 系统的 .help 提示在截图遮罩上显示不出来（遮罩层级比提示高，Knot 也不是前台 App），所以自己画一个
+
+    private var tipView: NSHostingView<ToolbarTipLabel>?
+    /// 工具条里每个按钮的位置（SwiftUI 坐标，原点在工具条左上角）
+    var buttonFrames: [String: CGRect] = [:]
+
+    func hover(_ text: String, inside: Bool) {
+        guard let overlay, let bar = toolbar, let content = overlay.contentView else { return }
+        guard inside, let f = buttonFrames[text] else {
+            if !inside, tipView?.rootView.text == text { tipView?.isHidden = true }
+            return
+        }
+        let v = tipView ?? NSHostingView(rootView: ToolbarTipLabel(text: text))
+        if tipView == nil { content.addSubview(v); tipView = v }
+        v.rootView = ToolbarTipLabel(text: text)
+        v.layoutSubtreeIfNeeded()
+        let size = v.fittingSize
+        v.frame = CGRect(origin: Self.tipOrigin(bar: bar.frame, buttonMidX: f.midX, tipSize: size, bounds: content.bounds), size: size)
+        v.isHidden = false
+    }
+
+    /// 提示的位置：工具条下方 6pt、对准按钮中间；下面放不下就放工具条上方；左右留 4pt 不出屏（AppKit 坐标，y 向上）
+    nonisolated static func tipOrigin(bar: CGRect, buttonMidX: CGFloat, tipSize: CGSize, bounds: CGRect) -> CGPoint {
+        var x = bar.minX + buttonMidX - tipSize.width / 2
+        x = min(max(x, bounds.minX + 4), bounds.maxX - tipSize.width - 4)
+        var y = bar.minY - tipSize.height - 6
+        if y < bounds.minY + 4 { y = bar.maxY + 6 }
+        return CGPoint(x: x, y: y)
     }
 
     // MARK: 布局

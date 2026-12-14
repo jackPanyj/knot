@@ -58,6 +58,10 @@ struct AnnotationToolbar: View {
         .background(RoundedRectangle(cornerRadius: 8).fill(Color(white: 0.12).opacity(0.95)))
         .environment(\.colorScheme, .dark)
         .fixedSize()
+        .coordinateSpace(name: "bar")
+        .onPreferenceChange(ButtonFrames.self) { frames in
+            MainActor.assumeIsolated { controller.buttonFrames = frames }
+        }
     }
 
     private var divider: some View {
@@ -74,6 +78,28 @@ struct AnnotationToolbar: View {
         }
         .buttonStyle(.plain)
         .disabled(disabled)
-        .help(help)
+        .background(GeometryReader { g in Color.clear.preference(key: ButtonFrames.self, value: [help: g.frame(in: .named("bar"))]) })
+        .onHover { controller.hover(help, inside: $0) }
+    }
+}
+
+private struct ButtonFrames: PreferenceKey {
+    static let defaultValue: [String: CGRect] = [:]
+    static func reduce(value: inout [String: CGRect], nextValue: () -> [String: CGRect]) {
+        value.merge(nextValue()) { $1 }
+    }
+}
+
+/// 悬停提示的样子：深色小标签，和工具条同一套配色
+struct ToolbarTipLabel: View {
+    let text: String
+    var body: some View {
+        Text(text)
+            .font(.system(size: 11, weight: .medium))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 8).padding(.vertical, 4)
+            .background(RoundedRectangle(cornerRadius: 5).fill(Color(white: 0.08).opacity(0.95)))
+            .overlay(RoundedRectangle(cornerRadius: 5).stroke(Color.white.opacity(0.12), lineWidth: 0.5))
+            .fixedSize()
     }
 }
