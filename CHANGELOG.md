@@ -12,6 +12,10 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 
 ### 修复 · Fixed
 
+## 0.4.1 · 2026-12-15
+
+### 修复 · Fixed
+
 - 截图、录屏选完区域后，不再把整块屏的定格画面留在内存里：截完内存回落得更快，钉图也只占选区大小 · After a screenshot or recording selection, Knot no longer keeps the whole frozen screen in memory: memory drops back sooner, and pinned images only take up their own size
 
 ## 0.4.0 · 2026-12-15
