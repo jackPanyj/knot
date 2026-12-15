@@ -90,6 +90,11 @@ enum MenuBarLayout {
         return true
     }
 
+    /// 把分隔符放到 name 那个图标紧挨着的左边（顺序被拖乱时纠正用）
+    static func placeLeft(of name: String, divider: MenuBarDivider, in d: UserDefaults) {
+        d.set(d.double(forKey: key(name)) + 1, forKey: key(divider.rawValue))
+    }
+
     /// 移除状态栏图标时系统会删掉它的位置，存回去，下次加回来还在原处
     static func preservingPosition(of name: String, in d: UserDefaults, _ body: () -> Void) {
         let saved = d.object(forKey: key(name))

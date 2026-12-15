@@ -85,7 +85,7 @@ When the menu bar has too many icons, or the notch hides some of them, Knot can 
 
 **Choosing which icons to hide**:
 1. Choose **Show Hidden Icons** at the top of the Knot menu. A ‹ divider appears to the left of the Knot icon.
-2. Hold ⌘ and drag menu bar icons: icons left of ‹ get hidden, icons to its right stay visible. macOS remembers the positions across restarts.
+2. Hold ⌘ and drag menu bar icons: icons left of ‹ get hidden, icons to its right stay visible. macOS remembers the positions across restarts. The Knot icon has to stay right of ‹; if they get swapped, Knot moves ‹ back to its left before hiding (and at the next launch), so it never hides itself.
 3. For a deeper level, turn on **Always-hidden section**. A smaller ‹ appears; icons left of it only show up when you hold ⌥ while showing.
 
 **Showing and hiding**:

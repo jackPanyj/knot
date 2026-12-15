@@ -131,6 +131,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func setUpMenuBarHider() {
         let hider = MenuBarHider(settings: settings)
+        hider.knotFrame = { [weak self] in self?.menuBar?.iconFrame }
         hider.onChange = { [weak self] sections in
             guard let self else { return }
             self.menuBar?.setHiderState(enabled: self.settings.menuBarHiding, shown: sections.anyShown, alwaysHidden: self.settings.menuBarAlwaysHidden)

@@ -138,6 +138,30 @@ struct MenuBarHiderTests {
         #expect(!MenuBarHider.isInMenuBar(CGPoint(x: 1600, y: 975), screen: screen, thickness: 24))
     }
 
+    // MARK: 顺序保护
+
+    /// Knot 图标必须整个在分隔符右边，否则收起时会把 Knot 自己也藏掉，再也点不到
+    @Test func knotMustBeRightOfDivider() {
+        let divider = CGRect(x: 1180, y: 958, width: 24, height: 24)
+        #expect(MenuBarHider.isRightOf(CGRect(x: 1210, y: 958, width: 30, height: 24), divider))
+        #expect(!MenuBarHider.isRightOf(CGRect(x: 1140, y: 958, width: 30, height: 24), divider))
+        // 收起状态：分隔符拉到 10000 宽，右边缘之前的都在屏幕外
+        let expanded = CGRect(x: -8790, y: 958, width: 10000, height: 24)
+        #expect(MenuBarHider.isRightOf(CGRect(x: 1215, y: 958, width: 30, height: 24), expanded))
+        #expect(!MenuBarHider.isRightOf(CGRect(x: -9000, y: 958, width: 30, height: 24), expanded))
+    }
+
+    /// 顺序不对时把分隔符放回右邻居紧挨着的左边（位置数值越大越靠左）
+    @Test func repairsPositionNextToRightNeighbor() {
+        let d = freshDefaults()
+        d.set(349, forKey: MenuBarLayout.key(MenuBarLayout.knotName))
+        d.set(300, forKey: MenuBarLayout.key(MenuBarDivider.hidden.rawValue))
+        MenuBarLayout.placeLeft(of: MenuBarLayout.knotName, divider: .hidden, in: d)
+        #expect(d.double(forKey: MenuBarLayout.key(MenuBarDivider.hidden.rawValue)) == 350)
+        MenuBarLayout.placeLeft(of: MenuBarDivider.hidden.rawValue, divider: .alwaysHidden, in: d)
+        #expect(d.double(forKey: MenuBarLayout.key(MenuBarDivider.alwaysHidden.rawValue)) == 351)
+    }
+
     // MARK: Knot 菜单
 
     /// 菜单最上面的「显示隐藏的图标」：开了功能才出现，文字跟着状态变

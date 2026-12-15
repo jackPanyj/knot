@@ -62,6 +62,9 @@ final class MenuBarController: NSObject {
         return item
     }
 
+    /// Knot 图标窗口在屏幕上的位置（全局坐标）
+    var iconFrame: CGRect? { statusItem.button?.window?.frame }
+
     /// 改了 Knot 图标的位置记录后重建一次，才会挪到新位置
     func rebuildStatusItem(defaults: UserDefaults = .standard) {
         guard let autosaveName else { return }
