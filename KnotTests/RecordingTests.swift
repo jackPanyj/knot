@@ -174,3 +174,20 @@ struct RecordingDimTests {
         w.close()
     }
 }
+
+struct RecordTargetFallbackTests {
+    /// 选中的窗口在开录时找不到了：改录同一块区域，不弹窗
+    @Test func windowNotFoundFallsBackToRegion() {
+        let region = RecordTarget.region(displayID: 1, selection: CGRect(x: 0, y: 0, width: 1512, height: 689), screenFrame: CGRect(x: 0, y: 0, width: 1512, height: 982), scale: 2)
+        let next = RecordTarget.fallback(after: CaptureError.windowNotFound, from: .window(42, scale: 2), region: region)
+        guard case .region(_, let sel, _, _)? = next else { Issue.record("expected region"); return }
+        #expect(sel.width == 1512)
+    }
+
+    /// 录区域本身失败、或者别的错误：不重试
+    @Test func otherCasesDoNotRetry() {
+        let region = RecordTarget.region(displayID: 1, selection: .zero, screenFrame: .zero, scale: 2)
+        #expect(RecordTarget.fallback(after: CaptureError.windowNotFound, from: region, region: region) == nil)
+        #expect(RecordTarget.fallback(after: CaptureError.noPermission, from: .window(42, scale: 2), region: region) == nil)
+    }
+}

@@ -28,6 +28,14 @@ enum RecordTarget {
     case window(CGWindowID, scale: CGFloat)
 }
 
+extension RecordTarget: Equatable {
+    /// 选中的窗口在开录时找不到（窗口被关、换了编号、不在当前桌面）：改录同一块区域
+    static func fallback(after error: Error, from target: RecordTarget, region: RecordTarget) -> RecordTarget? {
+        guard case .window = target, case CaptureError.windowNotFound? = error as? CaptureError else { return nil }
+        return region
+    }
+}
+
 /// 用 ScreenCaptureKit 录屏，自己写 mp4（见 StreamFileWriter）
 @MainActor
 final class ScreenRecorder {

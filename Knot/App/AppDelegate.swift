@@ -323,8 +323,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func startRecording(_ r: CaptureResult) {
         lastRecording = r
         let scale = RecordGeometry.outputScale(screen: r.screen.scale, downscale: settings.recordDownscale)
-        let target: RecordTarget = r.windowID.map { .window($0, scale: scale) }
-            ?? .region(displayID: r.screen.displayID, selection: r.selection, screenFrame: r.screen.frame, scale: scale)
+        let region = RecordTarget.region(displayID: r.screen.displayID, selection: r.selection, screenFrame: r.screen.frame, scale: scale)
+        let target: RecordTarget = r.windowID.map { .window($0, scale: scale) } ?? region
         // 录区域时画红框（整块屏、单个窗口不画）；红框本身不录进去
         let border = (r.windowID == nil && r.selection != r.screen.frame) ? RecordingBorderWindow(around: r.selection) : nil
         border?.orderFrontRegardless()
@@ -355,8 +355,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // 摄像头小窗要录进去，所以不排除；录单个窗口时录不到它，就不放
             if settings.recordWebcam, r.windowID == nil { recordWebcam = await WebcamBubble.show(in: r.selection) }
             do {
-                try await recorder.start(target, to: url, systemAudio: settings.recordSystemAudio, microphone: settings.recordMicrophone,
-                                         showClicks: settings.recordShowClicks, excluding: ([border, bar] as [NSWindow?]).compactMap { $0.map { CGWindowID($0.windowNumber) } })
+                let excluding = ([border, bar] as [NSWindow?]).compactMap { $0.map { CGWindowID($0.windowNumber) } }
+                do {
+                    try await recorder.start(target, to: url, systemAudio: settings.recordSystemAudio, microphone: settings.recordMicrophone,
+                                             showClicks: settings.recordShowClicks, excluding: excluding)
+                } catch {
+                    guard let next = RecordTarget.fallback(after: error, from: target, region: region) else { throw error }
+                    knotLog("recording: picked window is gone, recording its area instead", level: "warn")
+                    try await recorder.start(next, to: url, systemAudio: settings.recordSystemAudio, microphone: settings.recordMicrophone,
+                                             showClicks: settings.recordShowClicks, excluding: excluding)
+                }
+                knotLog("recording started: window=\(r.windowID != nil), size=\(Int(r.selection.width))x\(Int(r.selection.height)), systemAudio=\(settings.recordSystemAudio), mic=\(settings.recordMicrophone)")
                 recordBorder = border
                 recordBar = bar
                 menuBar?.setRecording(ScreenRecorder.elapsedText(0))
@@ -364,13 +373,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     MainActor.assumeIsolated { self?.updateRecordingTime() }
                 }
             } catch {
+                let ns = error as NSError
+                knotLog("recording start failed: \(ns.domain) \(ns.code) \(ns.localizedDescription)", level: "error")
                 border?.close()
                 bar.close()
                 recordWebcam?.close()
                 recordWebcam = nil
                 let alert = NSAlert()
                 alert.messageText = String(localized: "录屏没开始")
-                alert.informativeText = String(localized: "\(error.localizedDescription)\n\n需要在 系统设置 → 隐私与安全性 → 屏幕与系统录音 里允许 Knot。")
+                alert.informativeText = error is CaptureError
+                    ? String(localized: "没找到要录的窗口或屏幕，换个区域再试一次。")
+                    : String(localized: "\(error.localizedDescription)\n\n需要在 系统设置 → 隐私与安全性 → 屏幕与系统录音 里允许 Knot。")
                 NSApp.activate()
                 alert.runModal()
             }

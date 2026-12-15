@@ -14,6 +14,8 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 
 ### 修复 · Fixed
 
+- 录屏时选中的窗口找不到了，改录同一块区域，不再弹「录屏没开始」 · If the picked window can no longer be found when recording starts, Knot records the same area instead of failing
+
 ## 0.3.0 · 2026-12-15
 
 ### 新功能 · New

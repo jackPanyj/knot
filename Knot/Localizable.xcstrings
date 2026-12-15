@@ -6049,6 +6049,22 @@
         }
       }
     },
+    "没找到要录的窗口或屏幕，换个区域再试一次。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t find the window or screen to record. Pick the area again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没找到要录的窗口或屏幕，换个区域再试一次。"
+          }
+        }
+      }
+    },
     "没有匹配的记录": {
       "localizations": {
         "en": {
