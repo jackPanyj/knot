@@ -12,6 +12,8 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 
 ### 改进 · Improved
 
+- 系统翻译缺语言包时，结果卡片上多了「下载语言包」按钮，点了弹出系统的下载框，下完自动重新翻译 · When System Translation is missing a language, the result card has a Download Language button that opens the system download prompt and translates again once it finishes
+
 ### 修复 · Fixed
 
 - 录屏时选中的窗口找不到了，改录同一块区域，不再弹「录屏没开始」 · If the picked window can no longer be found when recording starts, Knot records the same area instead of failing

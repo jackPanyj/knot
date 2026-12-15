@@ -1,3 +1,4 @@
+@preconcurrency import Translation
 import Combine
 import AppKit
 import SwiftUI
@@ -213,7 +214,7 @@ struct TranslationPanelView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 8) {
                     if let def = model.dictionary { dictionaryCard(def) }
-                    ForEach(model.results) { ResultCard(result: $0, target: model.target) }
+                    ForEach(model.results) { ResultCard(result: $0, source: model.detected, target: model.target, retry: { model.run() }) }
                 }
                 .padding(12)
                 .thinScroller()
@@ -301,10 +302,37 @@ private struct ServiceHeader: View {
     }
 }
 
+/// 点了才弹系统的下载框（系统翻译的语言包），下完重新翻译
+@available(macOS 15, *)
+private struct LanguagePackButton: View {
+    var source: Locale.Language
+    var target: Locale.Language
+    var done: () -> Void
+    @State private var config: TranslationSession.Configuration?
+
+    var body: some View {
+        Button(String(localized: "下载语言包")) {
+            if config == nil { config = .init(source: source, target: target) } else { config?.invalidate() }
+        }
+        .controlSize(.small)
+        .translationTask(config) { session in
+            do {
+                try await session.prepareTranslation()
+                knotLog("translation language pack ready: \(source.minimalIdentifier) → \(target.minimalIdentifier)")
+                done()
+            } catch {
+                knotLog("translation language pack download failed: \(error.localizedDescription)", level: "warn")
+            }
+        }
+    }
+}
+
 /// 一个服务的结果：鼠标移上去才显示朗读、复制
 private struct ResultCard: View {
     var result: ServiceResult
+    var source: Locale.Language?
     var target: Locale.Language?
+    var retry: () -> Void = {}
     @State private var hover = false
     @State private var copied = false
 
@@ -331,6 +359,9 @@ private struct ResultCard: View {
             case .failed(let msg):
                 Label(msg, systemImage: "exclamationmark.triangle.fill").font(.system(size: 12)).foregroundStyle(.orange)
                     .textSelection(.enabled)
+                if result.needsLanguagePack, let source, let target, #available(macOS 15, *) {
+                    LanguagePackButton(source: source, target: target, done: retry)
+                }
             default:
                 if result.text.isEmpty {
                     RoundedRectangle(cornerRadius: 4).fill(Color.primary.opacity(0.07)).frame(width: 160, height: 12)

@@ -9,6 +9,8 @@ struct ServiceResult: Identifiable, Equatable {
     var kind: TranslationServiceConfig.Kind = .openAICompatible
     /// AI 翻译用的是哪种服务（决定卡片图标）
     var providerKind: AIProvider.Kind?
+    /// 系统翻译缺语言包：卡片上给「下载语言包」按钮
+    var needsLanguagePack = false
 }
 
 /// 翻译窗口的数据：一份原文，同时发给所有开着的服务，各自独立出结果
@@ -67,6 +69,7 @@ final class TranslationViewModel: ObservableObject {
                 } catch {
                     guard let self, self.generation == gen, !(error is CancellationError) else { return }
                     self.results[index].state = .failed(Self.message(error))
+                    if case TranslationError.languagePackNotInstalled? = error as? TranslationError { self.results[index].needsLanguagePack = true }
                 }
             })
         }

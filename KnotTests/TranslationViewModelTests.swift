@@ -8,6 +8,12 @@ private struct FailingEngine: TranslationEngine {
     }
 }
 
+private struct NoPackEngine: TranslationEngine {
+    func translate(_ text: String, from: Locale.Language?, to: Locale.Language) -> AsyncThrowingStream<String, Error> {
+        AsyncThrowingStream { $0.finish(throwing: TranslationError.languagePackNotInstalled("en → zh")) }
+    }
+}
+
 private struct FixedEngine: TranslationEngine {
     var reply: String
     var delay: Duration = .zero
@@ -42,6 +48,16 @@ struct TranslationViewModelTests {
         if case .failed(let msg) = vm.results[0].state { #expect(msg.contains("boom")) } else { Issue.record("A should fail") }
         #expect(vm.results[1].state == .done)
         #expect(vm.results[1].text == "好:hello world")
+    }
+
+    /// 系统翻译缺语言包：卡片要知道，好显示「下载」按钮；别的错误不显示
+    @Test func missingLanguagePackIsFlagged() async {
+        let vm = TranslationViewModel(engines: [(config("A"), NoPackEngine()), (config("B"), FailingEngine())])
+        vm.source = "hello world"
+        vm.run()
+        await waitUntilSettled(vm)
+        #expect(vm.results[0].needsLanguagePack)
+        #expect(!vm.results[1].needsLanguagePack)
     }
 
     @Test func rerunCancelsPreviousStreams() async throws {

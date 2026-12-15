@@ -1213,6 +1213,22 @@
         }
       }
     },
+    "下载语言包": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download Language"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下载语言包"
+          }
+        }
+      }
+    },
     "不倒计时": {
       "localizations": {
         "en": {
