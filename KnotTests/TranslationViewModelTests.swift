@@ -93,7 +93,7 @@ struct TranslationLookTests {
     }
 
     @Test func serviceIcons() {
-        #expect(ServiceStyle.icon(.apple) == "apple.logo")
+        #expect(ServiceStyle.icon(.apple) == "translate")
         #expect(ServiceStyle.icon(.ai, .claudeSubscription) == "sparkles")
         #expect(ServiceStyle.icon(.ai, .deepseek) != ServiceStyle.icon(.ai, .openAI))
         let all = AIProvider.Kind.allCases.map { ServiceStyle.icon($0) }
