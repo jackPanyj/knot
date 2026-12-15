@@ -925,18 +925,18 @@
         }
       }
     },
-    "Knot：有快捷键注册失败，请到设置里查看": {
+    "Knot：快捷键有冲突，点开菜单查看": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Knot: some shortcuts failed to register. Check Settings"
+            "value": "Knot: a shortcut conflicts with another app. Open the menu for details"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Knot：有快捷键注册失败，请到设置里查看"
+            "value": "Knot：快捷键有冲突，点开菜单查看"
           }
         }
       }
@@ -4413,6 +4413,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "快捷键、AI 服务、翻译、剪贴板"
+          }
+        }
+      }
+    },
+    "快捷键有冲突，去设置里查看…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shortcut conflict. Open Settings…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "快捷键有冲突，去设置里查看…"
           }
         }
       }

@@ -116,3 +116,20 @@ struct KeepAwakeTests {
         #expect(m.keepAwakeTitleForTesting == "保持唤醒")
     }
 }
+
+@MainActor
+struct MenuBarWarningTests {
+    /// 快捷键冲突时 logo 不变，只在菜单最上面多一行提示
+    @Test func warningKeepsLogoAndAddsMenuLine() {
+        let name = "knot.test.warning.\(UUID().uuidString)"
+        let d = UserDefaults(suiteName: name)!
+        defer { d.removePersistentDomain(forName: name) }
+        let m = MenuBarController(actions: MenuActions(), defaults: d)
+        #expect(m.warningItemVisibleForTesting == false)
+        m.setWarning(true)
+        #expect(m.iconIsLogoForTesting)
+        #expect(m.warningItemVisibleForTesting == true)
+        m.setWarning(false)
+        #expect(m.warningItemVisibleForTesting == false)
+    }
+}

@@ -67,6 +67,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self.menuBar?.setClipboardPaused(self.settings.clipboardPaused)
         }
         actions.settings = { [weak self] in self?.settingsWindow.show() }
+        actions.hotkeySettings = { [weak self] in self?.settingsWindow.show(page: .hotkeys) }
         actions.whatsNew = { [weak self] in
             WhatsNewWindow.show()
             self?.settings.lastSeenVersion = UpdateChecker.currentVersion

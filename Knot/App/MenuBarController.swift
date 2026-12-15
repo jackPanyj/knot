@@ -12,6 +12,8 @@ struct MenuActions {
     var togglePins: () -> Void = {}
     var toggleClipboardPause: () -> Void = {}
     var settings: () -> Void = {}
+    /// 菜单里「快捷键有冲突」那一行：打开快捷键设置
+    var hotkeySettings: () -> Void = {}
     var checkUpdates: () -> Void = {}
     var feedback: () -> Void = {}
     var whatsNew: () -> Void = {}
@@ -37,6 +39,10 @@ final class MenuBarController: NSObject {
     private var keepAwakeItem: NSMenuItem?
     private var keepAwakeState: (active: Bool, endsAt: Date?) = (false, nil)
     var keepAwakeTitleForTesting: String? { keepAwakeItem?.title }
+    var warningItemVisibleForTesting: Bool { warningItem.map { !$0.isHidden } ?? false }
+    var iconIsLogoForTesting: Bool { statusItem.button?.image?.name() == "MenuBarIcon" }
+    private var warningItem: NSMenuItem?
+    private var warningSeparator: NSMenuItem?
     private var warning = false
     /// 有没看过的更新：图标右上角小红点，「更新内容…」后面也带红点
     private var whatsNewPending = false
@@ -98,9 +104,11 @@ final class MenuBarController: NSObject {
         }
     }
 
-    /// 有快捷键注册失败等问题时，在图标上加提示
+    /// 快捷键注册失败或和别的 App 撞了：logo 不变，只在菜单最上面多一行提示
     func setWarning(_ on: Bool) {
         warning = on
+        warningItem?.isHidden = !on
+        warningSeparator?.isHidden = !on
         updateIcon()
     }
 
@@ -164,15 +172,25 @@ final class MenuBarController: NSObject {
 
 
     private func updateIcon() {
-        var image = warning ? NSImage(systemSymbolName: "exclamationmark.triangle", accessibilityDescription: "Knot") : NSImage(named: "MenuBarIcon")
+        var image = NSImage(named: "MenuBarIcon")
         image?.isTemplate = true
-        if whatsNewPending, !warning, let base = image { image = Self.badged(base) }
+        if whatsNewPending, let base = image { image = Self.badged(base) }
         statusItem.button?.image = image
-        statusItem.button?.toolTip = warning ? String(localized: "Knot：有快捷键注册失败，请到设置里查看") : "Knot"
+        statusItem.button?.toolTip = warning ? String(localized: "Knot：快捷键有冲突，点开菜单查看") : "Knot"
     }
 
     private func buildMenu() {
         let menu = NSMenu()
+        let warn = NSMenuItem(title: String(localized: "快捷键有冲突，去设置里查看…"), action: #selector(openHotkeySettings), keyEquivalent: "")
+        warn.target = self
+        warn.image = NSImage(systemSymbolName: "exclamationmark.triangle", accessibilityDescription: nil)
+        warn.isHidden = !warning
+        let warnSeparator = NSMenuItem.separator()
+        warnSeparator.isHidden = !warning
+        menu.addItem(warn)
+        menu.addItem(warnSeparator)
+        warningItem = warn
+        warningSeparator = warnSeparator
         let toggle = NSMenuItem(title: String(localized: "显示隐藏的图标"), action: #selector(toggleMenuBarItems), keyEquivalent: "")
         let toggleAll = NSMenuItem(title: "", action: #selector(toggleAllMenuBarItems), keyEquivalent: "")
         toggleAll.keyEquivalentModifierMask = .option
@@ -264,6 +282,7 @@ final class MenuBarController: NSObject {
     @objc private func showWhatsNew() { actions.whatsNew() }
     @objc private func togglePause() { actions.toggleClipboardPause() }
     @objc private func settings() { actions.settings() }
+    @objc private func openHotkeySettings() { actions.hotkeySettings() }
     @objc private func toggleMenuBarItems() { actions.toggleMenuBarItems(false) }
     @objc private func toggleAllMenuBarItems() { actions.toggleMenuBarItems(true) }
 }
