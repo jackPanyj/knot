@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// 通用设置里的「菜单栏图标」一节
+/// 设置 → 菜单栏 里的「菜单栏图标」一节
 struct MenuBarHidingSection: View {
     @ObservedObject var settings: AppSettings
     /// Ice 在运行时提示先退出（两个一起管菜单栏会互相干扰）

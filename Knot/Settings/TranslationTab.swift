@@ -5,7 +5,26 @@ struct TranslationTab: View {
     @ObservedObject var settings: AppSettings
     @State private var selection: UUID?
 
+    private static let targets: [(String, String?)] = [
+        (String(localized: "自动（中文 → 英文，其他 → 简体中文）"), nil), ("简体中文", "zh-Hans"), ("English", "en"),
+        ("日本語", "ja"), ("한국어", "ko"), ("繁體中文", "zh-Hant"),
+    ]
+
     var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Picker("默认翻译成", selection: $settings.targetLanguageOverride) {
+                ForEach(Self.targets, id: \.1) { Text($0.0).tag($0.1) }
+            }
+            .fixedSize()
+            Text("查单词时显示的是「词典」App 排在第一位的词典。想看英汉释义，打开「词典」App → 设置，把「简体中文-英文」拖到最上面。")
+                .font(.callout).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Divider()
+            services
+        }
+    }
+
+    private var services: some View {
         HStack(alignment: .top, spacing: 12) {
             VStack(spacing: 6) {
                 List(selection: $selection) {

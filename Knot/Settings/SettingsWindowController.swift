@@ -13,13 +13,17 @@ final class SettingsStatus: ObservableObject {
 }
 
 enum SettingsPage: String, CaseIterable, Identifiable {
-    case general, hotkeys, widgets, ai, translation, clipboard, twoFactor, permissions
+    case general, hotkeys, capture, record, translation, clipboard, widgets, ai, twoFactor, menuBar, script, permissions
     var id: String { rawValue }
 
     var title: String {
         switch self {
         case .general: String(localized: "通用")
         case .hotkeys: String(localized: "快捷键")
+        case .capture: String(localized: "截图")
+        case .record: String(localized: "录屏")
+        case .menuBar: String(localized: "菜单栏")
+        case .script: String(localized: "脚本")
         case .widgets: String(localized: "小组件")
         case .ai: "AI"
         case .translation: String(localized: "翻译")
@@ -33,6 +37,10 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         switch self {
         case .general: "gearshape"
         case .hotkeys: "keyboard"
+        case .capture: "camera.viewfinder"
+        case .record: "record.circle"
+        case .menuBar: "menubar.rectangle"
+        case .script: "chevron.left.forwardslash.chevron.right"
         case .widgets: "square.grid.2x2"
         case .ai: "sparkles"
         case .translation: "character.bubble"
@@ -46,6 +54,10 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         switch self {
         case .general: .gray
         case .hotkeys: .blue
+        case .capture: .cyan
+        case .record: .red
+        case .menuBar: .brown
+        case .script: .pink
         case .widgets: .indigo
         case .ai: .orange
         case .translation: .teal
@@ -81,6 +93,10 @@ struct SettingsRoot: View {
                 switch status.page {
                 case .general: GeneralTab(settings: settings)
                 case .hotkeys: HotkeysTab(settings: settings, status: status)
+                case .capture: CaptureTab(settings: settings)
+                case .record: RecordTab(settings: settings)
+                case .menuBar: MenuBarTab(settings: settings)
+                case .script: ScriptTab(settings: settings, status: status)
                 case .widgets: WidgetsSettingsPage(settings: settings, store: widgetStore)
                 case .ai: AISettingsPage(settings: settings)
                 case .translation: TranslationTab(settings: settings)

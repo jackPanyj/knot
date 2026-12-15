@@ -17,6 +17,8 @@ struct HyperKeySection: View {
                 Text("Karabiner 正在运行。两个一起改 Caps Lock 会互相干扰，打开前请先退出 Karabiner（或在 Karabiner 里删掉 Caps Lock 那条规则）。")
                     .font(.callout).foregroundStyle(.red)
             }
+        } header: {
+            Text("Hyper 键")
         } footer: {
             Text("按住 Caps Lock 再按别的键，相当于同时按住 ⌘⌥⌃⇧，适合给脚本里的快捷键用（写成 \"hyper\"）。打开后单独按 Caps Lock 不再切换大小写。")
                 .font(.callout).foregroundStyle(.secondary)

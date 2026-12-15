@@ -84,7 +84,7 @@ Secret keys stay in this Mac's Keychain; only issuer and account names are in th
 
 ## Menu bar icons
 
-When the menu bar has too many icons, or the notch hides some of them, Knot can tuck away the ones you rarely use, the same way Ice or Bartender does. It is off by default: turn on **Hide rarely used menu bar icons** in Settings → General → Menu Bar Icons.
+When the menu bar has too many icons, or the notch hides some of them, Knot can tuck away the ones you rarely use, the same way Ice or Bartender does. It is off by default: turn on **Hide rarely used menu bar icons** in Settings → Menu Bar.
 
 **Choosing which icons to hide**:
 1. Choose **Show Hidden Icons** at the top of the Knot menu. A ‹ divider appears to the left of the Knot icon.
@@ -104,10 +104,10 @@ It works like Ice: hiding stretches the ‹ divider so wide that the icons to it
 
 Same idea as Hammerspoon's `init.lua`: Knot runs `~/.config/knot/init.js` at launch, and hotkeys registered there with `knot.hotkey` call your function when pressed. Saving the file reloads it. It runs in the JavaScript engine built into macOS and can only use the calls below, with no file or network access. Without the file nothing happens.
 
-Settings → Hotkeys → Script has a **New Script** button that writes a template with notes, and shows the line number when the script has an error.
+Settings → Script has a **New Script** button that writes a template with notes, and shows the line number when the script has an error.
 
 ```js
-// Hyper = Caps Lock (turn on "Use Caps Lock as a Hyper key" in Settings → Hotkeys, or map it to ⌘⌥⌃⇧ with Karabiner)
+// Hyper = Caps Lock (turn on "Use Caps Lock as a Hyper key" in Settings → Script, or map it to ⌘⌥⌃⇧ with Karabiner)
 const hyper = "hyper"
 
 knot.hotkey(hyper, "L", () => knot.openApp("Telegram", { at: "topRight", width: 0.5, height: 0.5 }))
@@ -125,7 +125,7 @@ knot.hotkey(["ctrl", "alt"], "left", () => knot.moveWindow({ at: "left" }))
 
 `at` is one of `topLeft`, `topRight`, `top` (top center), `center`, `left`, `right` (against the edge, vertically centered). `width` / `height` are shares of the main display's usable area (0.1–1); `left` / `right` default to full height and everything else to 50%. Windows always go to the main display (the one with the menu bar). Placing windows needs Accessibility permission. If the window is on another desktop, Knot switches to that desktop and places it there rather than bringing it over.
 
-**Hyper key**: Settings → Hotkeys has a "Use Caps Lock as a Hyper key" switch (off by default). With it on, holding Caps Lock while pressing another key acts like holding ⌘⌥⌃⇧, and Caps Lock alone no longer toggles capitals. It uses the built-in `hidutil` to turn Caps Lock into F18, then adds the four modifiers to other keys while F18 is held: no driver, but it needs Accessibility permission. Knot restores Caps Lock when it quits. Don't use it together with a Karabiner rule for Caps Lock.
+**Hyper key**: Settings → Script has a "Use Caps Lock as a Hyper key" switch (off by default). With it on, holding Caps Lock while pressing another key acts like holding ⌘⌥⌃⇧, and Caps Lock alone no longer toggles capitals. It uses the built-in `hidutil` to turn Caps Lock into F18, then adds the four modifiers to other keys while F18 is held: no driver, but it needs Accessibility permission. Knot restores Caps Lock when it quits. Don't use it together with a Karabiner rule for Caps Lock.
 
 **What `knot.*` is**: these functions come from Knot, not from JavaScript, and only exist while Knot runs `init.js` (in a browser or Node you'd get `knot is not defined`). Before running the script Knot puts a `knot` object into it, backed by Knot's Swift code: `knot.hotkey` registers through the system's global hotkey API (the same one Knot's screenshot and launcher hotkeys use, no Accessibility permission needed) and calls your function when pressed; `knot.openApp` / `knot.moveWindow` move windows through the Accessibility API.
 

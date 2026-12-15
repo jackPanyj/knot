@@ -155,7 +155,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menuBarHider = hider
         setHandler(.toggleMenuBarItems) { [weak self] in
             guard let self else { return }
-            if self.settings.menuBarHiding { self.menuBarHider?.toggle(includingAlwaysHidden: false) } else { self.settingsWindow.show(page: .general) }
+            if self.settings.menuBarHiding { self.menuBarHider?.toggle(includingAlwaysHidden: false) } else { self.settingsWindow.show(page: .menuBar) }
         }
     }
 

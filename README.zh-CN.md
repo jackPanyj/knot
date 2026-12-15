@@ -84,7 +84,7 @@ Knot 能在本机生成谷歌验证器那种 6 位验证码。
 
 ## 菜单栏图标
 
-菜单栏图标太多、或者被刘海挡住时，可以把不常用的收起来，效果和 Ice、Bartender 一样。默认关闭，在 设置 → 通用 → 菜单栏图标 里打开「收起不常用的菜单栏图标」。
+菜单栏图标太多、或者被刘海挡住时，可以把不常用的收起来，效果和 Ice、Bartender 一样。默认关闭，在 设置 → 菜单栏 里打开「收起不常用的菜单栏图标」。
 
 **选哪些图标收起**：
 1. 点 Knot 菜单最上面的「显示隐藏的图标」，Knot 图标左边会出现一个 ‹ 分隔符。
@@ -104,10 +104,10 @@ Knot 能在本机生成谷歌验证器那种 6 位验证码。
 
 和 Hammerspoon 的 `init.lua` 一个思路：Knot 启动时执行 `~/.config/knot/init.js`，里面用 `knot.hotkey` 注册的快捷键按下时，就回调你写的函数。保存后自动重新加载。用的是 macOS 自带的 JavaScript 引擎，脚本只能用下面这几个接口，碰不到文件和网络。没有这个文件时什么都不做。
 
-在 设置 → 快捷键 → 脚本 里点「新建脚本」会生成一份带说明的模板；脚本出错时那里会显示错在第几行。
+在 设置 → 脚本 里点「新建脚本」会生成一份带说明的模板；脚本出错时那里会显示错在第几行。
 
 ```js
-// Hyper = Caps Lock（设置 → 快捷键 里打开「把 Caps Lock 当 Hyper 键」，或者用 Karabiner 映射成 ⌘⌥⌃⇧）
+// Hyper = Caps Lock（设置 → 脚本 里打开「把 Caps Lock 当 Hyper 键」，或者用 Karabiner 映射成 ⌘⌥⌃⇧）
 const hyper = "hyper"
 
 knot.hotkey(hyper, "L", () => knot.openApp("Telegram", { at: "topRight", width: 0.5, height: 0.5 }))
@@ -125,7 +125,7 @@ knot.hotkey(["ctrl", "alt"], "left", () => knot.moveWindow({ at: "left" }))
 
 `at` 可选 `topLeft`、`topRight`、`top`（贴顶居中）、`center`、`left`、`right`（贴边、纵向居中）；`width` / `height` 是占主屏可用区域的比例（0.1～1），`left` / `right` 默认高度占满，其他默认 50%。窗口一律摆到主屏（菜单栏所在那块）。摆放窗口需要辅助功能权限。窗口在别的桌面时，会切到那个桌面再摆好，不会把窗口搬到当前桌面。
 
-**Hyper 键**：设置 → 快捷键 里有个「把 Caps Lock 当 Hyper 键」开关（默认关）。打开后按住 Caps Lock 再按别的键，相当于同时按住 ⌘⌥⌃⇧，单独按 Caps Lock 不再切换大小写。原理是用系统自带的 `hidutil` 把 Caps Lock 改成 F18，再在按住 F18 时给其他键加上四个修饰键，不装驱动，需要辅助功能权限；Knot 退出时会把 Caps Lock 还原。和 Karabiner 改 Caps Lock 的规则不要同时开。
+**Hyper 键**：设置 → 脚本 里有个「把 Caps Lock 当 Hyper 键」开关（默认关）。打开后按住 Caps Lock 再按别的键，相当于同时按住 ⌘⌥⌃⇧，单独按 Caps Lock 不再切换大小写。原理是用系统自带的 `hidutil` 把 Caps Lock 改成 F18，再在按住 F18 时给其他键加上四个修饰键，不装驱动，需要辅助功能权限；Knot 退出时会把 Caps Lock 还原。和 Karabiner 改 Caps Lock 的规则不要同时开。
 
 **`knot.*` 是什么**：这几个函数是 Knot 自己提供的，不是 JavaScript 自带的，只在 Knot 运行 `init.js` 时存在（拿到浏览器或 Node 里会报 `knot is not defined`）。Knot 执行脚本前往里面放一个 `knot` 对象，函数背后是 Knot 的 Swift 代码：`knot.hotkey` 用系统的全局快捷键接口注册（和截图、启动器的快捷键同一套，不需要辅助功能权限），按下时再调用你传进来的函数；`knot.openApp` / `knot.moveWindow` 用辅助功能接口挪窗口。
 

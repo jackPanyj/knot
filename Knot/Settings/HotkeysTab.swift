@@ -26,8 +26,6 @@ struct HotkeysTab: View {
                         .foregroundStyle(status.failedHotkeys.contains(action) || status.hotkeyConflicts[action] != nil ? .red : .primary)
                 }
             }
-            HyperKeySection(settings: settings)
-            if let script = status.script { ScriptSection(engine: script, reload: status.reloadScript) }
             Section {
                 HStack {
                     Text("点按钮后按下新组合键，esc 取消。").font(.callout).foregroundStyle(.secondary)

@@ -765,6 +765,22 @@
         }
       }
     },
+    "Hyper 键": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hyper Key"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hyper 键"
+          }
+        }
+      }
+    },
     "Ice 正在运行，和这个功能一起用会互相干扰，请先退出 Ice。": {
       "localizations": {
         "en": {
@@ -3005,6 +3021,22 @@
         }
       }
     },
+    "声音": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sound"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "声音"
+          }
+        }
+      }
+    },
     "复制": {
       "localizations": {
         "en": {
@@ -3821,6 +3853,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "应用"
+          }
+        }
+      }
+    },
+    "开始": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开始"
           }
         }
       }
@@ -6497,6 +6545,22 @@
         }
       }
     },
+    "画面": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Picture"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画面"
+          }
+        }
+      }
+    },
     "画面对不上（可能有动画或在加载），可以自己慢慢往下滚": {
       "localizations": {
         "en": {
@@ -7309,6 +7373,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "获取模型"
+          }
+        }
+      }
+    },
+    "菜单栏": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menu Bar"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "菜单栏"
           }
         }
       }
@@ -8605,6 +8685,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "阴影、圆角外面的背景"
+          }
+        }
+      }
+    },
+    "阴影和圆角": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shadow and Corners"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "阴影和圆角"
           }
         }
       }
