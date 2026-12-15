@@ -8,6 +8,8 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 
 ### 新功能 · New
 
+- 会议字幕：在启动器里搜「会议字幕」，电脑里播放的英文（比如会议里对方说话）实时变成中英双语字幕，浮在屏幕下方；本机离线识别和翻译，需要 macOS 26 · Meeting captions: search `captions` in the launcher and English playing on your Mac, such as the other side of a call, shows up as live English and Chinese captions at the bottom of the screen. Recognition and translation run offline (macOS 26)
+
 ### 改进 · Improved
 
 ### 修复 · Fixed

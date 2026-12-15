@@ -1,0 +1,45 @@
+import Foundation
+
+/// 会议字幕显示的内容：最近几句（英文 + 中文译文），加上还在说的半句
+@MainActor
+final class CaptionsModel: ObservableObject {
+    struct Line: Identifiable, Equatable {
+        let id: UUID
+        let english: String
+        var chinese: String?
+    }
+
+    @Published private(set) var lines: [Line] = []
+    /// 还没说完的半句（只有英文）
+    @Published private(set) var partial = ""
+    /// 出错或状态提示（比如还没听到声音）
+    @Published var status: String?
+    private let maxLines: Int
+
+    init(maxLines: Int = 2) { self.maxLines = maxLines }
+
+    /// 识别结果进来：说完一句返回它的 id，好把译文对上
+    @discardableResult
+    func apply(_ text: String, isFinal: Bool) -> UUID? {
+        let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard isFinal else { partial = t; return nil }
+        partial = ""
+        guard !t.isEmpty else { return nil }
+        let line = Line(id: UUID(), english: t)
+        lines.append(line)
+        if lines.count > maxLines { lines.removeFirst(lines.count - maxLines) }
+        status = nil
+        return line.id
+    }
+
+    func setTranslation(_ id: UUID, _ text: String) {
+        guard let i = lines.firstIndex(where: { $0.id == id }) else { return }
+        lines[i].chinese = text
+    }
+
+    func reset() {
+        lines = []
+        partial = ""
+        status = nil
+    }
+}

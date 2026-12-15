@@ -1645,6 +1645,38 @@
         }
       }
     },
+    "会议字幕": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meeting Captions"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "会议字幕"
+          }
+        }
+      }
+    },
+    "会议字幕需要 macOS 26 或更新": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meeting captions need macOS 26 or later"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "会议字幕需要 macOS 26 或更新"
+          }
+        }
+      }
+    },
     "体积": {
       "localizations": {
         "en": {
@@ -2025,6 +2057,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "关闭"
+          }
+        }
+      }
+    },
+    "关闭会议字幕": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn off meeting captions"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭会议字幕"
           }
         }
       }
@@ -4897,6 +4945,22 @@
         }
       }
     },
+    "把电脑里播放的英文实时转成中英字幕；开着时再选一次就关": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Live English and Chinese captions for English playing on your Mac. Choose again to turn off"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把电脑里播放的英文实时转成中英字幕；开着时再选一次就关"
+          }
+        }
+      }
+    },
     "拷贝": {
       "localizations": {
         "en": {
@@ -5937,6 +6001,22 @@
         }
       }
     },
+    "正在准备…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Getting ready…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在准备…"
+          }
+        }
+      }
+    },
     "正在剪辑…": {
       "localizations": {
         "en": {
@@ -5949,6 +6029,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在剪辑…"
+          }
+        }
+      }
+    },
+    "正在听电脑里的声音…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listening to your Mac’s audio…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在听电脑里的声音…"
           }
         }
       }
@@ -6205,6 +6301,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "没有识别到文字"
+          }
+        }
+      }
+    },
+    "没能开始：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t start: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没能开始：%@"
           }
         }
       }
@@ -7201,6 +7313,38 @@
         }
       }
     },
+    "系统语音识别不支持这种语言": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System speech recognition doesn’t support this language"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统语音识别不支持这种语言"
+          }
+        }
+      }
+    },
+    "系统语音识别没准备好": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System speech recognition isn’t ready"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统语音识别没准备好"
+          }
+        }
+      }
+    },
     "繁体中文": {
       "localizations": {
         "en": {
@@ -7629,6 +7773,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "英"
+          }
+        }
+      }
+    },
+    "英译中语言包还没下载：设置 → 翻译 → 系统翻译 里下载": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The English–Chinese language isn’t downloaded yet: download it in Settings → Translation → System Translation"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "英译中语言包还没下载：设置 → 翻译 → 系统翻译 里下载"
           }
         }
       }

@@ -15,6 +15,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var scriptWatcher: ScriptWatcher?
     private let hyperKey = HyperKeyController()
     private let keepAwake = KeepAwake()
+    private let captions = MeetingCaptions()
     /// 已知会抢同一快捷键、且正在运行的 App
     private(set) var hotkeyConflicts: [HotkeyAction: String] = [:]
     private var pinnedWidgets: PinnedWidgets?
@@ -513,6 +514,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             MemoryWatch.shared.note("command:\(id)")
             if id == "settings" { self.settingsWindow.show(); return }
             if id == "twoFactor" { self.settingsWindow.show(page: .twoFactor); return }
+            if id == ToolCommands.meetingCaptions.id {
+                MemoryWatch.shared.note("captions")
+                self.captions.toggle()
+                return
+            }
             if id == ToolCommands.keepAwake.id {
                 self.keepAwake.toggle()
                 ScriptAlert.show(self.keepAwake.isActive ? String(localized: "保持唤醒：已打开") : String(localized: "保持唤醒：已关闭"))

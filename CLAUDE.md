@@ -20,6 +20,7 @@ macOS 原生菜单栏工具：启动器 + 小组件、截图、录屏、翻译�
 | `Knot/TwoFactor` | TOTP、二维码识别、谷歌验证器导入 |
 | `Knot/Settings` | 设置窗口各页 |
 | `Knot/OCR` | 文字识别 |
+| `Knot/Captions` | 会议字幕：抓系统声音、离线语音识别（macOS 26）、整句系统翻译、底部字幕条 |
 | `KnotTests` | Swift Testing 单元测试 |
 | `examples/widgets` | 小组件插件示例 |
 
