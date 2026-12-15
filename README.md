@@ -116,4 +116,4 @@ Data locations: settings in `~/Library/Preferences/com.jack.knot.plist`; clipboa
 
 ## License
 
-No license has been chosen yet; all rights reserved for now.
+Knot is free software under the [GNU General Public License v3.0](LICENSE). You may use, modify and redistribute it; distributed modified versions must also be released under GPL-3.0 with source code.
