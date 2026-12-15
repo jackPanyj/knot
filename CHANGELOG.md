@@ -8,6 +8,14 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 
 ### 新功能 · New
 
+### 改进 · Improved
+
+### 修复 · Fixed
+
+## 0.3.0 · 2026-12-15
+
+### 新功能 · New
+
 - 收起菜单栏图标（移植自 Ice）：‹ 左边的图标收起来，支持常隐藏区、快捷键、启动器命令和自动收回，用过 Ice 的布局会直接带过来；在 设置 → 菜单栏 里打开 · Hide menu bar icons (ported from Ice): icons left of ‹ are tucked away, with an always-hidden section, a hotkey, a launcher command and auto-rehide; an existing Ice layout carries over. Turn it on in Settings → Menu Bar
 - Caps Lock 当 Hyper 键（⌘⌥⌃⇧），不用再装 Karabiner；在 设置 → 脚本 里打开，默认关 · Use Caps Lock as a Hyper key (⌘⌥⌃⇧) without installing Karabiner; turn it on in Settings → Script (off by default)
 - 脚本（类似 Hammerspoon）：在 `~/.config/knot/init.js` 里用 JavaScript 给任意 App 设快捷键、打开时把窗口摆到主屏的指定位置，或者摆放当前窗口；保存后自动重新加载，出错时在 设置 → 脚本 里显示行号 · Scripting (like Hammerspoon): in `~/.config/knot/init.js`, use JavaScript to give any app a hotkey, place its window on the main display when it opens, or move the current window; saving reloads it, and errors show with line numbers in Settings → Script
@@ -17,8 +25,6 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 - Knot 改用 GPL-3.0 开源协议 · Knot is now licensed under GPL-3.0
 - 设置按功能分页：截图、录屏、菜单栏、脚本各有一页，「默认翻译成」挪到翻译页，「通用」只留启动、更新、语言和启动器 · Settings are split by feature: Screenshot, Recording, Menu Bar and Script get their own pages, "Translate into" moves to Translation, and General keeps only startup, updates, language and the launcher
 - 反馈文件里带上 Knot 当时的内存；内存峰值明显上涨时日志会记下最近做过的操作，方便定位（每 5 秒检查一次，只列峰值前 30 秒内的操作） · Feedback files include Knot's memory use, and the log notes recent actions when memory jumps (checked every 5 s, only actions within 30 s of the peak)
-
-### 修复 · Fixed
 
 ## 0.2.4 · 2026-12-14
 
