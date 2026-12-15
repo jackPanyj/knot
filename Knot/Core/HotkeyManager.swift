@@ -20,6 +20,17 @@ final class HotkeyManager {
     /// 注册成功返回 true；被占用等原因失败时返回 false，并记进 failed
     @discardableResult
     func register(_ combo: KeyCombo, for action: HotkeyAction, handler: @escaping () -> Void) -> Bool {
+        guard register(combo, label: action.rawValue, handler: handler) else {
+            failed.insert(action)
+            return false
+        }
+        failed.remove(action)
+        return true
+    }
+
+    /// 不属于 Knot 功能的快捷键（比如 App 快捷键）：失败只返回 false，不记进 failed
+    @discardableResult
+    func register(_ combo: KeyCombo, label: String, handler: @escaping () -> Void) -> Bool {
         Self.installHandlerIfNeeded()
         let id = Self.globalNextID
         Self.globalNextID += 1
@@ -33,13 +44,11 @@ final class HotkeyManager {
             status = RegisterEventHotKey(combo.keyCode, combo.modifiers, hotKeyID, GetApplicationEventTarget(), 0, &ref)
         }
         guard status == noErr, let ref else {
-            Self.log.error("hotkey \(combo.display, privacy: .public) for \(action.rawValue, privacy: .public) failed: \(status, privacy: .public)")
-            AppLog.shared.write("hotkey \(combo.display) for \(action.rawValue) failed: \(status)", level: "error")
-            failed.insert(action)
+            Self.log.error("hotkey \(combo.display, privacy: .public) for \(label, privacy: .public) failed: \(status, privacy: .public)")
+            AppLog.shared.write("hotkey \(combo.display) for \(label) failed: \(status)", level: "error")
             return false
         }
-        failed.remove(action)
-        Self.log.info("hotkey \(combo.display, privacy: .public) registered for \(action.rawValue, privacy: .public)")
+        Self.log.info("hotkey \(combo.display, privacy: .public) registered for \(label, privacy: .public)")
         refs[id] = ref
         handlers[id] = handler
         Self.registry[id] = self

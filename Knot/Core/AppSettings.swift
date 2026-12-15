@@ -107,6 +107,8 @@ final class AppSettings: ObservableObject {
     @Published var menuBarAlwaysHidden: Bool { didSet { defaults.set(menuBarAlwaysHidden, forKey: "menuBarAlwaysHidden") } }
     @Published var menuBarRehide: MenuBarRehide { didSet { defaults.set(menuBarRehide.rawValue, forKey: "menuBarRehide") } }
     @Published var menuBarRehideSeconds: Int { didSet { defaults.set(menuBarRehideSeconds, forKey: "menuBarRehideSeconds") } }
+    /// App 快捷键：按下打开某个 App 并摆好窗口
+    @Published var appHotkeys: [AppHotkey] { didSet { save(appHotkeys, "appHotkeys") } }
 
     init(defaults: UserDefaults) {
         self.defaults = defaults
@@ -174,6 +176,7 @@ final class AppSettings: ObservableObject {
         menuBarAlwaysHidden = defaults.bool(forKey: "menuBarAlwaysHidden")
         menuBarRehide = MenuBarRehide(rawValue: defaults.string(forKey: "menuBarRehide") ?? "") ?? .smart
         menuBarRehideSeconds = defaults.object(forKey: "menuBarRehideSeconds") as? Int ?? 15
+        appHotkeys = Self.load(defaults, "appHotkeys") ?? []
         // 迁移结果落盘（didSet 在 init 里不触发）
         save(translationServices, "translationServices")
         save(aiProviders, "aiProviders")

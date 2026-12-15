@@ -1021,6 +1021,22 @@
         }
       }
     },
+    "不摆放": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Don't move"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不摆放"
+          }
+        }
+      }
+    },
     "不支持这个文件": {
       "localizations": {
         "en": {
@@ -2413,6 +2429,22 @@
         }
       }
     },
+    "右上角": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Top right"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "右上角"
+          }
+        }
+      }
+    },
     "同时附带 ~/.claude/CLAUDE.md（很大：每次多约 2 万 token，回答会慢几秒）": {
       "localizations": {
         "en": {
@@ -3165,6 +3197,22 @@
         }
       }
     },
+    "宽": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Width"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "宽"
+          }
+        }
+      }
+    },
     "密钥": {
       "localizations": {
         "en": {
@@ -3293,6 +3341,22 @@
         }
       }
     },
+    "屏幕中间": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Center"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "屏幕中间"
+          }
+        }
+      }
+    },
     "屏幕录制": {
       "localizations": {
         "en": {
@@ -3305,6 +3369,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "屏幕录制"
+          }
+        }
+      }
+    },
+    "左上角": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Top left"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "左上角"
           }
         }
       }
@@ -4213,6 +4293,22 @@
         }
       }
     },
+    "打开 App": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Apps"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开 App"
+          }
+        }
+      }
+    },
     "打开小组件设置": {
       "localizations": {
         "en": {
@@ -4469,6 +4565,22 @@
         }
       }
     },
+    "按快捷键打开（或切到）这个 App，并把窗口摆到主屏的指定位置；比例按主屏可用区域算。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The hotkey opens (or switches to) the app and moves its window to the chosen spot on the main display. Sizes are a share of the main display's usable area."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按快捷键打开（或切到）这个 App，并把窗口摆到主屏的指定位置；比例按主屏可用区域算。"
+          }
+        }
+      }
+    },
     "换行": {
       "localizations": {
         "en": {
@@ -4625,6 +4737,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "搜索剪贴板历史"
+          }
+        }
+      }
+    },
+    "摆放窗口需要辅助功能权限": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Placing windows needs Accessibility permission"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "摆放窗口需要辅助功能权限"
           }
         }
       }
@@ -5701,6 +5829,22 @@
         }
       }
     },
+    "添加 App…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add App…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加 App…"
+          }
+        }
+      }
+    },
     "添加小组件": {
       "localizations": {
         "en": {
@@ -6369,6 +6513,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "离线、免费。第一次用某对语言时，到 系统设置 → 通用 → 语言与地区 → 翻译语言 里下载语言包。"
+          }
+        }
+      }
+    },
+    "窗口": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Window"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "窗口"
           }
         }
       }
@@ -7265,6 +7425,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "货币换算"
+          }
+        }
+      }
+    },
+    "贴顶居中": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Top center"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "贴顶居中"
           }
         }
       }
@@ -8497,6 +8673,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "马赛克"
+          }
+        }
+      }
+    },
+    "高": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Height"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "高"
           }
         }
       }

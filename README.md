@@ -29,6 +29,7 @@ Get the latest `Knot-x.y.z.dmg` from [Releases](https://github.com/jackPanyj/kno
 | **Clipboard** | Searchable history of text, rich text, images and files. Paste with ↩ or ⌘1–9, keep items on top, or pin any item on screen. |
 | **Two-factor codes** | Google Authenticator-style 6-digit codes generated locally. Import accounts by scanning Google Authenticator's export QR code with the camera; type `2fa` in the launcher to copy a code. See [below](#two-factor-codes). |
 | **Pin to screen** | Pin the clipboard on screen like Snipaste's F3: images as-is, text as a card, color values as swatches. Pins can rotate, flip, go click-through and hide all at once. |
+| **App hotkeys** | One keystroke opens (or switches to) an app and moves its window to the top left, top right, top center or center of the main display, sized as a share of the screen, like a Hammerspoon script would. Add them in Settings → Hotkeys → Open Apps; placing windows needs Accessibility permission. |
 | **Menu bar icons** | Tuck away menu bar icons you rarely use, like Ice or Bartender: icons left of the ‹ divider are hidden, with an optional always-hidden section (Option to show). Show them from the Knot menu, a hotkey or the launcher; they hide again when you click elsewhere or after a delay. If you used Ice, your layout carries over. Off by default; see [below](#menu-bar-icons). |
 
 The interface is available in English and Simplified Chinese and follows the system language. You can change it in Settings → General → Language.
@@ -56,7 +57,7 @@ While taking a screenshot: drag to select, click to pick a window, ↩ or double
 | Permission | Used for |
 |---|---|
 | Screen & System Audio Recording | Screenshots, screenshot translation, recording, scrolling capture |
-| Accessibility | Reading selected text, pasting from clipboard history, auto-scroll in scrolling capture |
+| Accessibility | Placing windows for app hotkeys, reading selected text, pasting from clipboard history, auto-scroll in scrolling capture |
 | Calendar | The Calendar widget (only when you add it) |
 | Camera | Scanning two-factor QR codes, and the webcam bubble in recordings (only when you use them) |
 | Microphone | Recording your voice (only when you turn it on) |

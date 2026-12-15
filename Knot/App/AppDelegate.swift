@@ -101,6 +101,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         settings.$hotkeys.dropFirst().sink { [weak self] _ in
             DispatchQueue.main.async { self?.registerHotkeys() }
         }.store(in: &observers)
+        // 只在快捷键本身变了时重新注册（改摆放位置不用）
+        settings.$appHotkeys.dropFirst().map { $0.map { [$0.id.uuidString, $0.combo?.display ?? ""] } }.removeDuplicates().sink { [weak self] _ in
+            DispatchQueue.main.async { self?.registerHotkeys() }
+        }.store(in: &observers)
         let ws = NSWorkspace.shared.notificationCenter
         for name in [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification] {
             ws.publisher(for: name).receive(on: DispatchQueue.main).sink { [weak self] _ in
@@ -151,6 +155,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             guard let combo = settings.hotkeys[action] else { continue }
             hotkeys.register(combo, for: action) { [weak self] in self?.handlers[action]?() }
         }
+        var failedApps: Set<UUID> = []
+        for entry in settings.appHotkeys {
+            guard let combo = entry.combo else { continue }
+            let id = entry.id
+            let ok = hotkeys.register(combo, label: "app \(entry.bundleID)") { [weak self] in
+                guard let entry = self?.settings.appHotkeys.first(where: { $0.id == id }) else { return }
+                MemoryWatch.shared.note("appHotkey")
+                AppLauncherPlacer.run(entry)
+            }
+            if !ok { failedApps.insert(id) }
+        }
+        settingsStatus.failedAppHotkeys = failedApps
         refreshHotkeyConflicts()
     }
 

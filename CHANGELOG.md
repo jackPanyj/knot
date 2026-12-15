@@ -9,6 +9,7 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 ### 新功能 · New
 
 - 收起菜单栏图标（移植自 Ice）：‹ 左边的图标收起来，支持常隐藏区、快捷键、启动器命令和自动收回，用过 Ice 的布局会直接带过来；在 设置 → 通用 里打开 · Hide menu bar icons (ported from Ice): icons left of ‹ are tucked away, with an always-hidden section, a hotkey, a launcher command and auto-rehide; an existing Ice layout carries over. Turn it on in Settings → General
+- App 快捷键：按一下打开（或切到）某个 App，并把窗口摆到主屏的左上角、右上角、贴顶或中间，宽高按比例设；在 设置 → 快捷键 → 打开 App 里添加 · App hotkeys: one keystroke opens (or switches to) an app and moves its window to the top left, top right, top center or center of the main display at the size you choose. Add them in Settings → Hotkeys → Open Apps
 
 ### 改进 · Improved
 
