@@ -49,6 +49,9 @@
 | 剪贴板历史 | ⌥V |
 | 剪贴板贴到屏幕 | ⌃⌘V |
 | 隐藏 / 显示全部钉图 | ⌃⌘H |
+| 显示 / 收起菜单栏图标 | 默认不设 |
+
+脚本里用 `knot.hotkey` 注册的快捷键不在这里，见[脚本](#脚本)。
 
 截图时：拖动框选、单击选窗口，↩ 或双击复制，⌘S 保存，⌘P 钉住，⌘Z / ⇧⌘Z 撤销、重做，esc 取消。
 
@@ -122,6 +125,23 @@ knot.hotkey(["ctrl", "alt"], "left", () => knot.moveWindow({ at: "left" }))
 
 `at` 可选 `topLeft`、`topRight`、`top`（贴顶居中）、`center`、`left`、`right`（贴边、纵向居中）；`width` / `height` 是占主屏可用区域的比例（0.1～1），`left` / `right` 默认高度占满，其他默认 50%。窗口一律摆到主屏（菜单栏所在那块）。摆放窗口需要辅助功能权限。窗口在别的桌面时，会切到那个桌面再摆好，不会把窗口搬到当前桌面。
 
+**`knot.*` 是什么**：这几个函数是 Knot 自己提供的，不是 JavaScript 自带的，只在 Knot 运行 `init.js` 时存在（拿到浏览器或 Node 里会报 `knot is not defined`）。Knot 执行脚本前往里面放一个 `knot` 对象，函数背后是 Knot 的 Swift 代码：`knot.hotkey` 用系统的全局快捷键接口注册（和截图、启动器的快捷键同一套，不需要辅助功能权限），按下时再调用你传进来的函数；`knot.openApp` / `knot.moveWindow` 用辅助功能接口挪窗口。
+
+**从 Hammerspoon 搬过来**：思路一样，只是语言从 Lua 换成 JavaScript，接口少得多。
+
+| Hammerspoon | Knot |
+|---|---|
+| `~/.hammerspoon/init.lua` | `~/.config/knot/init.js` |
+| `hs.hotkey.bind({"cmd","alt","ctrl","shift"}, "L", fn)` | `knot.hotkey("hyper", "L", fn)` |
+| `hs.application.launchOrFocusByBundleID(id)` | `knot.openApp(id)` |
+| 自己写函数：开 App + `win:setFrame(...)` | `knot.openApp(id, { at: "topRight", width: 0.5, height: 0.5 })` |
+| `hs.window.focusedWindow():setFrame(...)` | `knot.moveWindow({ at: "left" })` |
+| `hs.alert.show("…")` | `knot.alert("…")` |
+| `print("…")` | `knot.log("…")`（看 `~/Library/Logs/Knot/knot.log`） |
+| `hs.pathwatcher` + `hs.reload` | 不用写，保存就自动重载 |
+
+Hammerspoon 能做的其他事（执行命令、网络请求、管理桌面、监听 Wi‑Fi 等）Knot 脚本都没有。
+
 ## 反馈问题
 
 菜单栏点「反馈问题…」：Knot 会在桌面生成一个 zip，里面有你的描述、系统信息、Knot 自己的日志（`~/Library/Logs/Knot/knot.log`）和最近的崩溃报告，并复制到剪贴板，可以直接粘贴到聊天里发出去。路径里的用户名会换成 `~`，日志里没有剪贴板内容和你输入的文字。Knot 崩溃后，下次启动会问你要不要生成这个文件。
@@ -157,7 +177,7 @@ scripts/release.sh 0.3.0          # 改版本号、跑测试、打 tag、打 DMG
 
 翻译在 `Knot/Localizable.xcstrings`（源语言简体中文）。加了新文字后先跑 `scripts/build.sh`，再跑 `python3 scripts/sync-strings.py [补充翻译.json]`；有漏翻时 `LocalizationCoverageTests` 会失败。英文的单复数（比如「1 Account / 3 Accounts」）是在字符串表里手工配的变体，脚本会原样保留。
 
-数据位置：设置在 `~/Library/Preferences/com.jack.knot.plist`；剪贴板历史和小组件缓存在 `~/Library/Application Support/Knot/`；日志在 `~/Library/Logs/Knot/`；API key 和两步验证密钥存在钥匙串（服务名 `com.jack.knot`）。
+数据位置：设置在 `~/Library/Preferences/com.jack.knot.plist`；剪贴板历史和小组件缓存在 `~/Library/Application Support/Knot/`；日志在 `~/Library/Logs/Knot/`；脚本在 `~/.config/knot/init.js`，小组件插件在 `~/.config/knot/widgets/`；API key 和两步验证密钥存在钥匙串（服务名 `com.jack.knot`）。
 
 ## 许可证
 

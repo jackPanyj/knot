@@ -49,6 +49,9 @@ All of them can be changed in Settings → Hotkeys. Knot warns you when another 
 | Clipboard history | ⌥V |
 | Pin clipboard to screen | ⌃⌘V |
 | Hide / show all pins | ⌃⌘H |
+| Show / hide menu bar icons | Not set |
+
+Hotkeys registered with `knot.hotkey` in your script aren't listed here; see [Scripting](#scripting).
 
 While taking a screenshot: drag to select, click to pick a window, ↩ or double-click to copy, ⌘S to save, ⌘P to pin, ⌘Z / ⇧⌘Z to undo or redo, esc to cancel.
 
@@ -122,6 +125,23 @@ knot.hotkey(["ctrl", "alt"], "left", () => knot.moveWindow({ at: "left" }))
 
 `at` is one of `topLeft`, `topRight`, `top` (top center), `center`, `left`, `right` (against the edge, vertically centered). `width` / `height` are shares of the main display's usable area (0.1–1); `left` / `right` default to full height and everything else to 50%. Windows always go to the main display (the one with the menu bar). Placing windows needs Accessibility permission. If the window is on another desktop, Knot switches to that desktop and places it there rather than bringing it over.
 
+**What `knot.*` is**: these functions come from Knot, not from JavaScript, and only exist while Knot runs `init.js` (in a browser or Node you'd get `knot is not defined`). Before running the script Knot puts a `knot` object into it, backed by Knot's Swift code: `knot.hotkey` registers through the system's global hotkey API (the same one Knot's screenshot and launcher hotkeys use, no Accessibility permission needed) and calls your function when pressed; `knot.openApp` / `knot.moveWindow` move windows through the Accessibility API.
+
+**Coming from Hammerspoon**: same idea, in JavaScript instead of Lua, with far fewer calls.
+
+| Hammerspoon | Knot |
+|---|---|
+| `~/.hammerspoon/init.lua` | `~/.config/knot/init.js` |
+| `hs.hotkey.bind({"cmd","alt","ctrl","shift"}, "L", fn)` | `knot.hotkey("hyper", "L", fn)` |
+| `hs.application.launchOrFocusByBundleID(id)` | `knot.openApp(id)` |
+| Your own function: open the app + `win:setFrame(...)` | `knot.openApp(id, { at: "topRight", width: 0.5, height: 0.5 })` |
+| `hs.window.focusedWindow():setFrame(...)` | `knot.moveWindow({ at: "left" })` |
+| `hs.alert.show("…")` | `knot.alert("…")` |
+| `print("…")` | `knot.log("…")` (see `~/Library/Logs/Knot/knot.log`) |
+| `hs.pathwatcher` + `hs.reload` | Nothing to write: saving reloads it |
+
+Everything else Hammerspoon can do (running commands, network requests, managing desktops, watching Wi‑Fi and so on) is not available in Knot scripts.
+
 ## Reporting problems
 
 Use **Report a Problem…** in the menu bar. Knot creates a zip on your Desktop with your description, system info, its own log (`~/Library/Logs/Knot/knot.log`) and the latest crash reports, and copies the file so you can paste it into a chat. Your username in paths is replaced with `~`, and the log never contains clipboard contents or text you typed. If Knot crashed, it asks on the next launch whether to create this file.
@@ -157,7 +177,7 @@ Release notes come from the **Unreleased** section of [CHANGELOG.md](CHANGELOG.m
 
 Translations live in `Knot/Localizable.xcstrings` (source language: Simplified Chinese). After adding strings, run `scripts/build.sh` and then `python3 scripts/sync-strings.py [extra.json]`; `LocalizationCoverageTests` fails if any string is missing English. Plural forms (e.g. "1 Account / 3 Accounts") are set by hand as variations in the catalog, and the script keeps them.
 
-Data locations: settings in `~/Library/Preferences/com.jack.knot.plist`; clipboard history and widget cache in `~/Library/Application Support/Knot/`; log in `~/Library/Logs/Knot/`; API keys and two-factor secrets in the Keychain (service `com.jack.knot`).
+Data locations: settings in `~/Library/Preferences/com.jack.knot.plist`; clipboard history and widget cache in `~/Library/Application Support/Knot/`; log in `~/Library/Logs/Knot/`; your script in `~/.config/knot/init.js` and widget plugins in `~/.config/knot/widgets/`; API keys and two-factor secrets in the Keychain (service `com.jack.knot`).
 
 ## License
 
