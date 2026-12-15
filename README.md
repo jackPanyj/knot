@@ -29,7 +29,7 @@ Get the latest `Knot-x.y.z.dmg` from [Releases](https://github.com/jackPanyj/kno
 | **Clipboard** | Searchable history of text, rich text, images and files. Paste with ↩ or ⌘1–9, keep items on top, or pin any item on screen. |
 | **Two-factor codes** | Google Authenticator-style 6-digit codes generated locally. Import accounts by scanning Google Authenticator's export QR code with the camera; type `2fa` in the launcher to copy a code. See [below](#two-factor-codes). |
 | **Pin to screen** | Pin the clipboard on screen like Snipaste's F3: images as-is, text as a card, color values as swatches. Pins can rotate, flip, go click-through and hide all at once. |
-| **Menu bar icons** | Tuck away menu bar icons you rarely use, like Ice or Bartender: icons left of the ‹ divider are hidden, with an optional always-hidden section (Option to show). Show them from the Knot menu, a hotkey or the launcher; they hide again when you click elsewhere or after a delay. If you used Ice, your layout carries over. Off by default: Settings → General. |
+| **Menu bar icons** | Tuck away menu bar icons you rarely use, like Ice or Bartender: icons left of the ‹ divider are hidden, with an optional always-hidden section (Option to show). Show them from the Knot menu, a hotkey or the launcher; they hide again when you click elsewhere or after a delay. If you used Ice, your layout carries over. Off by default; see [below](#menu-bar-icons). |
 
 The interface is available in English and Simplified Chinese and follows the system language. You can change it in Settings → General → Language.
 
@@ -77,6 +77,24 @@ Knot generates Google Authenticator-style 6-digit codes locally.
 - Searching `authenticator` or `two factor` finds the **Two-Factor Codes** command, which does the same.
 
 Secret keys stay in this Mac's Keychain; only issuer and account names are in the settings file.
+
+## Menu bar icons
+
+When the menu bar has too many icons, or the notch hides some of them, Knot can tuck away the ones you rarely use, the same way Ice or Bartender does. It is off by default: turn on **Hide rarely used menu bar icons** in Settings → General → Menu Bar Icons.
+
+**Choosing which icons to hide**:
+1. Choose **Show Hidden Icons** at the top of the Knot menu. A ‹ divider appears to the left of the Knot icon.
+2. Hold ⌘ and drag menu bar icons: icons left of ‹ get hidden, icons to its right stay visible. macOS remembers the positions across restarts.
+3. For a deeper level, turn on **Always-hidden section**. A smaller ‹ appears; icons left of it only show up when you hold ⌥ while showing.
+
+**Showing and hiding**:
+- Show: **Show Hidden Icons** in the Knot menu (hold ⌥ for **Show All Hidden Icons**, which includes the always-hidden section), a hotkey (Settings → Hotkeys, unassigned by default), or search the launcher for `menu bar`, `hide icons` or `ice`.
+- Hide: click ‹, or press the hotkey again.
+- Auto-rehide, three choices: when you click outside the menu bar (default), after the pointer has been away from the menu bar for a while, or never.
+
+**Coming from Ice**: the first time you turn it on, if Ice was used on this Mac, Knot reuses Ice's layout (icons Ice hid stay hidden, and the Knot icon takes the Ice icon's place) and its auto-rehide settings. Running both at once makes them fight over the menu bar, so quit Ice first.
+
+It works like Ice: hiding stretches the ‹ divider so wide that the icons to its left are pushed off screen. It only uses public APIs and needs no extra permissions.
 
 ## Reporting problems
 
