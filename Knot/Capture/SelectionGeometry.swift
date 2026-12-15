@@ -7,6 +7,27 @@ struct FrozenScreen: @unchecked Sendable {
     let frame: CGRect
     let scale: CGFloat
     let image: CGImage
+
+    var geometry: ScreenGeometry { ScreenGeometry(displayID: displayID, frame: frame, scale: scale) }
+}
+
+/// 某块屏的位置和缩放，不带画面（截完以后只留这个，整屏画面不跟着结果走）
+struct ScreenGeometry: Sendable, Equatable {
+    let displayID: CGDirectDisplayID
+    /// 全局点坐标，AppKit 左下原点
+    let frame: CGRect
+    let scale: CGFloat
+}
+
+extension CGImage {
+    /// 截图结果是从整屏画面裁出来的，裁出来的图和整屏共用一块内存：复制一份，整屏画面才能放掉
+    func detachedCopy() -> CGImage {
+        guard let space = colorSpace ?? CGColorSpace(name: CGColorSpace.sRGB),
+              let ctx = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: space,
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue) else { return self }
+        ctx.draw(self, in: CGRect(x: 0, y: 0, width: width, height: height))
+        return ctx.makeImage() ?? self
+    }
 }
 
 struct WindowTarget: Sendable, Equatable {

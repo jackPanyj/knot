@@ -10,7 +10,7 @@ struct CaptureResult {
     var action: CaptureAction = .copy
     /// 全局点坐标
     let selection: CGRect
-    let screen: FrozenScreen
+    let screen: ScreenGeometry
     /// 单击选的窗口（没再拖动 / 改大小时）；录屏时按窗口录
     var windowID: CGWindowID? = nil
 }
@@ -116,7 +116,7 @@ final class CaptureSession {
     func overlaysNeedDisplay() { changed() }
 
     private func changed() {
-        overlays.forEach { $0.chrome.needsDisplay = true }
+        overlays.forEach { $0.chrome?.needsDisplay = true }
     }
 
     // MARK: 鼠标
@@ -249,8 +249,10 @@ final class CaptureSession {
             pickedWindow = nil
         }
         guard let selection, let screen = selectionScreen, let base = baseImage() else { return }
-        let image = annotation.map { AnnotationRenderer.render(base: base, shapes: $0.model.shapes, scale: screen.scale) } ?? base
-        finish(CaptureResult(image: image, action: action, selection: selection, screen: screen,
+        // 录屏只要位置，用不到截出来的图：给个 1×1 的占位，免得「重新录」一直留着一整屏的画面
+        let image = mode == .record ? (base.cropping(to: CGRect(x: 0, y: 0, width: 1, height: 1))?.detachedCopy() ?? base)
+            : annotation.map { AnnotationRenderer.render(base: base, shapes: $0.model.shapes, scale: screen.scale) } ?? base.detachedCopy()
+        finish(CaptureResult(image: image, action: action, selection: selection, screen: screen.geometry,
                              windowID: pickedWindow.flatMap { $0.frame.intersection(screen.frame) == selection ? $0.windowID : nil }))
     }
 
@@ -267,8 +269,11 @@ final class CaptureSession {
     private func finish(_ result: CaptureResult?) {
         annotation?.detach()
         annotation = nil
-        overlays.forEach { $0.orderOut(nil); $0.close() }
+        overlays.forEach { $0.releaseFrozenImage(); $0.orderOut(nil); $0.close() }
         overlays = []
+        screens = []
+        windows = []
+        windowImage = nil
         Self.current = nil
         NSCursor.arrow.set()
         FloatingPanel.holdOpen = false

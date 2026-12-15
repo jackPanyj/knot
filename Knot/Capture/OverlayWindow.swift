@@ -2,14 +2,17 @@ import AppKit
 
 /// 每块屏一个：铺满整屏、在所有窗口之上、不激活 Knot
 final class OverlayWindow: NSPanel {
-    let frozen: FrozenScreen
-    let chrome: OverlayView
+    /// 只留位置：整屏画面在 contentView 里，关的时候放掉
+    let frozen: ScreenGeometry
+    /// 跟着 contentView 走，放掉画面时一起释放（它也引用着整屏画面）
+    private(set) weak var chrome: OverlayView?
 
     @MainActor
     init(session: CaptureSession, screen: FrozenScreen) {
-        frozen = screen
+        frozen = screen.geometry
         self.session = session
-        chrome = OverlayView(session: session, screen: screen)
+        let chrome = OverlayView(session: session, screen: screen)
+        self.chrome = chrome
         super.init(contentRect: screen.frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         level = .screenSaver
         isOpaque = true
@@ -32,6 +35,12 @@ final class OverlayWindow: NSPanel {
     }
 
     private weak var session: CaptureSession?
+
+    /// 关遮罩前调用：关掉的窗口可能还被系统引用着（见 CLAUDE.md），整屏画面要主动放掉
+    func releaseFrozenImage() {
+        contentView?.layer?.contents = nil
+        contentView = nil
+    }
 
     override var canBecomeKey: Bool { true }
 

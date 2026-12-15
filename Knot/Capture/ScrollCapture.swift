@@ -67,7 +67,7 @@ final class ScrollCaptureController {
 
     let model = Model()
     private let selection: CGRect
-    private let screen: FrozenScreen
+    private let screen: ScreenGeometry
     private let onDone: (CGImage?) -> Void
     private var stitcher: ScrollStitcher?
     private var policy = AutoScrollPolicy(maxHeight: ScrollCapture.maxHeight)
@@ -76,7 +76,7 @@ final class ScrollCaptureController {
     private var loop: Task<Void, Never>?
     private var windows: [NSWindow] = []
 
-    static func start(selection: CGRect, screen: FrozenScreen, onDone: @escaping (CGImage?) -> Void) {
+    static func start(selection: CGRect, screen: ScreenGeometry, onDone: @escaping (CGImage?) -> Void) {
         guard current == nil else { return }
         let c = ScrollCaptureController(selection: selection, screen: screen, onDone: onDone)
         current = c
@@ -84,7 +84,7 @@ final class ScrollCaptureController {
         Task { await c.begin() }
     }
 
-    private init(selection: CGRect, screen: FrozenScreen, onDone: @escaping (CGImage?) -> Void) {
+    private init(selection: CGRect, screen: ScreenGeometry, onDone: @escaping (CGImage?) -> Void) {
         self.selection = selection
         self.screen = screen
         self.onDone = onDone
