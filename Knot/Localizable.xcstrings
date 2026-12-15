@@ -589,18 +589,18 @@
         }
       }
     },
-    "AI 服务、key、模型列表在设置 → AI 里管理。Claude 订阅建议用 haiku：快、省额度。": {
+    "AI 服务、key、模型列表在 设置 → AI 里管理。Claude 订阅建议用 haiku：快、省额度。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Manage AI services, keys and models in Settings → AI. For the Claude subscription, haiku is recommended: fast and light on quota."
+            "value": "AI services, keys and model lists are managed in Settings → AI. With a Claude subscription, haiku is fast and uses less of your quota."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "AI 服务、key、模型列表在设置 → AI 里管理。Claude 订阅建议用 haiku：快、省额度。"
+            "value": "AI 服务、key、模型列表在 设置 → AI 里管理。Claude 订阅建议用 haiku：快、省额度。"
           }
         }
       }
@@ -1225,6 +1225,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "下载"
+          }
+        }
+      }
+    },
+    "下载中英语言包…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download Chinese–English…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下载中英语言包…"
           }
         }
       }
@@ -2041,6 +2057,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "先点 Knot 菜单里的「显示隐藏的图标」，再按住 ⌘ 拖动菜单栏图标：放到 ‹ 左边的会被收起。点 ‹ 或用快捷键收起。"
+          }
+        }
+      }
+    },
+    "免 key": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No key"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "免 key"
           }
         }
       }
@@ -3197,6 +3229,22 @@
         }
       }
     },
+    "在系统设置里管理…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manage in System Settings…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在系统设置里管理…"
+          }
+        }
+      }
+    },
     "在设置里添加、移除、排序卡片，或者写自己的插件": {
       "localizations": {
         "en": {
@@ -4129,6 +4177,22 @@
         }
       }
     },
+    "开着的服务同时翻译，结果按这里的顺序排，拖动可以调整。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Services that are on translate at the same time, in this order. Drag to reorder."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开着的服务同时翻译，结果按这里的顺序排，拖动可以调整。"
+          }
+        }
+      }
+    },
     "当前天气、24 小时气温、7 天预报（Open-Meteo，免费）": {
       "localizations": {
         "en": {
@@ -4941,22 +5005,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "把二维码对准摄像头"
-          }
-        }
-      }
-    },
-    "拖动排序": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Drag to reorder"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "拖动排序"
           }
         }
       }
@@ -5793,18 +5841,18 @@
         }
       }
     },
-    "查单词时显示的是「词典」App 排在第一位的词典。想看英汉释义，打开「词典」App → 设置，把「简体中文-英文」拖到最上面。": {
+    "查单词时显示「词典」App 排在第一位的词典。想看英汉释义：打开「词典」App → 设置，把「简体中文-英文」拖到最上面。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Word lookups use the first dictionary in the Dictionary app. To change it, open Dictionary → Settings and drag the one you want to the top."
+            "value": "Word lookups show the first dictionary in the Dictionary app. For Chinese–English definitions, open Dictionary → Settings and drag “Simplified Chinese–English” to the top."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "查单词时显示的是「词典」App 排在第一位的词典。想看英汉释义，打开「词典」App → 设置，把「简体中文-英文」拖到最上面。"
+            "value": "查单词时显示「词典」App 排在第一位的词典。想看英汉释义：打开「词典」App → 设置，把「简体中文-英文」拖到最上面。"
           }
         }
       }
@@ -7025,18 +7073,34 @@
         }
       }
     },
-    "离线、免费。第一次用某对语言时，到 系统设置 → 通用 → 语言与地区 → 翻译语言 里下载语言包。": {
+    "离线、免费": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Offline and free. The first time you use a language pair, download it in System Settings → General → Language & Region → Translation Languages."
+            "value": "Offline, free"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "离线、免费。第一次用某对语言时，到 系统设置 → 通用 → 语言与地区 → 翻译语言 里下载语言包。"
+            "value": "离线、免费"
+          }
+        }
+      }
+    },
+    "离线、免费。每一对语言第一次用之前，要先下载语言包。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offline and free. Download each language pair before its first use."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "离线、免费。每一对语言第一次用之前，要先下载语言包。"
           }
         }
       }
@@ -7398,7 +7462,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Translate"
+            "value": "Translation"
           }
         },
         "zh-Hans": {
@@ -7421,6 +7485,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "翻译和问 AI 都从这里选服务。点一个服务修改设置。"
+          }
+        }
+      }
+    },
+    "翻译服务": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Translation Services"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "翻译服务"
           }
         }
       }
@@ -8541,22 +8621,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "退出 Knot"
-          }
-        }
-      }
-    },
-    "选中左边的服务进行设置": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Select a service on the left to configure it"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "选中左边的服务进行设置"
           }
         }
       }

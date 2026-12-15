@@ -25,7 +25,8 @@ struct AISettingsPage: View {
             }
             Section {
                 ForEach($settings.aiProviders) { $p in
-                    ProviderRow(provider: $p, selected: p.id == selection) { selection = p.id }
+                    ServiceListRow(icon: ServiceStyle.icon(p.kind), tint: ServiceStyle.tint(p.kind), name: p.name, subtitle: p.kind.title,
+                                   enabled: $p.enabled, selected: p.id == selection) { selection = p.id }
                 }
                 Menu("添加服务…") {
                     ForEach(AIProvider.Kind.allCases, id: \.self) { k in
@@ -62,25 +63,29 @@ struct AISettingsPage: View {
     }
 }
 
-/// 服务列表的一行：开关、图标、名字；点一下选中，下面显示它的设置
-private struct ProviderRow: View {
-    @Binding var provider: AIProvider
+/// 服务列表的一行：图标、名字、开关；点一下选中，下面显示它的设置（AI 页、翻译页共用）
+struct ServiceListRow: View {
+    var icon: String
+    var tint: Color
+    var name: String
+    var subtitle: String?
+    @Binding var enabled: Bool
     var selected: Bool
     var select: () -> Void
 
     var body: some View {
         HStack(spacing: 10) {
-            Image(systemName: ServiceStyle.icon(provider.kind)).font(.system(size: 11, weight: .semibold)).foregroundStyle(.white)
-                .frame(width: 22, height: 22).background(RoundedRectangle(cornerRadius: 5).fill(ServiceStyle.tint(provider.kind).gradient))
+            Image(systemName: icon).font(.system(size: 11, weight: .semibold)).foregroundStyle(.white)
+                .frame(width: 22, height: 22).background(RoundedRectangle(cornerRadius: 5).fill(tint.gradient))
             VStack(alignment: .leading, spacing: 1) {
-                Text(provider.name)
-                if provider.kind.title != provider.name {
-                    Text(provider.kind.title).font(.caption).foregroundStyle(.secondary)
+                Text(name)
+                if let subtitle, subtitle != name {
+                    Text(subtitle).font(.caption).foregroundStyle(.secondary)
                 }
             }
             Spacer()
             if selected { Image(systemName: "chevron.down").font(.caption).foregroundStyle(.secondary) }
-            Toggle("", isOn: $provider.enabled).labelsHidden().toggleStyle(.switch).controlSize(.small)
+            Toggle("", isOn: $enabled).labelsHidden().toggleStyle(.switch).controlSize(.small)
         }
         .contentShape(Rectangle())
         .onTapGesture(perform: select)

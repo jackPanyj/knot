@@ -12,6 +12,7 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 
 ### 改进 · Improved
 
+- 设置 → 翻译也改成一整页：服务列表带图标和开关，系统翻译可以直接下载中英语言包或打开系统设置管理 · Settings → Translation is one page too: services with icons and switches, and System Translation can download the Chinese–English language or open System Settings to manage languages
 - 设置 → AI 重新排版：问 AI 的设置、服务列表、选中服务的详情排成一整页，不再挤在左右两栏里 · Settings → AI has a new layout: launcher AI options, the service list and the selected service’s details on one page instead of two cramped columns
 - 系统翻译的图标从苹果 logo 换成翻译图标 · System Translation now uses a translate icon instead of the Apple logo
 - 快捷键和别的 App 撞了时，菜单栏图标不再变成警告三角，改为在 Knot 菜单最上面提示，点一下直接到快捷键设置 · When a shortcut clashes with another app, the menu bar icon no longer turns into a warning triangle. A line at the top of the Knot menu says so and opens the shortcut settings
