@@ -54,6 +54,7 @@ scripts/release.sh 0.3.0  # 发版（见下）
 - **截图冻结的屏幕画面在显卡内存里**，基本不计入 Knot 的内存。
 - **启动器是不激活 App 的浮窗**（像 Spotlight）：从浮窗里打开别的窗口要先打开再关浮窗，并 `orderFrontRegardless()`，否则新窗口可能开在别的 App 后面或别的桌面上。
 - **App 级的 `NSEvent` 本地监听会影响所有窗口**：只该在某个视图里生效的监听（比如小组件的滚轮翻页）要自己判断鼠标位置，不在范围内就放行。
+- **设置页别把窗口撑高**：设置页里的文字别用 `.fixedSize(horizontal: false, vertical: true)`，算窗口最小尺寸时会按极窄的宽度量，一页的最小高度能变成上千点，整个设置窗口被撑高、内容上下溢出。`SettingsPageFitTests` 会逐页检查。
 - **崩溃报告**：测试进程崩溃也会生成 `Knot-*.ips`，内容带 `XCTestCore`，崩溃提示要过滤掉。
 - **启动器里 App 的中文名**：Knot 的 bundle 只带 en 时，`displayName` 会返回英文 App 名，需要 `CFBundleAllowMixedLocalizations`（写在 `Knot/Info.plist`）。
 
