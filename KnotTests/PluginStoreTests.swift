@@ -55,7 +55,8 @@ struct PluginStoreTests {
     @Test func respectsInterval() async throws {
         let fake = FakeRunner()
         let store = WidgetDataStore(folder: try folder(["a.1m.sh"]), runner: fake.run)
-        let t0 = Date()
+        // 固定在中午：跨过午夜会因为「不是同一天」多刷新一次，晚上 11 点后跑就失败
+        let t0 = Calendar.current.date(bySettingHour: 12, minute: 0, second: 0, of: Date())!
         store.refreshPlugins(now: t0); await settle(store)
         store.refreshPlugins(now: t0.addingTimeInterval(30)); await settle(store)
         #expect(fake.calls.count == 1)
@@ -66,7 +67,8 @@ struct PluginStoreTests {
     @Test func failureKeepsOldOutputAndRetriesAfterAMinute() async throws {
         let fake = FakeRunner()
         let store = WidgetDataStore(folder: try folder(["a.1h.sh"]), runner: fake.run)
-        let t0 = Date()
+        // 固定在中午：跨过午夜会因为「不是同一天」多刷新一次，晚上 11 点后跑就失败
+        let t0 = Calendar.current.date(bySettingHour: 12, minute: 0, second: 0, of: Date())!
         store.refreshPlugins(now: t0); await settle(store)
         fake.fail = ["a.1h.sh"]
         store.refreshPlugins(now: t0.addingTimeInterval(3601)); await settle(store)
