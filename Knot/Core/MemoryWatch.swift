@@ -19,32 +19,38 @@ enum MemoryStats {
 final class MemoryWatch: @unchecked Sendable {
     static let shared = MemoryWatch()
     private let lock = NSLock()
-    private(set) var recent: [String] = []
+    private var entries: [(at: Date, action: String)] = []
+    var recent: [String] { lock.lock(); defer { lock.unlock() }; return entries.map(\.action) }
+    /// 采样间隔（秒）。越短，日志里的「最近操作」越贴近峰值出现的那一刻
+    nonisolated static let sampleInterval: TimeInterval = 5
+    /// 日志只列峰值前这么多秒内的操作
+    private static let window: TimeInterval = 30
     private var lastLogged = 0
     private var timer: Timer?
 
     nonisolated static func shouldLog(peak: Int, lastLogged: Int) -> Bool { peak > lastLogged + 100 }
 
-    func note(_ action: String) {
+    func note(_ action: String, at date: Date = Date()) {
         lock.lock(); defer { lock.unlock() }
-        recent.append(action)
-        if recent.count > 8 { recent.removeFirst(recent.count - 8) }
+        entries.append((date, action))
+        if entries.count > 8 { entries.removeFirst(entries.count - 8) }
     }
 
     /// 要记日志就返回那一行
-    func check(now: Int, peak: Int) -> String? {
+    func check(now: Int, peak: Int, at date: Date = Date()) -> String? {
         lock.lock(); defer { lock.unlock() }
         guard Self.shouldLog(peak: peak, lastLogged: lastLogged) else { return nil }
         lastLogged = peak
-        let line = "memory peak \(peak) MB, now \(now) MB, recent: \(recent.isEmpty ? "-" : recent.joined(separator: ", "))"
-        recent = []
+        let near = entries.filter { date.timeIntervalSince($0.at) <= Self.window }.map(\.action)
+        let line = "memory peak \(peak) MB, now \(now) MB, recent: \(near.isEmpty ? "-" : near.joined(separator: ", "))"
+        entries = []
         return line
     }
 
-    /// 每分钟看一次
+    /// 每 5 秒看一次
     @MainActor func start() {
         lastLogged = max(lastLogged, MemoryStats.current().peak)
-        let t = Timer(timeInterval: 60, repeats: true) { [weak self] _ in
+        let t = Timer(timeInterval: Self.sampleInterval, repeats: true) { [weak self] _ in
             let m = MemoryStats.current()
             if let line = self?.check(now: m.now, peak: m.peak) { knotLog(line, level: "warn") }
         }

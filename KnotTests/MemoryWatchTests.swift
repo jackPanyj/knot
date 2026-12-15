@@ -29,6 +29,20 @@ struct MemoryWatchTests {
         #expect(w.recent.isEmpty)   // 记过之后清空，下次只列新操作
     }
 
+    /// 每 5 秒采样；日志只列峰值前 30 秒内的操作，隔夜之前的旧操作不算
+    @Test func listsOnlyActionsNearThePeak() {
+        #expect(MemoryWatch.sampleInterval == 5)
+        let w = MemoryWatch()
+        let t0 = Date(timeIntervalSince1970: 1_000_000)
+        w.note("old", at: t0)
+        w.note("capture", at: t0.addingTimeInterval(3600))
+        w.note("capture:copy", at: t0.addingTimeInterval(3602))
+        let line = w.check(now: 200, peak: 600, at: t0.addingTimeInterval(3605))
+        #expect(line?.contains("capture:copy") == true)
+        #expect(line?.contains("old") == false)
+        #expect(line?.contains("peak 600 MB") == true)
+    }
+
     /// 反馈文件里带上 Knot 当时的内存
     @Test func feedbackIncludesMemory() {
         #expect(FeedbackBundle.systemInfo().contains("Knot 内存"))
