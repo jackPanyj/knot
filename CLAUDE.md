@@ -1,0 +1,63 @@
+# Knot
+
+macOS 原生菜单栏工具：启动器 + 小组件、截图、录屏、翻译、剪贴板历史、钉图、两步验证码、问 AI。Swift 6（AppKit + SwiftUI），不依赖第三方库，最低 macOS 14。面向用户的说明见 `README.md` / `README.zh-CN.md`，更新历史见 `CHANGELOG.md`。
+
+## 目录
+
+| 目录 | 内容 |
+|---|---|
+| `Knot/App` | 入口、`AppDelegate`（各功能接线、快捷键分发）、菜单栏、检查更新、反馈、更新内容窗口 |
+| `Knot/Core` | 设置（`AppSettings`，UserDefaults）、快捷键、钥匙串、浮窗基类 `FloatingPanel`、日志 `AppLog`、AI 服务配置、内存诊断 |
+| `Knot/Launcher` | 启动器：App 索引与拼音搜索、计算、汇率、单位换算、文件搜索、问 AI、Knot 命令 |
+| `Knot/Widgets` | 首页小组件（内置 + 脚本插件）、钉到桌面 |
+| `Knot/Plugins` | 小组件脚本插件：发现、运行、输出解析 |
+| `Knot/Capture` | 截图、标注、长截图、美化、钉图 |
+| `Knot/Record` | 录屏、倒计时、控制条、摄像头小窗、剪头尾 |
+| `Knot/Translate` | 翻译窗口与各引擎（Apple / Google / AI） |
+| `Knot/Clipboard` | 剪贴板历史（SQLite + 硬盘上的图片文件）、贴到屏幕 |
+| `Knot/TwoFactor` | TOTP、二维码识别、谷歌验证器导入 |
+| `Knot/Settings` | 设置窗口各页 |
+| `Knot/OCR` | 文字识别 |
+| `KnotTests` | Swift Testing 单元测试 |
+| `examples/widgets` | 小组件插件示例 |
+
+## 命令
+
+```bash
+scripts/build.sh test     # 生成工程 + 跑全部测试，日志在 build/last-test.log
+scripts/build.sh build    # 只编译 Debug
+scripts/run.sh            # 重新编译并重启 Debug 版
+scripts/package-dmg.sh    # Release 通用版 → dist/Knot-<版本>.dmg
+scripts/release.sh 0.3.0  # 发版（见下）
+```
+
+- Xcode 工程由 XcodeGen 从 `project.yml` 生成，不入库；改了文件结构直接跑 `scripts/build.sh` 即可。
+- 测试宿主就是 Knot.app 本身：跑测试会执行 App 的启动代码，测试里别读写用户真实数据（设置、钥匙串、日志都要用注入的临时实例，参考 `TwoFactorStore`、`AppLog` 的测试写法）。
+- 跑单个测试：`xcodebuild -project Knot.xcodeproj -scheme Knot -derivedDataPath build test '-only-testing:KnotTests/<Suite>/<test>()'`。
+
+## 开发规矩
+
+- **先写测试再写代码**：先看到测试失败，再实现。修 bug 也先写能复现的测试。改完跑全量 `scripts/build.sh test`，全部通过才提交。
+- **界面验证不碰屏幕**：在测试里把 SwiftUI 视图放进 `NSHostingView`，`cacheDisplay(in:to:)` 截成 PNG 看效果（`ImageRenderer` 画不出 AppKit 控件）。临时探针测试用完删掉。不要模拟键盘鼠标、不要弹窗口抢焦点。
+- **多语言**：源语言是简体中文，`Knot/Localizable.xcstrings` 里每条都要有英文。加了界面文字后：先 `scripts/build.sh`，再 `python3 scripts/sync-strings.py [补充翻译.json]`（JSON 是 `{"中文": "English"}`，带插值的 key 写成 `%@` / `%lld`）。英文单复数在 xcstrings 里手工配 variations，脚本会保留。`LocalizationCoverageTests` 会检查漏翻。
+- **CHANGELOG**：每做完一个用户能感知到的改动，就往 `CHANGELOG.md` 的「未发布」里加一行，写成「中文 · English」，按「新功能 / 改进 / 修复」分类。只写用户看得到的变化。
+- **提交**：英文 Conventional Commits（`feat:` / `fix:` / `docs:` / `chore:` …），不加 AI 署名尾注。直接在 `main` 上提交推送。
+- **发版**：只在维护者明确说要发时才跑 `scripts/release.sh <版本>`。脚本用 CHANGELOG「未发布」当 Release 说明，这一节为空会拒绝发版；它会改版本号、跑测试、打 tag、打 DMG、推送、创建 GitHub Release。装了 Knot 的用户一天内会收到更新提示。
+- **兼容 macOS 14**：用到 macOS 15 / 26 才有的 API 要加 `#available` 并给出降级方案（参考系统翻译、录麦克风、斜向缩放光标的处理）。
+- **隐私**：仓库公开，代码、文档、示例里不放个人信息、本机路径和密钥。API key 和两步验证密钥只存钥匙串（service `com.jack.knot`）；日志里不记剪贴板内容和用户输入的文字。
+
+## 踩过的坑
+
+- **关掉的窗口不一定会被释放**：装了读屏幕的辅助功能工具时，显示过的窗口关掉后系统会继续引用它。所以「关窗就销毁、下次新建」会让内存越用越多；设置、剪贴板、翻译等窗口保持复用。正常使用内存稳定在 100 MB 左右，峰值异常时看日志里的 `memory peak` 行（带最近的操作）。
+- **截图冻结的屏幕画面在显卡内存里**，基本不计入 Knot 的内存。
+- **启动器是不激活 App 的浮窗**（像 Spotlight）：从浮窗里打开别的窗口要先打开再关浮窗，并 `orderFrontRegardless()`，否则新窗口可能开在别的 App 后面或别的桌面上。
+- **App 级的 `NSEvent` 本地监听会影响所有窗口**：只该在某个视图里生效的监听（比如小组件的滚轮翻页）要自己判断鼠标位置，不在范围内就放行。
+- **崩溃报告**：测试进程崩溃也会生成 `Knot-*.ips`，内容带 `XCTestCore`，崩溃提示要过滤掉。
+- **启动器里 App 的中文名**：Knot 的 bundle 只带 en 时，`displayName` 会返回英文 App 名，需要 `CFBundleAllowMixedLocalizations`（写在 `Knot/Info.plist`）。
+
+## 数据位置
+
+- 设置：`~/Library/Preferences/com.jack.knot.plist`
+- 剪贴板历史、小组件缓存、汇率：`~/Library/Application Support/Knot/`
+- 日志：`~/Library/Logs/Knot/knot.log`（512 KB 滚动，测试时写临时目录）
+- 小组件脚本插件：`~/.config/knot/widgets/`（文件名里的 `.1m.` / `.10m.` / `.1h.` 是刷新间隔）
