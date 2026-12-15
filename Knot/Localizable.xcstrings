@@ -269,6 +269,22 @@
         }
       }
     },
+    "%lld 分钟": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld min"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 分钟"
+          }
+        }
+      }
+    },
     "%lld 天": {
       "localizations": {
         "en": {
@@ -281,6 +297,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld 天"
+          }
+        }
+      }
+    },
+    "%lld 小时": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld hr"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 小时"
+          }
+        }
+      }
+    },
+    "%lld 小时 %lld 分钟": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld hr %lld min"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 小时 %lld 分钟"
           }
         }
       }
@@ -1101,6 +1149,22 @@
         }
       }
     },
+    "一直保持": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Indefinitely"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一直保持"
+          }
+        }
+      }
+    },
     "上下切换": {
       "localizations": {
         "en": {
@@ -1161,6 +1225,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "不倒计时"
+          }
+        }
+      }
+    },
+    "不到 1 分钟": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Less than 1 min"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不到 1 分钟"
           }
         }
       }
@@ -1241,6 +1321,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "不要"
+          }
+        }
+      }
+    },
+    "不让 Mac 休眠、熄屏；开着时再选一次就关": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop your Mac from sleeping or dimming the screen; choose again to turn off"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不让 Mac 休眠、熄屏；开着时再选一次就关"
           }
         }
       }
@@ -1641,6 +1737,86 @@
           "stringUnit": {
             "state": "translated",
             "value": "保存失败：%@"
+          }
+        }
+      }
+    },
+    "保持唤醒": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep Awake"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保持唤醒"
+          }
+        }
+      }
+    },
+    "保持唤醒：一直": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep Awake: On"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保持唤醒：一直"
+          }
+        }
+      }
+    },
+    "保持唤醒：已关闭": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep Awake: Off"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保持唤醒：已关闭"
+          }
+        }
+      }
+    },
+    "保持唤醒：已打开": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep Awake: On"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保持唤醒：已打开"
+          }
+        }
+      }
+    },
+    "保持唤醒：还剩 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep Awake: %@ left"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保持唤醒：还剩 %@"
           }
         }
       }

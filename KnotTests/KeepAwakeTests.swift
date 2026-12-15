@@ -1,0 +1,118 @@
+import Testing
+import Foundation
+@testable import Knot
+
+/// 保持唤醒：用系统的电源断言不让 Mac 休眠、不熄屏（和 caffeinate -d 一样）
+@MainActor
+struct KeepAwakeTests {
+    /// 记录创建 / 释放了哪些断言，不碰真实电源管理
+    final class FakePower {
+        var next: UInt32 = 1
+        var live: Set<UInt32> = []
+        var failCreate = false
+        var power: KeepAwake.Power {
+            KeepAwake.Power(create: { [unowned self] _ in
+                guard !self.failCreate else { return nil }
+                defer { self.next += 1 }
+                self.live.insert(self.next)
+                return self.next
+            }, release: { [unowned self] in self.live.remove($0) })
+        }
+    }
+
+    private let t0 = Date(timeIntervalSince1970: 1_000_000)
+
+    @Test func indefinite() {
+        let f = FakePower()
+        let k = KeepAwake(power: f.power)
+        k.start(for: nil, now: t0)
+        #expect(k.isActive)
+        #expect(k.endsAt == nil)
+        #expect(f.live.count == 1)
+        k.stop()
+        #expect(!k.isActive)
+        #expect(f.live.isEmpty)
+    }
+
+    @Test func timedExpires() {
+        let f = FakePower()
+        let k = KeepAwake(power: f.power)
+        k.start(for: 3600, now: t0)
+        #expect(k.endsAt == t0.addingTimeInterval(3600))
+        k.tick(now: t0.addingTimeInterval(3599))
+        #expect(k.isActive)
+        k.tick(now: t0.addingTimeInterval(3600))
+        #expect(!k.isActive)
+        #expect(f.live.isEmpty)
+    }
+
+    /// 换一个时长：旧的断言先释放，任何时候最多一个
+    @Test func restartReplaces() {
+        let f = FakePower()
+        let k = KeepAwake(power: f.power)
+        k.start(for: 1800, now: t0)
+        k.start(for: nil, now: t0)
+        #expect(f.live.count == 1)
+        #expect(k.endsAt == nil)
+    }
+
+    @Test func toggleIsIndefiniteOrOff() {
+        let f = FakePower()
+        let k = KeepAwake(power: f.power)
+        k.toggle(now: t0)
+        #expect(k.isActive && k.endsAt == nil)
+        k.toggle(now: t0)
+        #expect(!k.isActive && f.live.isEmpty)
+    }
+
+    @Test func createFailureStaysOff() {
+        let f = FakePower()
+        f.failCreate = true
+        let k = KeepAwake(power: f.power)
+        k.start(for: nil, now: t0)
+        #expect(!k.isActive)
+    }
+
+    @Test func remainingText() {
+        #expect(KeepAwake.remaining(30) == "不到 1 分钟")
+        #expect(KeepAwake.remaining(45 * 60) == "45 分钟")
+        #expect(KeepAwake.remaining(3600) == "1 小时")
+        #expect(KeepAwake.remaining(3600 + 12 * 60 + 30) == "1 小时 12 分钟")
+    }
+
+    @Test func menuTitle() {
+        #expect(KeepAwake.menuTitle(active: false, endsAt: nil, now: t0) == "保持唤醒")
+        #expect(KeepAwake.menuTitle(active: true, endsAt: nil, now: t0) == "保持唤醒：一直")
+        #expect(KeepAwake.menuTitle(active: true, endsAt: t0.addingTimeInterval(1800), now: t0) == "保持唤醒：还剩 30 分钟")
+    }
+
+    @Test func hotkeyActionWithoutDefault() {
+        #expect(HotkeyAction.allCases.contains(.keepAwake))
+        #expect(AppSettings.defaultHotkeys[.keepAwake] == nil)
+    }
+
+    @Test func launcherFindsCommand() {
+        let name = "knot.keepawake.tests.\(UUID().uuidString)"
+        let d = UserDefaults(suiteName: name)!
+        defer { d.removePersistentDomain(forName: name) }
+        let m = LauncherViewModel(apps: [], usage: UsageStore(defaults: d))
+        for q in ["保持唤醒", "防休眠", "不休眠", "caffeinate", "awake", "amphetamine"] {
+            m.query = q
+            let ids = m.items.compactMap { if case .command(let c) = $0 { c.id } else { nil } }
+            #expect(ids.first == "keepAwake", "\(q)")
+        }
+    }
+
+    /// Knot 菜单里有「保持唤醒」子菜单，标题跟着状态变
+    @Test func menuShowsState() {
+        let name = "knot.keepawake.menu.\(UUID().uuidString)"
+        let d = UserDefaults(suiteName: name)!
+        defer { d.removePersistentDomain(forName: name) }
+        let m = MenuBarController(actions: MenuActions(), defaults: d)
+        #expect(m.keepAwakeTitleForTesting == "保持唤醒")
+        m.setKeepAwake(active: true, endsAt: nil)
+        #expect(m.keepAwakeTitleForTesting == "保持唤醒：一直")
+        m.setKeepAwake(active: false, endsAt: nil)
+        #expect(m.keepAwakeTitleForTesting == "保持唤醒")
+    }
+}

@@ -38,5 +38,8 @@ enum ToolCommands {
     static let menuBarItems = ToolCommand(id: "toggleMenuBarItems", title: String(localized: "显示 / 收起菜单栏图标"), subtitle: String(localized: "把不常用的菜单栏图标收起来，类似 Ice、Bartender"), icon: "menubar.rectangle",
                                           aliases: ["隐藏图标", "隐藏菜单栏图标", "菜单栏图标", "menu bar", "menubar", "hide icons", "ice", "bartender"])
 
-    static let all = [capture, record, captureTranslate, inputTranslate, clipboard, twoFactor, menuBarItems, settings]
+    static let keepAwake = ToolCommand(id: "keepAwake", title: String(localized: "保持唤醒"), subtitle: String(localized: "不让 Mac 休眠、熄屏；开着时再选一次就关"), icon: "cup.and.saucer",
+                                       aliases: ["防休眠", "不休眠", "不锁屏", "防止休眠", "咖啡因", "caffeinate", "awake", "keep awake", "amphetamine", "no sleep"])
+
+    static let all = [capture, record, captureTranslate, inputTranslate, clipboard, twoFactor, keepAwake, menuBarItems, settings]
 }

@@ -17,6 +17,9 @@ struct MenuActions {
     var whatsNew: () -> Void = {}
     /// 显示 / 收起菜单栏图标；参数 = 连常隐藏区一起（菜单里按住 ⌥ 的那一项）
     var toggleMenuBarItems: (Bool) -> Void = { _ in }
+    /// 保持唤醒：参数是时长（秒），nil = 一直
+    var keepAwake: (TimeInterval?) -> Void = { _ in }
+    var stopKeepAwake: () -> Void = {}
 }
 
 /// 菜单栏图标和菜单
@@ -31,6 +34,9 @@ final class MenuBarController: NSObject {
     var onStopRecording: (() -> Void)?
     private let actions: MenuActions
     private var items: [NSMenuItem] = []
+    private var keepAwakeItem: NSMenuItem?
+    private var keepAwakeState: (active: Bool, endsAt: Date?) = (false, nil)
+    var keepAwakeTitleForTesting: String? { keepAwakeItem?.title }
     private var warning = false
     /// 有没看过的更新：图标右上角小红点，「更新内容…」后面也带红点
     private var whatsNewPending = false
@@ -183,6 +189,7 @@ final class MenuBarController: NSObject {
                                      #selector(togglePause), #selector(settings)]
         for (index, selector) in selectors.enumerated() {
             if index == Self.pauseIndex || index == Self.settingsIndex { menu.addItem(.separator()) }
+            if index == Self.settingsIndex { addKeepAwake(to: menu); menu.addItem(.separator()) }
             let item = NSMenuItem(title: Self.entryTitles[index], action: selector, keyEquivalent: index == Self.settingsIndex ? "," : "")
             item.target = self
             menu.addItem(item)
@@ -204,6 +211,45 @@ final class MenuBarController: NSObject {
         statusItem.menu = menu
         self.menu = menu
     }
+
+    // MARK: 保持唤醒
+
+    private func addKeepAwake(to menu: NSMenu) {
+        let parent = NSMenuItem(title: KeepAwake.menuTitle(active: false, endsAt: nil), action: nil, keyEquivalent: "")
+        parent.submenu = NSMenu()
+        menu.addItem(parent)
+        keepAwakeItem = parent
+        refreshKeepAwake()
+    }
+
+    func setKeepAwake(active: Bool, endsAt: Date?) {
+        keepAwakeState = (active, endsAt)
+        refreshKeepAwake()
+    }
+
+    private func refreshKeepAwake() {
+        guard let parent = keepAwakeItem, let sub = parent.submenu else { return }
+        let (active, endsAt) = keepAwakeState
+        parent.title = KeepAwake.menuTitle(active: active, endsAt: endsAt)
+        parent.state = active ? .on : .off
+        sub.removeAllItems()
+        for (i, d) in KeepAwake.durations.enumerated() {
+            let item = NSMenuItem(title: KeepAwake.durationTitle(d), action: #selector(keepAwakeChosen(_:)), keyEquivalent: "")
+            item.target = self
+            item.tag = i
+            item.state = active && d == nil && endsAt == nil ? .on : .off
+            sub.addItem(item)
+        }
+        if active {
+            sub.addItem(.separator())
+            let off = NSMenuItem(title: String(localized: "关闭"), action: #selector(keepAwakeOff), keyEquivalent: "")
+            off.target = self
+            sub.addItem(off)
+        }
+    }
+
+    @objc private func keepAwakeChosen(_ sender: NSMenuItem) { actions.keepAwake(KeepAwake.durations[sender.tag]) }
+    @objc private func keepAwakeOff() { actions.stopKeepAwake() }
 
     @objc private func capture() { actions.capture() }
     @objc private func record() { actions.record() }

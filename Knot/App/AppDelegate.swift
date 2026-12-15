@@ -14,6 +14,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var script: ScriptEngine?
     private var scriptWatcher: ScriptWatcher?
     private let hyperKey = HyperKeyController()
+    private let keepAwake = KeepAwake()
     /// 已知会抢同一快捷键、且正在运行的 App
     private(set) var hotkeyConflicts: [HotkeyAction: String] = [:]
     private var pinnedWidgets: PinnedWidgets?
@@ -73,6 +74,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         actions.checkUpdates = { Task { await UpdateManager.shared?.check(manual: true) } }
         actions.feedback = { FeedbackController.show() }
+        actions.keepAwake = { [weak self] d in
+            MemoryWatch.shared.note(HotkeyAction.keepAwake.rawValue)
+            self?.keepAwake.start(for: d)
+        }
+        actions.stopKeepAwake = { [weak self] in self?.keepAwake.stop() }
         actions.toggleMenuBarItems = { [weak self] all in
             MemoryWatch.shared.note(HotkeyAction.toggleMenuBarItems.rawValue)
             self?.menuBarHider?.toggle(includingAlwaysHidden: all)
@@ -153,6 +159,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }.store(in: &observers)
         hider.start()
         menuBarHider = hider
+        keepAwake.onChange = { [weak self] in
+            guard let self else { return }
+            self.menuBar?.setKeepAwake(active: self.keepAwake.isActive, endsAt: self.keepAwake.endsAt)
+        }
+        setHandler(.keepAwake) { [weak self] in
+            guard let self else { return }
+            MemoryWatch.shared.note(HotkeyAction.keepAwake.rawValue)
+            self.keepAwake.toggle()
+            ScriptAlert.show(self.keepAwake.isActive ? String(localized: "保持唤醒：已打开") : String(localized: "保持唤醒：已关闭"))
+        }
         setHandler(.toggleMenuBarItems) { [weak self] in
             guard let self else { return }
             if self.settings.menuBarHiding { self.menuBarHider?.toggle(includingAlwaysHidden: false) } else { self.settingsWindow.show(page: .menuBar) }
