@@ -18,7 +18,8 @@ struct TranslationTab: View {
             .fixedSize()
             Text("查单词时显示的是「词典」App 排在第一位的词典。想看英汉释义，打开「词典」App → 设置，把「简体中文-英文」拖到最上面。")
                 .font(.callout).foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+                .lineLimit(3)
+                .frame(maxWidth: .infinity, alignment: .leading)
             Divider()
             services
         }

@@ -1,5 +1,7 @@
 import Testing
 import Foundation
+import AppKit
+import SwiftUI
 @testable import Knot
 
 struct SettingsPageTests {
@@ -20,5 +22,30 @@ struct SettingsPageTests {
         let p = AIProvider(kind: .deepseek, name: "DeepSeek")
         #expect(AIModelRef(providerID: p.id, model: "deepseek-chat").title(in: [p]) == "DeepSeek · deepseek-chat")
         #expect(AIModelRef(providerID: UUID(), model: "x").title(in: [p]) == "（已删除的服务） · x")
+    }
+}
+
+/// 每一页都要放得进默认大小的设置窗口：某一页最小高度太大时，窗口会被撑高、内容上下溢出（翻译页出过这事）
+@MainActor
+struct SettingsPageFitTests {
+    @Test func everyPageFitsDefaultWindow() {
+        let name = "knot.settings.fit.\(UUID().uuidString)"
+        let d = UserDefaults(suiteName: name)!
+        defer { d.removePersistentDomain(forName: name) }
+        let settings = AppSettings(defaults: d)
+        for page in SettingsPage.allCases {
+            let status = SettingsStatus()
+            status.page = page
+            // 不显示出来，只做排版
+            let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 820, height: 560),
+                             styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered, defer: true)
+            w.titlebarAppearsTransparent = true
+            w.isReleasedWhenClosed = false
+            w.contentView = NSHostingView(rootView: SettingsRoot(settings: settings, status: status, clearClipboard: {}))
+            w.setContentSize(NSSize(width: 820, height: 560))
+            w.layoutIfNeeded()
+            #expect(w.contentView!.fittingSize.height <= 560, "\(page) needs \(w.contentView!.fittingSize.height) pt")
+            w.close()
+        }
     }
 }
