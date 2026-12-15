@@ -75,7 +75,6 @@ enum ServiceStyle {
     static func icon(_ kind: TranslationServiceConfig.Kind, _ provider: AIProvider.Kind? = nil) -> String {
         switch kind {
         case .apple: "translate"
-        case .google: "g.circle.fill"
         default: icon(provider ?? .claudeSubscription)
         }
     }
@@ -83,7 +82,6 @@ enum ServiceStyle {
     static func tint(_ kind: TranslationServiceConfig.Kind, _ provider: AIProvider.Kind? = nil) -> Color {
         switch kind {
         case .apple: .indigo
-        case .google: .blue
         default: tint(provider ?? .claudeSubscription)
         }
     }

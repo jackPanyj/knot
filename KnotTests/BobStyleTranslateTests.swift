@@ -45,32 +45,3 @@ struct DictionaryEntryParseTests {
         #expect(DictionaryLookup.parse(test, word: "tests") == nil)
     }
 }
-
-struct GoogleRetryTests {
-    final class Calls: @unchecked Sendable { var n = 0 }
-
-    /// 限流一次就自动再试一次
-    @Test func retriesOnceOn429() async throws {
-        let calls = Calls()
-        let req = URLRequest(url: URL(string: "https://example.com")!)
-        let data = try await GoogleTranslateEngine.fetch(req, retryDelay: .zero) { r in
-            calls.n += 1
-            let code = calls.n == 1 ? 429 : 200
-            return (Data("ok".utf8), HTTPURLResponse(url: r.url!, statusCode: code, httpVersion: nil, headerFields: nil)!)
-        }
-        #expect(calls.n == 2)
-        #expect(String(data: data, encoding: .utf8) == "ok")
-    }
-
-    @Test func givesUpAfterSecond429() async {
-        let calls = Calls()
-        let req = URLRequest(url: URL(string: "https://example.com")!)
-        await #expect(throws: TranslationError.self) {
-            _ = try await GoogleTranslateEngine.fetch(req, retryDelay: .zero) { r in
-                calls.n += 1
-                return (Data(), HTTPURLResponse(url: r.url!, statusCode: 429, httpVersion: nil, headerFields: nil)!)
-            }
-        }
-        #expect(calls.n == 2)
-    }
-}

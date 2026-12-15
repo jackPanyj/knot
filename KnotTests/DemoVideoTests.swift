@@ -64,7 +64,7 @@ struct DemoVideoTests {
         tvm.source = "Knot keeps your launcher, screenshots, recording, translation and clipboard in one tiny native app."
         tvm.results = [
             ServiceResult(id: UUID(), name: "系统翻译", text: "Knot 把启动器、截图、录屏、翻译和剪贴板都放进一个小巧的原生 App。", state: .done, kind: .apple),
-            ServiceResult(id: UUID(), name: "Google", text: "Knot 将你的启动器、截图、屏幕录制、翻译和剪贴板集中在一个小巧的原生应用中。", state: .done, kind: .google),
+            ServiceResult(id: UUID(), name: "系统翻译", text: "Knot 将你的启动器、截图、屏幕录制、翻译和剪贴板集中在一个小巧的原生应用中。", state: .done, kind: .apple),
             ServiceResult(id: UUID(), name: "Claude", text: "Knot 用一个轻巧的原生应用，装下了启动器、截图、录屏、翻译和剪贴板。", state: .done, kind: .ai, providerKind: .claudeSubscription),
         ]
         try shot(Scene(zh: "划词 / 截图 / 输入翻译，多个服务对照", en: "Translate selected text, screenshots or input — compare services") {

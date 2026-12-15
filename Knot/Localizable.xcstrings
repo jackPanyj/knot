@@ -749,86 +749,6 @@
         }
       }
     },
-    "Google 翻译": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Google Translate"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Google 翻译"
-          }
-        }
-      }
-    },
-    "Google 翻译出错（%lld）": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Google Translate error (%lld)"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Google 翻译出错（%lld）"
-          }
-        }
-      }
-    },
-    "Google 翻译返回的不是预期格式（可能被限流）": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Unexpected response from Google Translate (possibly rate limited)"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Google 翻译返回的不是预期格式（可能被限流）"
-          }
-        }
-      }
-    },
-    "Google 翻译限流了，稍后再试": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Google Translate is rate limiting; try again later"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Google 翻译限流了，稍后再试"
-          }
-        }
-      }
-    },
-    "Google 翻译（免 key）": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Google Translate (no key)"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Google 翻译（免 key）"
-          }
-        }
-      }
-    },
     "Hyper 键": {
       "localizations": {
         "en": {
@@ -2057,38 +1977,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "先点 Knot 菜单里的「显示隐藏的图标」，再按住 ⌘ 拖动菜单栏图标：放到 ‹ 左边的会被收起。点 ‹ 或用快捷键收起。"
-          }
-        }
-      }
-    },
-    "免 key": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No key"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "免 key"
-          }
-        }
-      }
-    },
-    "免费、不用 key，速度快；单个词会附带词典。用的是 Google 翻译网页版的接口，不是官方开放接口，偶尔会限流。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Free, no key, fast; single words include dictionary entries. Uses the Google Translate web endpoint (not an official API), so it's occasionally rate limited."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "免费、不用 key，速度快；单个词会附带词典。用的是 Google 翻译网页版的接口，不是官方开放接口，偶尔会限流。"
           }
         }
       }

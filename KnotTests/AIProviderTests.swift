@@ -23,8 +23,8 @@ struct AIProviderMigrationTests {
     @Test func freshInstallHasClaudeSubscription() {
         let s = AppSettings(defaults: fresh())
         #expect(s.aiProviders.map(\.kind) == [.claudeSubscription])
-        #expect(s.translationServices.map(\.kind) == [.apple, .google, .ai])
-        let ai = s.translationServices[2]
+        #expect(s.translationServices.map(\.kind) == [.apple, .ai])
+        let ai = s.translationServices[1]
         #expect(ai.providerID == s.aiProviders[0].id)
         #expect(ai.model == "haiku")
         #expect(s.quickAIModel == AIModelRef(providerID: s.aiProviders[0].id, model: "sonnet"))

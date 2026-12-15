@@ -134,14 +134,8 @@ final class AppSettings: ObservableObject {
         clipboardExcludedBundleIDs = defaults.stringArray(forKey: "clipboardExcludedBundleIDs") ?? Self.defaultExcludedBundleIDs
         clipboardPaused = defaults.bool(forKey: "clipboardPaused")
         var services: [TranslationServiceConfig] = Self.load(defaults, "translationServices") ?? TranslationServiceConfig.defaults
-        // 2026-12-14 新增 Google 翻译：老用户也补上一次，删掉后不再加回来
-        if !defaults.bool(forKey: "migratedGoogleTranslate") {
-            if !services.contains(where: { $0.kind == .google }) {
-                let at = (services.firstIndex { $0.kind == .apple }).map { $0 + 1 } ?? 0
-                services.insert(TranslationServiceConfig(kind: .google, name: String(localized: "Google 翻译")), at: at)
-            }
-            defaults.set(true, forKey: "migratedGoogleTranslate")
-        }
+        // 不再提供 Google 翻译（网页版接口，不稳定）：老设置里的去掉
+        services.removeAll { $0.kind == .google }
         var providers: [AIProvider] = Self.load(defaults, "aiProviders") ?? []
         var quick: AIModelRef? = Self.load(defaults, "quickAIModel")
         if !defaults.bool(forKey: "migratedAIProviders") {

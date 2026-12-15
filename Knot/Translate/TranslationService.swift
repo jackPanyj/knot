@@ -28,8 +28,7 @@ protocol TranslationEngine: Sendable {
 enum TranslationEngineFactory {
     static func make(_ c: TranslationServiceConfig, providers: [AIProvider]) -> TranslationEngine {
         switch c.kind {
-        case .apple: return AppleTranslationEngine()
-        case .google: return GoogleTranslateEngine()
+        case .apple, .google: return AppleTranslationEngine()
         // 老格式在启动时已迁成 .ai；万一还有，按引用同 id 的服务处理
         case .ai, .claudeCLI, .openAICompatible, .anthropic:
             let id = c.providerID ?? c.id

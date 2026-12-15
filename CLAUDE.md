@@ -15,7 +15,7 @@ macOS 原生菜单栏工具：启动器 + 小组件、截图、录屏、翻译�
 | `Knot/Plugins` | 小组件脚本插件：发现、运行、输出解析 |
 | `Knot/Capture` | 截图、标注、长截图、美化、钉图 |
 | `Knot/Record` | 录屏、倒计时、控制条、摄像头小窗、剪头尾 |
-| `Knot/Translate` | 翻译窗口与各引擎（Apple / Google / AI） |
+| `Knot/Translate` | 翻译窗口与各引擎（系统翻译 / AI） |
 | `Knot/Clipboard` | 剪贴板历史（SQLite + 硬盘上的图片文件）、贴到屏幕 |
 | `Knot/TwoFactor` | TOTP、二维码识别、谷歌验证器导入 |
 | `Knot/Settings` | 设置窗口各页 |

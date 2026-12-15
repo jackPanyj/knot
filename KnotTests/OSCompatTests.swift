@@ -7,8 +7,8 @@ struct OSCompatTests {
     /// 系统翻译要 macOS 26：老系统上不显示这个服务，免得每次都多一张报错卡片
     @Test func appleTranslationFilteredOnOldSystems() {
         let all = TranslationServiceConfig.defaults
-        #expect(TranslationServiceConfig.usable(all, appleAvailable: false).map(\.kind) == [.google, .ai])
-        #expect(TranslationServiceConfig.usable(all, appleAvailable: true).map(\.kind) == [.apple, .google, .ai])
+        #expect(TranslationServiceConfig.usable(all, appleAvailable: false).map(\.kind) == [.ai])
+        #expect(TranslationServiceConfig.usable(all, appleAvailable: true).map(\.kind) == [.apple, .ai])
     }
 }
 

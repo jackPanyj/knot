@@ -4,6 +4,7 @@ import Foundation
 struct TranslationServiceConfig: Codable, Identifiable, Hashable, Sendable {
     enum Kind: String, Codable, CaseIterable, Sendable {
         /// ai = 用「AI 模型与服务」里的某个服务；claudeCLI / openAICompatible / anthropic 是老格式，启动时迁成 ai
+        /// google：0.3.0 及以前有 Google 翻译，现在不提供了，留着只为读得出老设置，启动时去掉
         case apple, google, ai, claudeCLI, openAICompatible, anthropic
     }
 
@@ -27,7 +28,6 @@ struct TranslationServiceConfig: Codable, Identifiable, Hashable, Sendable {
 
     static let defaults: [TranslationServiceConfig] = [
         TranslationServiceConfig(kind: .apple, name: String(localized: "系统翻译")),
-        TranslationServiceConfig(kind: .google, name: String(localized: "Google 翻译")),
         TranslationServiceConfig(kind: .ai, name: String(localized: "Claude 订阅"), model: "haiku", providerID: AIProvider.defaultClaudeID),
     ]
 }

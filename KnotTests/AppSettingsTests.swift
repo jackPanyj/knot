@@ -29,11 +29,21 @@ struct AppSettingsTests {
         #expect(s.clipboardPaused == false)
     }
 
-    @Test func defaultTranslationServicesAreAppleGoogleAndClaude() {
+    @Test func defaultTranslationServicesAreAppleAndClaude() {
         let s = AppSettings(defaults: freshDefaults())
-        #expect(s.translationServices.map(\.kind) == [.apple, .google, .ai])
+        #expect(s.translationServices.map(\.kind) == [.apple, .ai])
         #expect(s.translationServices.allSatisfy { $0.enabled })
-        #expect(s.translationServices[2].model == "haiku")
+        #expect(s.translationServices[1].model == "haiku")
+    }
+
+    /// 不再提供 Google 翻译：老用户存着的那一项启动时去掉，别的不动
+    @Test func savedGoogleServiceIsDropped() throws {
+        let d = freshDefaults()
+        let old = [TranslationServiceConfig(kind: .apple, name: "系统翻译"), TranslationServiceConfig(kind: .google, name: "Google 翻译")]
+        d.set(try JSONEncoder().encode(old), forKey: "translationServices")
+        let s = AppSettings(defaults: d)
+        #expect(!s.translationServices.contains { $0.kind == .google })
+        #expect(s.translationServices.first?.id == old[0].id)
     }
 
     @Test func changesPersist() {

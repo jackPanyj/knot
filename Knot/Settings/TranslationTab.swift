@@ -31,7 +31,6 @@ struct TranslationTab: View {
                     if AppleTranslationEngine.isAvailable {
                         Button("系统翻译（离线）") { add(TranslationServiceConfig(kind: .apple, name: String(localized: "系统翻译"))) }
                     }
-                    Button("Google 翻译（免 key）") { add(TranslationServiceConfig(kind: .google, name: String(localized: "Google 翻译"))) }
                     Button("AI 翻译") {
                         let c = settings.modelChoices.first
                         add(TranslationServiceConfig(kind: .ai, name: c.map { settings.provider($0.providerID)?.name ?? "AI" } ?? String(localized: "AI 翻译"),
@@ -57,7 +56,6 @@ struct TranslationTab: View {
     private func subtitle(_ s: TranslationServiceConfig) -> String? {
         switch s.kind {
         case .apple: String(localized: "离线、免费")
-        case .google: String(localized: "免 key")
         default: s.model.map { (settings.provider(s.providerID)?.name ?? "AI") + " · " + $0 }
         }
     }
@@ -98,10 +96,6 @@ private struct ServiceEditor: View {
                     Spacer()
                     deleteButton
                 }
-            case .google:
-                Text("免费、不用 key，速度快；单个词会附带词典。用的是 Google 翻译网页版的接口，不是官方开放接口，偶尔会限流。")
-                    .font(.caption).foregroundStyle(.secondary)
-                HStack { Spacer(); deleteButton }
             default:
                 Picker("模型", selection: modelRef) {
                     ForEach(settings.modelChoices, id: \.self) { c in
