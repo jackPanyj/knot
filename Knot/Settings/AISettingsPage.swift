@@ -6,64 +6,45 @@ struct AISettingsPage: View {
     @State private var selection: UUID?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .top, spacing: 12) {
-                VStack(spacing: 6) {
-                    List(selection: $selection) {
-                        ForEach($settings.aiProviders) { $p in
-                            HStack(spacing: 8) {
-                                Toggle("", isOn: $p.enabled).labelsHidden()
-                                Image(systemName: ServiceStyle.icon(p.kind)).foregroundStyle(ServiceStyle.tint(p.kind)).frame(width: 16)
-                                Text(p.name)
-                                Spacer()
-                                Text(p.kind.title).font(.caption).foregroundStyle(.secondary)
-                            }
-                            .tag(p.id)
-                        }
-                        .onMove { settings.aiProviders.move(fromOffsets: $0, toOffset: $1) }
-                    }
-                    .frame(width: 240)
-                    HStack {
-                        Menu {
-                            ForEach(AIProvider.Kind.allCases, id: \.self) { k in
-                                Button(k.title) { add(k) }
-                            }
-                        } label: { Image(systemName: "plus") }
-                        .menuStyle(.borderlessButton).fixedSize()
-                        Button { remove() } label: { Image(systemName: "minus") }
-                            .buttonStyle(.borderless).disabled(selection == nil)
-                        Spacer()
-                    }
-                }
-                if let i = settings.aiProviders.firstIndex(where: { $0.id == selection }) {
-                    ProviderEditor(provider: $settings.aiProviders[i])
-                } else {
-                    Text("选中左边的服务进行设置；点 + 添加 OpenAI、DeepSeek、Ollama 等")
-                        .foregroundStyle(.secondary).frame(maxWidth: .infinity, maxHeight: .infinity)
-                }
-            }
-            Divider()
-            VStack(alignment: .leading, spacing: 6) {
-                Text("问 AI 的规则").font(.headline)
-                TextEditor(text: $settings.aiInstructions)
-                    .font(.system(size: 13)).frame(height: 54)
-                    .scrollContentBackground(.hidden)
-                    .padding(6).background(RoundedRectangle(cornerRadius: 6).fill(Color.primary.opacity(0.05)))
-                Toggle("同时附带 ~/.claude/CLAUDE.md（很大：每次多约 2 万 token，回答会慢几秒）", isOn: $settings.aiIncludeClaudeMD)
-                    .font(.callout)
-                Text("只用于启动器问 AI，不影响翻译。").font(.caption).foregroundStyle(.secondary)
-            }
-            HStack {
-                Text("启动器问 AI 默认用")
-                Picker("", selection: $settings.quickAIModel) {
+        Form {
+            Section("启动器问 AI") {
+                Picker("默认用", selection: $settings.quickAIModel) {
                     ForEach(settings.modelChoices, id: \.self) { c in
                         Text(c.title(in: settings.aiProviders)).tag(Optional(c))
                     }
                 }
-                .labelsHidden().frame(maxWidth: 320)
-                Spacer()
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("回答规则")
+                    TextEditor(text: $settings.aiInstructions)
+                        .font(.system(size: 13)).frame(height: 54)
+                        .scrollContentBackground(.hidden)
+                        .padding(4).background(RoundedRectangle(cornerRadius: 6).fill(Color.primary.opacity(0.05)))
+                }
+                Toggle("同时附带 ~/.claude/CLAUDE.md", isOn: $settings.aiIncludeClaudeMD)
+                    .help("文件很大：每次多约 2 万 token，回答会慢几秒")
+            }
+            Section {
+                ForEach($settings.aiProviders) { $p in
+                    ProviderRow(provider: $p, selected: p.id == selection) { selection = p.id }
+                }
+                Menu("添加服务…") {
+                    ForEach(AIProvider.Kind.allCases, id: \.self) { k in
+                        Button(k.title) { add(k) }
+                    }
+                }
+                .menuStyle(.borderlessButton).fixedSize()
+            } header: {
+                Text("AI 服务")
+            } footer: {
+                Text("翻译和问 AI 都从这里选服务。点一个服务修改设置。").font(.caption).foregroundStyle(.secondary)
+            }
+            if let i = settings.aiProviders.firstIndex(where: { $0.id == selection }) {
+                Section(settings.aiProviders[i].name) {
+                    ProviderEditor(provider: $settings.aiProviders[i], remove: remove)
+                }
             }
         }
+        .formStyle(.grouped)
         .onAppear { if selection == nil { selection = settings.aiProviders.first?.id } }
     }
 
@@ -81,20 +62,47 @@ struct AISettingsPage: View {
     }
 }
 
+/// 服务列表的一行：开关、图标、名字；点一下选中，下面显示它的设置
+private struct ProviderRow: View {
+    @Binding var provider: AIProvider
+    var selected: Bool
+    var select: () -> Void
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: ServiceStyle.icon(provider.kind)).font(.system(size: 11, weight: .semibold)).foregroundStyle(.white)
+                .frame(width: 22, height: 22).background(RoundedRectangle(cornerRadius: 5).fill(ServiceStyle.tint(provider.kind).gradient))
+            VStack(alignment: .leading, spacing: 1) {
+                Text(provider.name)
+                if provider.kind.title != provider.name {
+                    Text(provider.kind.title).font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            Spacer()
+            if selected { Image(systemName: "chevron.down").font(.caption).foregroundStyle(.secondary) }
+            Toggle("", isOn: $provider.enabled).labelsHidden().toggleStyle(.switch).controlSize(.small)
+        }
+        .contentShape(Rectangle())
+        .onTapGesture(perform: select)
+    }
+}
+
 private struct ProviderEditor: View {
     @Binding var provider: AIProvider
+    var remove: () -> Void
     @State private var key = ""
     @State private var modelsText = ""
     @State private var status: String?
     @State private var busy = false
 
     var body: some View {
-        Form {
+        Group {
             TextField("名称", text: $provider.name)
             if provider.kind == .claudeSubscription {
                 TextField("claude 路径", text: optional($provider.binaryPath), prompt: Text(AIProvider.defaultClaudePath))
-                Text("用本机已登录的 Claude Code，走你的 Claude 订阅额度（和 Claude Code 共用），不用 key。")
-                    .font(.callout).foregroundStyle(.secondary)
+                    .truncationMode(.head)
+                Text("用本机已登录的 Claude Code，走 Claude 订阅额度，不用 key。")
+                    .font(.caption).foregroundStyle(.secondary)
             } else {
                 if provider.kind != .anthropic {
                     TextField("Base URL", text: optional($provider.baseURL), prompt: Text(provider.kind.defaultBaseURL ?? "https://…/v1"))
@@ -107,21 +115,20 @@ private struct ProviderEditor: View {
                     Text("本机 Ollama 不用 key。先在终端 ollama pull 一个模型，再点「获取模型」。").font(.callout).foregroundStyle(.secondary)
                 }
             }
-            Section("模型") {
-                TextField("用逗号或换行分隔", text: $modelsText, axis: .vertical)
-                    .lineLimit(2...5)
-                    .onChange(of: modelsText) { _, v in provider.models = AIProvider.models(fromText: v) }
-                HStack {
-                    if provider.kind != .claudeSubscription {
-                        Button("获取模型") { fetch() }.disabled(busy)
-                    }
-                    Button("测试") { test() }.disabled(busy || provider.models.isEmpty)
-                    if busy { ProgressView().controlSize(.small) }
-                    if let status { Text(status).font(.callout).foregroundStyle(.secondary).lineLimit(2) }
+            TextField("模型", text: $modelsText, prompt: Text("用逗号分隔，如 haiku, sonnet"), axis: .vertical)
+                .lineLimit(1...4)
+                .onChange(of: modelsText) { _, v in provider.models = AIProvider.models(fromText: v) }
+            HStack {
+                if provider.kind != .claudeSubscription {
+                    Button("获取模型") { fetch() }.disabled(busy)
                 }
+                Button("测试") { test() }.disabled(busy || provider.models.isEmpty)
+                if busy { ProgressView().controlSize(.small) }
+                if let status { Text(status).font(.callout).foregroundStyle(.secondary).lineLimit(2) }
+                Spacer()
+                Button("删除这个服务", role: .destructive, action: remove).buttonStyle(.borderless).foregroundStyle(.red)
             }
         }
-        .formStyle(.grouped)
         .onAppear(perform: load)
         .onChange(of: provider.id) { _, _ in load() }
     }

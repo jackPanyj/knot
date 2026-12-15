@@ -573,6 +573,22 @@
         }
       }
     },
+    "AI 服务": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI Services"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 服务"
+          }
+        }
+      }
+    },
     "AI 服务、key、模型列表在设置 → AI 里管理。Claude 订阅建议用 haiku：快、省额度。": {
       "localizations": {
         "en": {
@@ -2269,6 +2285,22 @@
         }
       }
     },
+    "删除这个服务": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete Service"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除这个服务"
+          }
+        }
+      }
+    },
     "到「系统设置 → 隐私与安全性 → 摄像头」里打开 Knot。": {
       "localizations": {
         "en": {
@@ -2717,22 +2749,6 @@
         }
       }
     },
-    "只用于启动器问 AI，不影响翻译。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Used only by Ask AI in the launcher, not by translation."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "只用于启动器问 AI，不影响翻译。"
-          }
-        }
-      }
-    },
     "可以在设置里加回系统、天气、日历，或者往插件文件夹放一个脚本做自己的卡片。": {
       "localizations": {
         "en": {
@@ -2797,18 +2813,18 @@
         }
       }
     },
-    "同时附带 ~/.claude/CLAUDE.md（很大：每次多约 2 万 token，回答会慢几秒）": {
+    "同时附带 ~/.claude/CLAUDE.md": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Also include ~/.claude/CLAUDE.md (large: about 20k extra tokens per question, answers take a few seconds longer)"
+            "value": "Also include ~/.claude/CLAUDE.md"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "同时附带 ~/.claude/CLAUDE.md（很大：每次多约 2 万 token，回答会慢几秒）"
+            "value": "同时附带 ~/.claude/CLAUDE.md"
           }
         }
       }
@@ -2909,18 +2925,18 @@
         }
       }
     },
-    "启动器问 AI 默认用": {
+    "启动器问 AI": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ask AI default model"
+            "value": "Ask AI in the Launcher"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "启动器问 AI 默认用"
+            "value": "启动器问 AI"
           }
         }
       }
@@ -3097,6 +3113,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "回答中…"
+          }
+        }
+      }
+    },
+    "回答规则": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instructions"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回答规则"
           }
         }
       }
@@ -5281,6 +5313,22 @@
         }
       }
     },
+    "文件很大：每次多约 2 万 token，回答会慢几秒": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It is large: about 20k more tokens each time, and answers take a few seconds longer"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件很大：每次多约 2 万 token，回答会慢几秒"
+          }
+        }
+      }
+    },
     "文字": {
       "localizations": {
         "en": {
@@ -6289,6 +6337,22 @@
         }
       }
     },
+    "添加服务…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add Service…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加服务…"
+          }
+        }
+      }
+    },
     "添加账号": {
       "localizations": {
         "en": {
@@ -6705,34 +6769,34 @@
         }
       }
     },
-    "用本机已登录的 Claude Code，走你的 Claude 订阅额度（和 Claude Code 共用），不用 key。": {
+    "用本机已登录的 Claude Code，走 Claude 订阅额度，不用 key。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Uses the Claude Code signed in on this Mac and your Claude subscription quota (shared with Claude Code). No key needed."
+            "value": "Uses the Claude Code signed in on this Mac and your Claude subscription. No key needed."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "用本机已登录的 Claude Code，走你的 Claude 订阅额度（和 Claude Code 共用），不用 key。"
+            "value": "用本机已登录的 Claude Code，走 Claude 订阅额度，不用 key。"
           }
         }
       }
     },
-    "用逗号或换行分隔": {
+    "用逗号分隔，如 haiku, sonnet": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Separate with commas or new lines"
+            "value": "Comma separated, e.g. haiku, sonnet"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "用逗号或换行分隔"
+            "value": "用逗号分隔，如 haiku, sonnet"
           }
         }
       }
@@ -7341,6 +7405,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "翻译"
+          }
+        }
+      }
+    },
+    "翻译和问 AI 都从这里选服务。点一个服务修改设置。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Translation and Ask AI use these services. Click one to change its settings."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "翻译和问 AI 都从这里选服务。点一个服务修改设置。"
           }
         }
       }
@@ -8481,22 +8561,6 @@
         }
       }
     },
-    "选中左边的服务进行设置；点 + 添加 OpenAI、DeepSeek、Ollama 等": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Select a service on the left to configure it; click + to add OpenAI, DeepSeek, Ollama and more"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "选中左边的服务进行设置；点 + 添加 OpenAI、DeepSeek、Ollama 等"
-          }
-        }
-      }
-    },
     "选择…": {
       "localizations": {
         "en": {
@@ -8897,22 +8961,6 @@
         }
       }
     },
-    "问 AI 的规则": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ask AI instructions"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "问 AI 的规则"
-          }
-        }
-      }
-    },
     "问题反馈": {
       "localizations": {
         "en": {
@@ -9197,6 +9245,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "马赛克"
+          }
+        }
+      }
+    },
+    "默认用": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Default Model"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "默认用"
           }
         }
       }
