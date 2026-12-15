@@ -302,28 +302,18 @@ private struct ServiceHeader: View {
     }
 }
 
-/// 点了才弹系统的下载框（系统翻译的语言包），下完重新翻译
+/// 点了才下载系统翻译的语言包：翻译浮窗不激活 App，系统的下载框弹不出来，所以另开一个普通小窗口来弹
 @available(macOS 15, *)
 private struct LanguagePackButton: View {
     var source: Locale.Language
     var target: Locale.Language
     var done: () -> Void
-    @State private var config: TranslationSession.Configuration?
 
     var body: some View {
         Button(String(localized: "下载语言包")) {
-            if config == nil { config = .init(source: source, target: target) } else { config?.invalidate() }
+            LanguagePackWindow.present(source: source, target: target, done: done)
         }
         .controlSize(.small)
-        .translationTask(config) { session in
-            do {
-                try await session.prepareTranslation()
-                knotLog("translation language pack ready: \(source.minimalIdentifier) → \(target.minimalIdentifier)")
-                done()
-            } catch {
-                knotLog("translation language pack download failed: \(error.localizedDescription)", level: "warn")
-            }
-        }
     }
 }
 

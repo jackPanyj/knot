@@ -1213,6 +1213,22 @@
         }
       }
     },
+    "下载翻译语言包": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download Translation Language"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下载翻译语言包"
+          }
+        }
+      }
+    },
     "下载语言包": {
       "localizations": {
         "en": {
@@ -5953,6 +5969,22 @@
         }
       }
     },
+    "正在请求系统下载…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asking the system to download…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在请求系统下载…"
+          }
+        }
+      }
+    },
     "正常": {
       "localizations": {
         "en": {
@@ -6061,6 +6093,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "汇率加载中"
+          }
+        }
+      }
+    },
+    "没下载成功：%@\n也可以在 系统设置 → 通用 → 语言与地区 → 翻译语言 里下载。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t download: %@\nYou can also download it in System Settings → General → Language & Region → Translation Languages."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没下载成功：%@\n也可以在 系统设置 → 通用 → 语言与地区 → 翻译语言 里下载。"
           }
         }
       }
