@@ -8,6 +8,8 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 
 ### 新功能 · New
 
+- 收起菜单栏图标（移植自 Ice）：‹ 左边的图标收起来，支持常隐藏区、快捷键、启动器命令和自动收回，用过 Ice 的布局会直接带过来；在 设置 → 通用 里打开 · Hide menu bar icons (ported from Ice): icons left of ‹ are tucked away, with an always-hidden section, a hotkey, a launcher command and auto-rehide; an existing Ice layout carries over. Turn it on in Settings → General
+
 ### 改进 · Improved
 
 - 反馈文件里带上 Knot 当时的内存；内存峰值明显上涨时日志会记下最近做过的操作，方便定位（每 5 秒检查一次，只列峰值前 30 秒内的操作） · Feedback files include Knot's memory use, and the log notes recent actions when memory jumps (checked every 5 s, only actions within 30 s of the peak)

@@ -9,6 +9,7 @@ macOS 原生菜单栏工具：启动器 + 小组件、截图、录屏、翻译�
 | `Knot/App` | 入口、`AppDelegate`（各功能接线、快捷键分发）、菜单栏、检查更新、反馈、更新内容窗口 |
 | `Knot/Core` | 设置（`AppSettings`，UserDefaults）、快捷键、钥匙串、浮窗基类 `FloatingPanel`、日志 `AppLog`、AI 服务配置、内存诊断 |
 | `Knot/Launcher` | 启动器：App 索引与拼音搜索、计算、汇率、单位换算、文件搜索、问 AI、Knot 命令 |
+| `Knot/MenuBar` | 收起菜单栏图标（移植自 Ice，GPL-3.0）：分隔符、位置记录、自动收回 |
 | `Knot/Widgets` | 首页小组件（内置 + 脚本插件）、钉到桌面 |
 | `Knot/Plugins` | 小组件脚本插件：发现、运行、输出解析 |
 | `Knot/Capture` | 截图、标注、长截图、美化、钉图 |

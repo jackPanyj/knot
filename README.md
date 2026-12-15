@@ -29,6 +29,7 @@ Get the latest `Knot-x.y.z.dmg` from [Releases](https://github.com/jackPanyj/kno
 | **Clipboard** | Searchable history of text, rich text, images and files. Paste with ↩ or ⌘1–9, keep items on top, or pin any item on screen. |
 | **Two-factor codes** | Google Authenticator-style 6-digit codes generated locally. Import accounts by scanning Google Authenticator's export QR code with the camera; type `2fa` in the launcher to copy a code. See [below](#two-factor-codes). |
 | **Pin to screen** | Pin the clipboard on screen like Snipaste's F3: images as-is, text as a card, color values as swatches. Pins can rotate, flip, go click-through and hide all at once. |
+| **Menu bar icons** | Tuck away menu bar icons you rarely use, like Ice or Bartender: icons left of the ‹ divider are hidden, with an optional always-hidden section (Option to show). Show them from the Knot menu, a hotkey or the launcher; they hide again when you click elsewhere or after a delay. If you used Ice, your layout carries over. Off by default: Settings → General. |
 
 The interface is available in English and Simplified Chinese and follows the system language. You can change it in Settings → General → Language.
 
@@ -117,3 +118,5 @@ Data locations: settings in `~/Library/Preferences/com.jack.knot.plist`; clipboa
 ## License
 
 Knot is free software under the [GNU General Public License v3.0](LICENSE). You may use, modify and redistribute it; distributed modified versions must also be released under GPL-3.0 with source code.
+
+Menu bar icon hiding is based on [Ice](https://github.com/jordanbaird/Ice) by Jordan Baird (GPL-3.0).

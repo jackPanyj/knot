@@ -285,6 +285,22 @@
         }
       }
     },
+    "%lld 秒": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld s"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 秒"
+          }
+        }
+      }
+    },
     "%lld 秒后更新": {
       "localizations": {
         "en": {
@@ -717,6 +733,22 @@
         }
       }
     },
+    "Ice 正在运行，和这个功能一起用会互相干扰，请先退出 Ice。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ice is running and will conflict with this feature. Quit Ice first."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ice 正在运行，和这个功能一起用会互相干扰，请先退出 Ice。"
+          }
+        }
+      }
+    },
     "Knot %@ 可以更新了": {
       "localizations": {
         "en": {
@@ -1017,6 +1049,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "不用了"
+          }
+        }
+      }
+    },
+    "不自动收回": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Don't rehide"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不自动收回"
           }
         }
       }
@@ -1593,6 +1641,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "充电中 · 还需 %@"
+          }
+        }
+      }
+    },
+    "先点 Knot 菜单里的「显示隐藏的图标」，再按住 ⌘ 拖动菜单栏图标：放到 ‹ 左边的会被收起。点 ‹ 或用快捷键收起。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose “Show Hidden Icons” in the Knot menu, then hold ⌘ and drag menu bar icons: icons left of ‹ get hidden. Click ‹ or use the shortcut to hide them."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先点 Knot 菜单里的「显示隐藏的图标」，再按住 ⌘ 拖动菜单栏图标：放到 ‹ 左边的会被收起。点 ‹ 或用快捷键收起。"
           }
         }
       }
@@ -3525,6 +3589,22 @@
         }
       }
     },
+    "常隐藏区（按住 ⌥ 才显示）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Always-hidden section (shown only with Option)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "常隐藏区（按住 ⌥ 才显示）"
+          }
+        }
+      }
+    },
     "序号": {
       "localizations": {
         "en": {
@@ -4309,6 +4389,22 @@
         }
       }
     },
+    "把不常用的菜单栏图标收起来，类似 Ice、Bartender": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tuck away menu bar icons you rarely use, like Ice or Bartender"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把不常用的菜单栏图标收起来，类似 Ice、Bartender"
+          }
+        }
+      }
+    },
     "把二维码对准摄像头": {
       "localizations": {
         "en": {
@@ -4565,6 +4661,38 @@
         }
       }
     },
+    "收起不常用的菜单栏图标": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide rarely used menu bar icons"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "收起不常用的菜单栏图标"
+          }
+        }
+      }
+    },
+    "收起菜单栏图标": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide Menu Bar Icons"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "收起菜单栏图标"
+          }
+        }
+      }
+    },
     "放不下，不显示": {
       "localizations": {
         "en": {
@@ -4817,6 +4945,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "明天也没有"
+          }
+        }
+      }
+    },
+    "显示 / 收起菜单栏图标": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show / Hide Menu Bar Icons"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示 / 收起菜单栏图标"
+          }
+        }
+      }
+    },
+    "显示全部隐藏的图标（含常隐藏）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show All Hidden Icons (Including Always-Hidden)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示全部隐藏的图标（含常隐藏）"
+          }
+        }
+      }
+    },
+    "显示隐藏的图标": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show Hidden Icons"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示隐藏的图标"
           }
         }
       }
@@ -5653,6 +5829,38 @@
         }
       }
     },
+    "点一下收起": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Click to hide"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点一下收起"
+          }
+        }
+      }
+    },
+    "点一下收起；按住 ⌥ 点显示常隐藏的图标": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Click to hide; Option-click to show always-hidden icons"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点一下收起；按住 ⌥ 点显示常隐藏的图标"
+          }
+        }
+      }
+    },
     "点击打开链接": {
       "localizations": {
         "en": {
@@ -5761,6 +5969,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "点按钮后按下新组合键，esc 取消。"
+          }
+        }
+      }
+    },
+    "点菜单栏以外的地方时": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When clicking outside the menu bar"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点菜单栏以外的地方时"
           }
         }
       }
@@ -6597,6 +6821,22 @@
         }
       }
     },
+    "自动收回": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rehide automatically"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动收回"
+          }
+        }
+      }
+    },
     "自动检查更新": {
       "localizations": {
         "en": {
@@ -6785,6 +7025,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "获取模型"
+          }
+        }
+      }
+    },
+    "菜单栏图标": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menu Bar Icons"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "菜单栏图标"
           }
         }
       }
@@ -7217,6 +7473,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "输出缺少字段 %@ "
+          }
+        }
+      }
+    },
+    "过一段时间后": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After a delay"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "过一段时间后"
           }
         }
       }
@@ -8241,6 +8513,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "默认翻译成"
+          }
+        }
+      }
+    },
+    "鼠标离开菜单栏后": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After the pointer leaves the menu bar"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鼠标离开菜单栏后"
           }
         }
       }

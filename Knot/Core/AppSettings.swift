@@ -101,6 +101,12 @@ final class AppSettings: ObservableObject {
     /// 手动指定的目标语言（BCP-47，如 "en"），nil 表示自动
     @Published var targetLanguageOverride: String? { didSet { defaults.set(targetLanguageOverride, forKey: "targetLanguageOverride") } }
     @Published var launchAtLogin: Bool { didSet { defaults.set(launchAtLogin, forKey: "launchAtLogin") } }
+    /// 收起菜单栏图标（分隔符左边的图标收起来，默认关）
+    @Published var menuBarHiding: Bool { didSet { defaults.set(menuBarHiding, forKey: "menuBarHiding") } }
+    /// 常隐藏区：再往左一个分隔符，按住 ⌥ 才放出来
+    @Published var menuBarAlwaysHidden: Bool { didSet { defaults.set(menuBarAlwaysHidden, forKey: "menuBarAlwaysHidden") } }
+    @Published var menuBarRehide: MenuBarRehide { didSet { defaults.set(menuBarRehide.rawValue, forKey: "menuBarRehide") } }
+    @Published var menuBarRehideSeconds: Int { didSet { defaults.set(menuBarRehideSeconds, forKey: "menuBarRehideSeconds") } }
 
     init(defaults: UserDefaults) {
         self.defaults = defaults
@@ -164,6 +170,10 @@ final class AppSettings: ObservableObject {
         quickAIModel = quick
         targetLanguageOverride = defaults.string(forKey: "targetLanguageOverride")
         launchAtLogin = defaults.object(forKey: "launchAtLogin") as? Bool ?? true
+        menuBarHiding = defaults.bool(forKey: "menuBarHiding")
+        menuBarAlwaysHidden = defaults.bool(forKey: "menuBarAlwaysHidden")
+        menuBarRehide = MenuBarRehide(rawValue: defaults.string(forKey: "menuBarRehide") ?? "") ?? .smart
+        menuBarRehideSeconds = defaults.object(forKey: "menuBarRehideSeconds") as? Int ?? 15
         // 迁移结果落盘（didSet 在 init 里不触发）
         save(translationServices, "translationServices")
         save(aiProviders, "aiProviders")

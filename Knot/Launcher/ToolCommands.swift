@@ -35,5 +35,8 @@ enum ToolCommands {
     static let twoFactor = ToolCommand(id: "twoFactor", title: String(localized: "两步验证码"), subtitle: String(localized: "输入 2fa 列出全部，2fa 加空格再输入名字筛选"), icon: "lock.rotation",
                                        aliases: ["两步验证", "验证码", "动态码", "谷歌验证器", "two factor", "authenticator", "2fa", "otp"])
 
-    static let all = [capture, record, captureTranslate, inputTranslate, clipboard, twoFactor, settings]
+    static let menuBarItems = ToolCommand(id: "toggleMenuBarItems", title: String(localized: "显示 / 收起菜单栏图标"), subtitle: String(localized: "把不常用的菜单栏图标收起来，类似 Ice、Bartender"), icon: "menubar.rectangle",
+                                          aliases: ["隐藏图标", "隐藏菜单栏图标", "菜单栏图标", "menu bar", "menubar", "hide icons", "ice", "bartender"])
+
+    static let all = [capture, record, captureTranslate, inputTranslate, clipboard, twoFactor, menuBarItems, settings]
 }

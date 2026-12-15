@@ -8,6 +8,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let settings = AppSettings.shared
     let hotkeys = HotkeyManager()
     private var menuBar: MenuBarController?
+    private var menuBarHider: MenuBarHider?
     /// 已知会抢同一快捷键、且正在运行的 App
     private(set) var hotkeyConflicts: [HotkeyAction: String] = [:]
     private var pinnedWidgets: PinnedWidgets?
@@ -67,6 +68,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         actions.checkUpdates = { Task { await UpdateManager.shared?.check(manual: true) } }
         actions.feedback = { FeedbackController.show() }
+        actions.toggleMenuBarItems = { [weak self] all in
+            MemoryWatch.shared.note(HotkeyAction.toggleMenuBarItems.rawValue)
+            self?.menuBarHider?.toggle(includingAlwaysHidden: all)
+        }
         let usedBefore = settings.hasUsedBefore
         FeedbackController.checkCrashOnLaunch(settings: settings)
         MemoryWatch.shared.start()
@@ -74,8 +79,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         UpdateManager.shared = updates
         updates.start()
         FloatingPanel.openSettings = { [weak self] in self?.settingsWindow.show() }
+        // Knot 图标的位置要在创建前定好（第一次打开收起菜单栏图标时会挪到分隔符右边）
+        if settings.menuBarHiding { prepareMenuBarLayout() }
         menuBar = MenuBarController(actions: actions)
         menuBar?.setClipboardPaused(settings.clipboardPaused)
+        setUpMenuBarHider()
         let current = UpdateChecker.currentVersion
         let lastSeen = WhatsNew.initialLastSeen(stored: settings.lastSeenVersion, existingUser: usedBefore, current: current)
         if WhatsNew.shouldShow(lastSeen: lastSeen, current: current), !Changelog.groups(for: current, in: Changelog.bundled).isEmpty {
@@ -101,6 +109,39 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         settings.$launchAtLogin.dropFirst().sink { [weak self] on in self?.applyLaunchAtLogin(on) }.store(in: &observers)
         settings.$clipboardPaused.dropFirst().sink { [weak self] paused in self?.menuBar?.setClipboardPaused(paused) }.store(in: &observers)
+    }
+
+    /// 第一次打开收起菜单栏图标：用过 Ice 的照搬它的布局和收回设置。返回 true = Knot 图标要挪位置
+    @discardableResult
+    private func prepareMenuBarLayout() -> Bool {
+        let d = UserDefaults.standard
+        let ice = UserDefaults(suiteName: MenuBarLayout.iceBundleID)
+        if d.object(forKey: MenuBarLayout.key(MenuBarDivider.hidden.rawValue)) == nil, let ice, let imported = MenuBarLayout.iceSettings(ice) {
+            settings.menuBarAlwaysHidden = imported.alwaysHidden
+            settings.menuBarRehide = imported.rehide
+            settings.menuBarRehideSeconds = imported.seconds
+            knotLog("menu bar layout imported from Ice")
+        }
+        return MenuBarLayout.seed(d, ice: ice)
+    }
+
+    private func setUpMenuBarHider() {
+        let hider = MenuBarHider(settings: settings)
+        hider.onChange = { [weak self] sections in
+            guard let self else { return }
+            self.menuBar?.setHiderState(enabled: self.settings.menuBarHiding, shown: sections.anyShown, alwaysHidden: self.settings.menuBarAlwaysHidden)
+        }
+        // 打开开关时先定位置（同步），分隔符随后在 hider 里异步加上
+        settings.$menuBarHiding.dropFirst().filter { $0 }.sink { [weak self] _ in
+            guard let self, self.prepareMenuBarLayout() else { return }
+            self.menuBar?.rebuildStatusItem()
+        }.store(in: &observers)
+        hider.start()
+        menuBarHider = hider
+        setHandler(.toggleMenuBarItems) { [weak self] in
+            guard let self else { return }
+            if self.settings.menuBarHiding { self.menuBarHider?.toggle(includingAlwaysHidden: false) } else { self.settingsWindow.show(page: .general) }
+        }
     }
 
     /// 按当前设置重新注册全部快捷键；有失败就在菜单栏图标上提示

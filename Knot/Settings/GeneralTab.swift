@@ -84,6 +84,7 @@ struct GeneralTab: View {
             Picker("默认翻译成", selection: $settings.targetLanguageOverride) {
                 ForEach(Self.targets, id: \.1) { Text($0.0).tag($0.1) }
             }
+            MenuBarHidingSection(settings: settings)
             Section {
                 Text("查单词时显示的是「词典」App 排在第一位的词典。想看英汉释义，打开「词典」App → 设置，把「简体中文-英文」拖到最上面。")
                     .font(.callout).foregroundStyle(.secondary)
