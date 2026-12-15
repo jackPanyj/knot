@@ -781,6 +781,22 @@
         }
       }
     },
+    "Karabiner 正在运行。两个一起改 Caps Lock 会互相干扰，打开前请先退出 Karabiner（或在 Karabiner 里删掉 Caps Lock 那条规则）。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karabiner is running. Both remapping Caps Lock will conflict, so quit Karabiner first (or remove its Caps Lock rule)."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karabiner 正在运行。两个一起改 Caps Lock 会互相干扰，打开前请先退出 Karabiner（或在 Karabiner 里删掉 Caps Lock 那条规则）。"
+          }
+        }
+      }
+    },
     "Knot %@ 可以更新了": {
       "localizations": {
         "en": {
@@ -4577,6 +4593,22 @@
         }
       }
     },
+    "把 Caps Lock 当 Hyper 键（⌘⌥⌃⇧）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use Caps Lock as a Hyper key (⌘⌥⌃⇧)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把 Caps Lock 当 Hyper 键（⌘⌥⌃⇧）"
+          }
+        }
+      }
+    },
     "把不常用的菜单栏图标收起来，类似 Ice、Bartender": {
       "localizations": {
         "en": {
@@ -4653,6 +4685,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "按下快捷键…"
+          }
+        }
+      }
+    },
+    "按住 Caps Lock 再按别的键，相当于同时按住 ⌘⌥⌃⇧，适合给脚本里的快捷键用（写成 \"hyper\"）。打开后单独按 Caps Lock 不再切换大小写。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Holding Caps Lock while pressing another key acts like holding ⌘⌥⌃⇧, handy for script hotkeys (written as \"hyper\"). Once on, Caps Lock alone no longer toggles capitals."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按住 Caps Lock 再按别的键，相当于同时按住 ⌘⌥⌃⇧，适合给脚本里的快捷键用（写成 \"hyper\"）。打开后单独按 Caps Lock 不再切换大小写。"
           }
         }
       }
@@ -8701,6 +8749,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "需要日历权限"
+          }
+        }
+      }
+    },
+    "需要辅助功能权限": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Needs Accessibility permission"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要辅助功能权限"
           }
         }
       }

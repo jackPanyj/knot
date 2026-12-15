@@ -9,6 +9,7 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 ### 新功能 · New
 
 - 收起菜单栏图标（移植自 Ice）：‹ 左边的图标收起来，支持常隐藏区、快捷键、启动器命令和自动收回，用过 Ice 的布局会直接带过来；在 设置 → 通用 里打开 · Hide menu bar icons (ported from Ice): icons left of ‹ are tucked away, with an always-hidden section, a hotkey, a launcher command and auto-rehide; an existing Ice layout carries over. Turn it on in Settings → General
+- Caps Lock 当 Hyper 键（⌘⌥⌃⇧），不用再装 Karabiner；在 设置 → 快捷键 里打开，默认关 · Use Caps Lock as a Hyper key (⌘⌥⌃⇧) without installing Karabiner; turn it on in Settings → Hotkeys (off by default)
 - 脚本（类似 Hammerspoon）：在 `~/.config/knot/init.js` 里用 JavaScript 给任意 App 设快捷键、打开时把窗口摆到主屏的指定位置，或者摆放当前窗口；保存后自动重新加载，出错时在 设置 → 快捷键 里显示行号 · Scripting (like Hammerspoon): in `~/.config/knot/init.js`, use JavaScript to give any app a hotkey, place its window on the main display when it opens, or move the current window; saving reloads it, and errors show with line numbers in Settings → Hotkeys
 
 ### 改进 · Improved
