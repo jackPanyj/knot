@@ -8,7 +8,7 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 
 ### 新功能 · New
 
-- 保持唤醒：不让 Mac 休眠、熄屏，从 Knot 菜单选时长（一直到 5 小时，到点自动关），也能在启动器里搜 `保持唤醒` 或绑快捷键 · Keep Awake: stop your Mac from sleeping or dimming the screen. Pick a duration in the Knot menu (indefinitely up to 5 hours, then it turns off), search `keep awake` in the launcher, or bind a hotkey
+- 保持唤醒：不让 Mac 休眠、熄屏，从 Knot 菜单选时长（一直到 5 小时，到点自动关），也能在启动器里搜 `保持唤醒` 开关 · Keep Awake: stop your Mac from sleeping or dimming the screen. Pick a duration in the Knot menu (indefinitely up to 5 hours, then it turns off), or search `keep awake` in the launcher to turn it on or off
 
 ### 改进 · Improved
 

@@ -86,9 +86,9 @@ struct KeepAwakeTests {
         #expect(KeepAwake.menuTitle(active: true, endsAt: t0.addingTimeInterval(1800), now: t0) == "保持唤醒：还剩 30 分钟")
     }
 
-    @Test func hotkeyActionWithoutDefault() {
-        #expect(HotkeyAction.allCases.contains(.keepAwake))
-        #expect(AppSettings.defaultHotkeys[.keepAwake] == nil)
+    /// 一天开关一两次，不进快捷键列表（菜单和启动器就够了）
+    @Test func notInHotkeyList() {
+        #expect(HotkeyAction(rawValue: "keepAwake") == nil)
     }
 
     @Test func launcherFindsCommand() {

@@ -84,7 +84,7 @@ extension KeyCombo {
 
 /// 需要全局快捷键的功能
 enum HotkeyAction: String, CaseIterable, Codable, Sendable {
-    case capture, record, selectionTranslate, captureTranslate, inputTranslate, clipboard, launcher, pinClipboard, togglePins, toggleMenuBarItems, keepAwake
+    case capture, record, selectionTranslate, captureTranslate, inputTranslate, clipboard, launcher, pinClipboard, togglePins, toggleMenuBarItems
 
     var title: String {
         switch self {
@@ -98,7 +98,6 @@ enum HotkeyAction: String, CaseIterable, Codable, Sendable {
         case .pinClipboard: String(localized: "剪贴板贴到屏幕")
         case .togglePins: String(localized: "隐藏 / 显示全部钉图")
         case .toggleMenuBarItems: String(localized: "显示 / 收起菜单栏图标")
-        case .keepAwake: String(localized: "保持唤醒")
         }
     }
 }

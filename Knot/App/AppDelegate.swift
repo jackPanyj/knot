@@ -75,7 +75,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         actions.checkUpdates = { Task { await UpdateManager.shared?.check(manual: true) } }
         actions.feedback = { FeedbackController.show() }
         actions.keepAwake = { [weak self] d in
-            MemoryWatch.shared.note(HotkeyAction.keepAwake.rawValue)
+            MemoryWatch.shared.note("keepAwake")
             self?.keepAwake.start(for: d)
         }
         actions.stopKeepAwake = { [weak self] in self?.keepAwake.stop() }
@@ -162,12 +162,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         keepAwake.onChange = { [weak self] in
             guard let self else { return }
             self.menuBar?.setKeepAwake(active: self.keepAwake.isActive, endsAt: self.keepAwake.endsAt)
-        }
-        setHandler(.keepAwake) { [weak self] in
-            guard let self else { return }
-            MemoryWatch.shared.note(HotkeyAction.keepAwake.rawValue)
-            self.keepAwake.toggle()
-            ScriptAlert.show(self.keepAwake.isActive ? String(localized: "保持唤醒：已打开") : String(localized: "保持唤醒：已关闭"))
         }
         setHandler(.toggleMenuBarItems) { [weak self] in
             guard let self else { return }
@@ -505,6 +499,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             MemoryWatch.shared.note("command:\(id)")
             if id == "settings" { self.settingsWindow.show(); return }
             if id == "twoFactor" { self.settingsWindow.show(page: .twoFactor); return }
+            if id == ToolCommands.keepAwake.id {
+                self.keepAwake.toggle()
+                ScriptAlert.show(self.keepAwake.isActive ? String(localized: "保持唤醒：已打开") : String(localized: "保持唤醒：已关闭"))
+                return
+            }
             if let action = HotkeyAction(rawValue: id) { self.handlers[action]?() }
         }
         launcher.quickAI = { [settings] q, history in

@@ -30,7 +30,7 @@ Get the latest `Knot-x.y.z.dmg` from [Releases](https://github.com/jackPanyj/kno
 | **Two-factor codes** | Google Authenticator-style 6-digit codes generated locally. Import accounts by scanning Google Authenticator's export QR code with the camera; type `2fa` in the launcher to copy a code. See [below](#two-factor-codes). |
 | **Pin to screen** | Pin the clipboard on screen like Snipaste's F3: images as-is, text as a card, color values as swatches. Pins can rotate, flip, go click-through and hide all at once. |
 | **Scripting** | Write a small JavaScript file, like Hammerspoon: give any app a hotkey, place its window on the main display when it opens, or move the current window. See [below](#scripting). |
-| **Keep awake** | Stop your Mac from sleeping or dimming the screen, instead of Amphetamine or `caffeinate`. Pick a duration in the Knot menu (indefinitely, 30 min, 1, 2 or 5 hours) and it turns off on its own; or search `keep awake`, `caffeinate` or `awake` in the launcher, or bind a hotkey (on / off) in Settings → Hotkeys. It ends when Knot quits. |
+| **Keep awake** | Stop your Mac from sleeping or dimming the screen, instead of Amphetamine or `caffeinate`. Pick a duration in the Knot menu (indefinitely, 30 min, 1, 2 or 5 hours) and it turns off on its own; or search `keep awake`, `caffeinate` or `awake` in the launcher and press ↩ to turn it on or off. It ends when Knot quits. |
 | **Menu bar icons** | Tuck away menu bar icons you rarely use, like Ice or Bartender: icons left of the ‹ divider are hidden, with an optional always-hidden section (Option to show). Show them from the Knot menu, a hotkey or the launcher; they hide again when you click elsewhere or after a delay. If you used Ice, your layout carries over. Off by default; see [below](#menu-bar-icons). |
 
 The interface is available in English and Simplified Chinese and follows the system language. You can change it in Settings → General → Language.
@@ -51,7 +51,6 @@ All of them can be changed in Settings → Hotkeys. Knot warns you when another 
 | Pin clipboard to screen | ⌃⌘V |
 | Hide / show all pins | ⌃⌘H |
 | Show / hide menu bar icons | Not set |
-| Keep awake (on / off) | Not set |
 
 Hotkeys registered with `knot.hotkey` in your script aren't listed here; see [Scripting](#scripting).
 
