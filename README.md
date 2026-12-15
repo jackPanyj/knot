@@ -12,7 +12,7 @@ A small native macOS menu bar app that replaces a handful of tools: a launcher w
 
 Get the latest `Knot-x.y.z.dmg` from [Releases](https://github.com/jackPanyj/knot/releases/latest), open it and drag Knot into Applications.
 
-- Requires **macOS 14 (Sonoma)** or later. Built-in Apple translation needs macOS 26; recording the microphone and highlighting clicks need macOS 15.
+- Requires **macOS 14 (Sonoma)** or later. Apple Translation needs macOS 26 (earlier systems translate with AI only); recording the microphone and highlighting clicks need macOS 15.
 - The app isn't notarized yet, so macOS blocks the first launch. Go to System Settings → Privacy & Security and click **Open Anyway** at the bottom, or run `xattr -dr com.apple.quarantine /Applications/Knot.app`.
 - Knot checks GitHub Releases once a day and offers to download new versions. You can also use **Check for Updates…** in the menu bar, or turn automatic checks off in Settings → General. After an update, a red dot on the menu bar icon leads to **What's New…**, which shows what changed. The full history is in [CHANGELOG.md](CHANGELOG.md).
 
@@ -23,7 +23,7 @@ Get the latest `Knot-x.y.z.dmg` from [Releases](https://github.com/jackPanyj/kno
 | **Launcher** | Search apps (English, Chinese, pinyin and initials), files by name (Spotlight), Knot commands with their hotkeys, math (`12*3+4`), currency conversion (`100 usd to jpy`) and unit conversion (`10 km to mi`, `30°C`, `1 GB to MB`; length, weight, temperature, area, volume, speed and data size, Chinese units included). Type a path starting with `/` or `~` to open it: Tab completes, ⌘↩ shows it in Finder, ⌘C copies the path. |
 | **Widgets** | A 4×2 grid on the launcher home: System (CPU trend, memory pressure, disk, battery, network, top apps), Weather, Calendar, plus your own script plugins. Cards come in small, medium and large, and any card can be pinned to the desktop. |
 | **Ask AI** | Type a question and press **Tab**. Answers stream in the launcher and you can ask follow-ups. Works with your Claude subscription (local Claude Code), Anthropic, OpenAI, DeepSeek, OpenRouter, Ollama or any OpenAI-compatible API. |
-| **Translation** | Translate selected text, a screenshot area or typed text. Compare Apple Translation (offline) and your own AI (such as a Claude subscription) side by side; single words get dictionary entries. |
+| **Translation** | Translate selected text, a screenshot area or typed text. Compare Apple Translation (offline, free) and your own AI (such as a Claude subscription) side by side. Apple Translation needs each language downloaded once; the result card and Settings → Translation have a download button. Single words get dictionary entries. |
 | **Screenshots** | Select an area or click a window. Annotate (shapes, arrows, text, mosaic, highlighter, numbered steps), OCR, translate, scrolling capture, background beautify with gradients, pin to screen. |
 | **Recording** | Record an area, a window or a screen to MP4 with countdown, pause/resume, restart, click highlights, optional system audio, microphone and webcam bubble. Trim the ends afterwards or export a GIF. |
 | **Clipboard** | Searchable history of text, rich text, images and files. Paste with ↩ or ⌘1–9, keep items on top, or pin any item on screen. |
