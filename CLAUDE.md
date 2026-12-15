@@ -9,7 +9,7 @@ macOS 原生菜单栏工具：启动器 + 小组件、截图、录屏、翻译�
 | `Knot/App` | 入口、`AppDelegate`（各功能接线、快捷键分发）、菜单栏、检查更新、反馈、更新内容窗口 |
 | `Knot/Core` | 设置（`AppSettings`，UserDefaults）、快捷键、钥匙串、浮窗基类 `FloatingPanel`、日志 `AppLog`、AI 服务配置、内存诊断 |
 | `Knot/Launcher` | 启动器：App 索引与拼音搜索、计算、汇率、单位换算、文件搜索、问 AI、Knot 命令 |
-| `Knot/AppHotkeys` | App 快捷键：打开 App 并用辅助功能接口摆窗口 |
+| `Knot/Scripting` | 脚本 `~/.config/knot/init.js`（JavaScriptCore）：快捷键、打开 App、用辅助功能接口摆窗口 |
 | `Knot/MenuBar` | 收起菜单栏图标（移植自 Ice，GPL-3.0）：分隔符、位置记录、自动收回 |
 | `Knot/Widgets` | 首页小组件（内置 + 脚本插件）、钉到桌面 |
 | `Knot/Plugins` | 小组件脚本插件：发现、运行、输出解析 |
@@ -62,4 +62,5 @@ scripts/release.sh 0.3.0  # 发版（见下）
 - 设置：`~/Library/Preferences/com.jack.knot.plist`
 - 剪贴板历史、小组件缓存、汇率：`~/Library/Application Support/Knot/`
 - 日志：`~/Library/Logs/Knot/knot.log`（512 KB 滚动，测试时写临时目录）
+- 脚本：`~/.config/knot/init.js`（改了自动重载）
 - 小组件脚本插件：`~/.config/knot/widgets/`（文件名里的 `.1m.` / `.10m.` / `.1h.` 是刷新间隔）

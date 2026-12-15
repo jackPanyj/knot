@@ -45,6 +45,43 @@ struct KeyCombo: Codable, Hashable, Sendable {
     ]
 }
 
+extension KeyCombo {
+    /// 脚本里的写法：修饰键 ["cmd", "alt", "ctrl", "shift"]（或 "hyper" = 四个都按）+ 键名（"L"、"space"、"left"、"f5"…）。
+    /// 和录快捷键的规矩一样：至少带 ⌘ ⌥ ⌃ 之一，F 键可以单独用
+    static func parse(modifiers: [String], key: String) -> KeyCombo? {
+        var mods = 0
+        for m in modifiers {
+            switch m.lowercased() {
+            case "cmd", "command", "⌘": mods |= cmdKey
+            case "alt", "option", "opt", "⌥": mods |= optionKey
+            case "ctrl", "control", "⌃": mods |= controlKey
+            case "shift", "⇧": mods |= shiftKey
+            case "hyper": mods |= cmdKey | optionKey | controlKey | shiftKey
+            default: return nil
+            }
+        }
+        guard let code = keyCode(named: key) else { return nil }
+        let isFunctionKey = [kVK_F1, kVK_F2, kVK_F3, kVK_F4, kVK_F5, kVK_F6, kVK_F7, kVK_F8, kVK_F9, kVK_F10,
+                             kVK_F11, kVK_F12, kVK_F13, kVK_F14, kVK_F15, kVK_F16, kVK_F17, kVK_F18, kVK_F19].contains(Int(code))
+        guard mods & (cmdKey | optionKey | controlKey) != 0 || isFunctionKey else { return nil }
+        return KeyCombo(keyCode: code, modifiers: UInt32(mods))
+    }
+
+    private static let aliases: [String: Int] = [
+        "space": kVK_Space, "return": kVK_Return, "enter": kVK_Return, "tab": kVK_Tab, "escape": kVK_Escape, "esc": kVK_Escape,
+        "delete": kVK_Delete, "backspace": kVK_Delete, "left": kVK_LeftArrow, "right": kVK_RightArrow, "up": kVK_UpArrow, "down": kVK_DownArrow,
+    ]
+
+    static func keyCode(named name: String) -> UInt32? {
+        let lower = name.lowercased()
+        if let code = aliases[lower] { return UInt32(code) }
+        // 和显示用的名字反查：A～Z、0～9、标点、F1～F19
+        for (code, n) in letters where n.lowercased() == lower { return UInt32(code) }
+        for (code, n) in specialNames where n.lowercased() == lower { return UInt32(code) }
+        return nil
+    }
+}
+
 /// 需要全局快捷键的功能
 enum HotkeyAction: String, CaseIterable, Codable, Sendable {
     case capture, record, selectionTranslate, captureTranslate, inputTranslate, clipboard, launcher, pinClipboard, togglePins, toggleMenuBarItems

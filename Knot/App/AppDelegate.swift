@@ -9,6 +9,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let hotkeys = HotkeyManager()
     private var menuBar: MenuBarController?
     private var menuBarHider: MenuBarHider?
+    /// 脚本注册的快捷键单独一个 manager：重载脚本时只注销它们
+    private let scriptHotkeys = HotkeyManager()
+    private var script: ScriptEngine?
+    private var scriptWatcher: ScriptWatcher?
     /// 已知会抢同一快捷键、且正在运行的 App
     private(set) var hotkeyConflicts: [HotkeyAction: String] = [:]
     private var pinnedWidgets: PinnedWidgets?
@@ -96,15 +100,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         setUpTranslation()
         setUpCapture()
         setUpLauncher()
+        setUpScript()
         registerHotkeys()
         applyLaunchAtLogin(settings.launchAtLogin)
         settings.$hotkeys.dropFirst().sink { [weak self] _ in
             DispatchQueue.main.async { self?.registerHotkeys() }
         }.store(in: &observers)
-        // 只在快捷键本身变了时重新注册（改摆放位置不用）
-        settings.$appHotkeys.dropFirst().map { $0.map { [$0.id.uuidString, $0.combo?.display ?? ""] } }.removeDuplicates().sink { [weak self] _ in
-            DispatchQueue.main.async { self?.registerHotkeys() }
-        }.store(in: &observers)
+
         let ws = NSWorkspace.shared.notificationCenter
         for name in [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification] {
             ws.publisher(for: name).receive(on: DispatchQueue.main).sink { [weak self] _ in
@@ -149,6 +151,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    private func setUpScript() {
+        var actions = ScriptActions()
+        actions.openApp = { app, placement in
+            MemoryWatch.shared.note("script:openApp")
+            return AppOpener.open(app, placement: placement)
+        }
+        actions.moveWindow = { WindowMover.moveFrontmost($0) }
+        actions.alert = { ScriptAlert.show($0) }
+        actions.log = { knotLog("script: \($0)") }
+        let engine = ScriptEngine(actions: actions,
+                                  register: { [scriptHotkeys] combo, label, handler in scriptHotkeys.register(combo, label: label, handler: handler) },
+                                  unregisterAll: { [scriptHotkeys] in scriptHotkeys.unregisterAll() },
+                                  reserved: { [settings] in
+                                      Dictionary(settings.hotkeys.map { ($0.value, $0.key.title) }, uniquingKeysWith: { a, _ in a })
+                                  })
+        script = engine
+        settingsStatus.script = engine
+        settingsStatus.reloadScript = { [weak engine] in engine?.loadFile(at: ScriptEngine.defaultURL) }
+        let watcher = ScriptWatcher(url: ScriptEngine.defaultURL) { [weak engine] in
+            knotLog("script changed, reloading")
+            engine?.loadFile(at: ScriptEngine.defaultURL)
+        }
+        watcher.start()
+        scriptWatcher = watcher
+    }
+
     /// 按当前设置重新注册全部快捷键；有失败就在菜单栏图标上提示
     func registerHotkeys() {
         hotkeys.unregisterAll()
@@ -156,19 +184,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             guard let combo = settings.hotkeys[action] else { continue }
             hotkeys.register(combo, for: action) { [weak self] in self?.handlers[action]?() }
         }
-        var failedApps: Set<UUID> = []
-        for entry in settings.appHotkeys {
-            guard let combo = entry.combo else { continue }
-            let id = entry.id
-            let ok = hotkeys.register(combo, label: "app \(entry.bundleID)") { [weak self] in
-                guard let entry = self?.settings.appHotkeys.first(where: { $0.id == id }) else { return }
-                MemoryWatch.shared.note("appHotkey")
-                AppLauncherPlacer.run(entry)
-            }
-            if !ok { failedApps.insert(id) }
-        }
-        settingsStatus.failedAppHotkeys = failedApps
         refreshHotkeyConflicts()
+        // Knot 自己的快捷键先注册，脚本再跟着重载（避开和 Knot 撞的组合）
+        script?.loadFile(at: ScriptEngine.defaultURL)
     }
 
     /// 按当前运行的 App 重新算快捷键冲突，更新菜单栏提示和设置页

@@ -209,6 +209,38 @@
         }
       }
     },
+    "%@：不认识的位置 %@（可选 %@）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: unknown position %@ (choose %@)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@：不认识的位置 %@（可选 %@）"
+          }
+        }
+      }
+    },
+    "%@：要写 at（%@）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: needs at (%@)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@：要写 at（%@）"
+          }
+        }
+      }
+    },
     "%lld 个账号": {
       "localizations": {
         "en": {
@@ -893,6 +925,102 @@
         }
       }
     },
+    "knot.hotkey：%@ 已经是 Knot「%@」的快捷键": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "knot.hotkey: %@ is already Knot's shortcut for “%@”"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "knot.hotkey：%@ 已经是 Knot「%@」的快捷键"
+          }
+        }
+      }
+    },
+    "knot.hotkey：%@ 被别的 App 占用了": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "knot.hotkey: %@ is taken by another app"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "knot.hotkey：%@ 被别的 App 占用了"
+          }
+        }
+      }
+    },
+    "knot.hotkey：不认识的快捷键 %@ + %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "knot.hotkey: unknown shortcut %@ + %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "knot.hotkey：不认识的快捷键 %@ + %@"
+          }
+        }
+      }
+    },
+    "knot.hotkey：第三个参数要是函数（%@）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "knot.hotkey: the third argument must be a function (%@)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "knot.hotkey：第三个参数要是函数（%@）"
+          }
+        }
+      }
+    },
+    "knot.openApp：找不到 App「%@」": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "knot.openApp: can't find the app “%@”"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "knot.openApp：找不到 App「%@」"
+          }
+        }
+      }
+    },
+    "knot.openApp：要写 App 的名字或 bundle ID": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "knot.openApp: give an app name or bundle ID"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "knot.openApp：要写 App 的名字或 bundle ID"
+          }
+        }
+      }
+    },
     "↩ 立即开始 · esc 取消": {
       "localizations": {
         "en": {
@@ -1017,22 +1145,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "不含 VPN 虚拟网卡，避免走代理的流量算两遍。"
-          }
-        }
-      }
-    },
-    "不摆放": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Don't move"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "不摆放"
           }
         }
       }
@@ -1805,6 +1917,22 @@
         }
       }
     },
+    "出错：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Error: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "出错：%@"
+          }
+        }
+      }
+    },
     "划词翻译": {
       "localizations": {
         "en": {
@@ -2425,22 +2553,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "可用空间不足 30 GB"
-          }
-        }
-      }
-    },
-    "右上角": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Top right"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "右上角"
           }
         }
       }
@@ -3197,22 +3309,6 @@
         }
       }
     },
-    "宽": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Width"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "宽"
-          }
-        }
-      }
-    },
     "密钥": {
       "localizations": {
         "en": {
@@ -3341,22 +3437,6 @@
         }
       }
     },
-    "屏幕中间": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Center"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "屏幕中间"
-          }
-        }
-      }
-    },
     "屏幕录制": {
       "localizations": {
         "en": {
@@ -3369,22 +3449,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "屏幕录制"
-          }
-        }
-      }
-    },
-    "左上角": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Top left"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "左上角"
           }
         }
       }
@@ -3449,6 +3513,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "已到最长长度，按 ↩ 完成"
+          }
+        }
+      }
+    },
+    "已加载，注册了 %lld 个快捷键": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Loaded, %lld hotkey registered"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Loaded, %lld hotkeys registered"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已加载，注册了 %lld 个快捷键"
           }
         }
       }
@@ -4293,22 +4385,6 @@
         }
       }
     },
-    "打开 App": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Open Apps"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "打开 App"
-          }
-        }
-      }
-    },
     "打开小组件设置": {
       "localizations": {
         "en": {
@@ -4385,6 +4461,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "打开翻译窗口"
+          }
+        }
+      }
+    },
+    "打开脚本": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Script"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开脚本"
           }
         }
       }
@@ -4565,22 +4657,6 @@
         }
       }
     },
-    "按快捷键打开（或切到）这个 App，并把窗口摆到主屏的指定位置；比例按主屏可用区域算。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The hotkey opens (or switches to) the app and moves its window to the chosen spot on the main display. Sizes are a share of the main display's usable area."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "按快捷键打开（或切到）这个 App，并把窗口摆到主屏的指定位置；比例按主屏可用区域算。"
-          }
-        }
-      }
-    },
     "换行": {
       "localizations": {
         "en": {
@@ -4741,22 +4817,6 @@
         }
       }
     },
-    "摆放窗口需要辅助功能权限": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Placing windows needs Accessibility permission"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "摆放窗口需要辅助功能权限"
-          }
-        }
-      }
-    },
     "撤销": {
       "localizations": {
         "en": {
@@ -4913,6 +4973,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "文字"
+          }
+        }
+      }
+    },
+    "新建脚本": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New Script"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新建脚本"
           }
         }
       }
@@ -5829,22 +5905,6 @@
         }
       }
     },
-    "添加 App…": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add App…"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "添加 App…"
-          }
-        }
-      }
-    },
     "添加小组件": {
       "localizations": {
         "en": {
@@ -6245,6 +6305,22 @@
         }
       }
     },
+    "用 JavaScript 给任意 App 设快捷键、摆放窗口，类似 Hammerspoon。保存后自动重新加载；写法见脚本开头的说明。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use JavaScript to give any app a hotkey and place its window, like Hammerspoon. Saving reloads it automatically; the notes at the top of the script explain how."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用 JavaScript 给任意 App 设快捷键、摆放窗口，类似 Hammerspoon。保存后自动重新加载；写法见脚本开头的说明。"
+          }
+        }
+      }
+    },
     "用摄像头扫码": {
       "localizations": {
         "en": {
@@ -6513,22 +6589,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "离线、免费。第一次用某对语言时，到 系统设置 → 通用 → 语言与地区 → 翻译语言 里下载语言包。"
-          }
-        }
-      }
-    },
-    "窗口": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Window"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "窗口"
           }
         }
       }
@@ -6945,6 +7005,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "背景美化：加渐变背景，预览后复制 / 保存 / 钉住"
+          }
+        }
+      }
+    },
+    "脚本": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Script"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "脚本"
           }
         }
       }
@@ -7397,6 +7473,22 @@
         }
       }
     },
+    "读不了脚本文件": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can't read the script file"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "读不了脚本文件"
+          }
+        }
+      }
+    },
     "账号": {
       "localizations": {
         "en": {
@@ -7425,22 +7517,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "货币换算"
-          }
-        }
-      }
-    },
-    "贴顶居中": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Top center"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "贴顶居中"
           }
         }
       }
@@ -8229,6 +8305,22 @@
         }
       }
     },
+    "重新加载": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reload"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新加载"
+          }
+        }
+      }
+    },
     "重新扫描": {
       "localizations": {
         "en": {
@@ -8673,22 +8765,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "马赛克"
-          }
-        }
-      }
-    },
-    "高": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Height"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "高"
           }
         }
       }

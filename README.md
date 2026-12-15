@@ -29,7 +29,7 @@ Get the latest `Knot-x.y.z.dmg` from [Releases](https://github.com/jackPanyj/kno
 | **Clipboard** | Searchable history of text, rich text, images and files. Paste with ↩ or ⌘1–9, keep items on top, or pin any item on screen. |
 | **Two-factor codes** | Google Authenticator-style 6-digit codes generated locally. Import accounts by scanning Google Authenticator's export QR code with the camera; type `2fa` in the launcher to copy a code. See [below](#two-factor-codes). |
 | **Pin to screen** | Pin the clipboard on screen like Snipaste's F3: images as-is, text as a card, color values as swatches. Pins can rotate, flip, go click-through and hide all at once. |
-| **App hotkeys** | One keystroke opens (or switches to) an app and moves its window to the top left, top right, top center or center of the main display, sized as a share of the screen, like a Hammerspoon script would. Add them in Settings → Hotkeys → Open Apps; placing windows needs Accessibility permission. |
+| **Scripting** | Write a small JavaScript file, like Hammerspoon: give any app a hotkey, place its window on the main display when it opens, or move the current window. See [below](#scripting). |
 | **Menu bar icons** | Tuck away menu bar icons you rarely use, like Ice or Bartender: icons left of the ‹ divider are hidden, with an optional always-hidden section (Option to show). Show them from the Knot menu, a hotkey or the launcher; they hide again when you click elsewhere or after a delay. If you used Ice, your layout carries over. Off by default; see [below](#menu-bar-icons). |
 
 The interface is available in English and Simplified Chinese and follows the system language. You can change it in Settings → General → Language.
@@ -57,7 +57,7 @@ While taking a screenshot: drag to select, click to pick a window, ↩ or double
 | Permission | Used for |
 |---|---|
 | Screen & System Audio Recording | Screenshots, screenshot translation, recording, scrolling capture |
-| Accessibility | Placing windows for app hotkeys, reading selected text, pasting from clipboard history, auto-scroll in scrolling capture |
+| Accessibility | Placing windows from scripts, reading selected text, pasting from clipboard history, auto-scroll in scrolling capture |
 | Calendar | The Calendar widget (only when you add it) |
 | Camera | Scanning two-factor QR codes, and the webcam bubble in recordings (only when you use them) |
 | Microphone | Recording your voice (only when you turn it on) |
@@ -96,6 +96,31 @@ When the menu bar has too many icons, or the notch hides some of them, Knot can 
 **Coming from Ice**: the first time you turn it on, if Ice was used on this Mac, Knot reuses Ice's layout (icons Ice hid stay hidden, and the Knot icon takes the Ice icon's place) and its auto-rehide settings. Running both at once makes them fight over the menu bar, so quit Ice first.
 
 It works like Ice: hiding stretches the ‹ divider so wide that the icons to its left are pushed off screen. It only uses public APIs and needs no extra permissions.
+
+## Scripting
+
+Same idea as Hammerspoon's `init.lua`: Knot runs `~/.config/knot/init.js` at launch, and hotkeys registered there with `knot.hotkey` call your function when pressed. Saving the file reloads it. It runs in the JavaScript engine built into macOS and can only use the calls below, with no file or network access. Without the file nothing happens.
+
+Settings → Hotkeys → Script has a **New Script** button that writes a template with notes, and shows the line number when the script has an error.
+
+```js
+// Hyper = Caps Lock (mapped to ⌘⌥⌃⇧ with Karabiner)
+const hyper = "hyper"
+
+knot.hotkey(hyper, "L", () => knot.openApp("Telegram", { at: "topRight", width: 0.5, height: 0.5 }))
+knot.hotkey(hyper, "K", () => knot.openApp("com.tinyspeck.slackmacgap", { at: "top", width: 1, height: 0.8 }))
+knot.hotkey(["ctrl", "alt"], "left", () => knot.moveWindow({ at: "left" }))
+```
+
+| Call | What it does |
+|---|---|
+| `knot.hotkey(modifiers, key, function)` | Registers a global hotkey. Modifiers are `"cmd"` `"alt"` `"ctrl"` `"shift"`, as an array or `"cmd+alt"`; `"hyper"` means all four. Keys are `"L"`, `"1"`, `"space"`, `"return"`, `"left"`, `"f5"` and so on. At least one of ⌘ ⌥ ⌃ is required (except F keys), and combos Knot already uses are not registered. |
+| `knot.openApp(app, { at, width, height })` | Opens or switches to an app (by name or bundle ID) and places its window once it appears; without the second argument it only opens the app. |
+| `knot.moveWindow({ at, width, height })` | Places the frontmost window. |
+| `knot.alert("text")` | Shows a short message on screen. |
+| `knot.log("text")` | Writes to Knot's log. |
+
+`at` is one of `topLeft`, `topRight`, `top` (top center), `center`, `left`, `right` (against the edge, vertically centered). `width` / `height` are shares of the main display's usable area (0.1–1); `left` / `right` default to full height and everything else to 50%. Windows always go to the main display (the one with the menu bar). Placing windows needs Accessibility permission. If the window is on another desktop, Knot switches to that desktop and places it there rather than bringing it over.
 
 ## Reporting problems
 

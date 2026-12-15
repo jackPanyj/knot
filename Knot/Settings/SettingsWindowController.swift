@@ -6,8 +6,9 @@ import SwiftUI
 final class SettingsStatus: ObservableObject {
     @Published var failedHotkeys: Set<HotkeyAction> = []
     @Published var hotkeyConflicts: [HotkeyAction: String] = [:]
-    /// 注册失败（被别的 App 占着）的 App 快捷键
-    @Published var failedAppHotkeys: Set<UUID> = []
+    /// 脚本（快捷键页显示状态；测试里没有）
+    var script: ScriptEngine?
+    var reloadScript: () -> Void = {}
     @Published var page: SettingsPage = .general
 }
 
