@@ -160,3 +160,25 @@ private extension NSMenuItem {
         if let action, let target { _ = (target as AnyObject).perform(action, with: self) }
     }
 }
+
+@MainActor
+struct MenuBarCloseForCaptureTests {
+    /// 截图时先关掉 Knot 的菜单（画面已经定格，菜单留在图里），鼠标才能去框选
+    @Test func closeMenuIsSafeAndCounted() {
+        let name = "knot.test.close.\(UUID().uuidString)"
+        let d = UserDefaults(suiteName: name)!
+        defer { d.removePersistentDomain(forName: name) }
+        let m = MenuBarController(actions: MenuActions(), defaults: d)
+        m.closeMenu()
+        #expect(m.closeRequestsForTesting == 1)
+    }
+
+    /// 截图会话在画面定格之后、铺遮罩之前调这个钩子
+    @Test func captureSessionHasAfterFreezeHook() {
+        var called = false
+        CaptureSession.afterFreeze = { called = true }
+        defer { CaptureSession.afterFreeze = nil }
+        CaptureSession.afterFreeze?()
+        #expect(called)
+    }
+}

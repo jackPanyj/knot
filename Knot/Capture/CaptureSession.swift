@@ -56,6 +56,9 @@ final class CaptureSession {
     /// 开始标注后选区锁定，不能再拖动或重选
     var isLocked: Bool { annotation?.hasStarted ?? false }
 
+    /// 画面定格之后、铺遮罩之前调用（AppDelegate 用它关掉 Knot 自己的菜单）
+    static var afterFreeze: (() -> Void)?
+
     static func start(mode: CaptureMode, settings: AppSettings, onFinish: @escaping (CaptureResult?) -> Void) {
         guard current == nil else { return }
         guard Permissions.screenRecording else {
@@ -86,6 +89,7 @@ final class CaptureSession {
             return
         }
         guard !screens.isEmpty else { finish(nil); return }
+        Self.afterFreeze?()
         for screen in screens {
             let w = OverlayWindow(session: self, screen: screen)
             overlays.append(w)

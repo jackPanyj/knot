@@ -78,6 +78,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             MemoryWatch.shared.note("keepAwake")
             self?.keepAwake.start(for: d)
         }
+        CaptureSession.afterFreeze = { [weak self] in self?.menuBar?.closeMenu() }
         actions.toggleCaptions = { [weak self] in
             MemoryWatch.shared.note("captions")
             self?.captions.toggle()

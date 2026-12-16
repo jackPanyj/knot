@@ -16,6 +16,7 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 
 ### 修复 · Fixed
 
+- Knot 菜单开着时按截图快捷键，遮罩出来了却框选不了：现在先定格画面再关掉菜单，菜单照样留在截图里，可以正常框选 · Pressing the screenshot shortcut with the Knot menu open showed the overlay but you couldn’t select anything: the screen is now frozen first and the menu closed, so the menu stays in the shot and selection works
 - 会议字幕缺翻译语言包时，不再每句下面挂一个「…」：字幕条上直接给「点这里下载」按钮，没下好之前只显示原文，下好后已经出来的句子自动补上翻译 · When the translation language is missing, meeting captions no longer leave a “…” under every line: the bar offers a download button, shows the original meanwhile, and fills in translations once the download finishes
 - 会议字幕的英文行开头不再出现「...」「....」（断句后识别器加的，翻译也跟着带上） · English meeting captions no longer start with “...” left by the recognizer after a break, which also carried into the translation
 

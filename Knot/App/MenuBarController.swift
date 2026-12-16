@@ -41,6 +41,7 @@ final class MenuBarController: NSObject {
     var keepAwakeTitleForTesting: String? { keepAwakeItem?.title }
     private var captionsItem: NSMenuItem?
     var captionsItemForTesting: NSMenuItem? { captionsItem }
+    private(set) var closeRequestsForTesting = 0
     var warningItemVisibleForTesting: Bool { warningItem.map { !$0.isHidden } ?? false }
     var iconIsLogoForTesting: Bool { statusItem.button?.image?.name() == "MenuBarIcon" }
     private var warningItem: NSMenuItem?
@@ -234,6 +235,12 @@ final class MenuBarController: NSObject {
         menu.addItem(quit)
         statusItem.menu = menu
         self.menu = menu
+    }
+
+    /// 截图开始时关掉 Knot 的菜单：菜单开着时鼠标归菜单管，遮罩上没法框选。画面已经定格，菜单还留在截图里
+    func closeMenu() {
+        closeRequestsForTesting += 1
+        menu?.cancelTrackingWithoutAnimation()
     }
 
     // MARK: 会议字幕
