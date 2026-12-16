@@ -179,7 +179,8 @@ private final class CaptionsSession {
 
     private func receive(_ text: String, isFinal: Bool, speaker: CaptionsModel.Speaker) {
         guard model.direction == direction else { return }   // 已经换了方向，旧的一路晚到的结果不要
-        let ids = model.apply(text, isFinal: isFinal, speaker: speaker)
+        var ids = model.apply(text, isFinal: isFinal, speaker: speaker)
+        if speaker == .me { ids = dropEcho(ids) }
         guard !ids.isEmpty else { return }
         let d = speaker.direction(for: direction)
         let pieces = ids.compactMap { id in model.line(id).map { (id, $0.original) } }
@@ -201,6 +202,17 @@ private final class CaptionsSession {
                 }
             }
         }
+    }
+
+    /// 外放时麦克风会把对方的话也收进来：和对方最近几秒说的大部分重合的「我」，删掉不翻
+    private func dropEcho(_ ids: [UUID]) -> [UUID] {
+        let since = Date().addingTimeInterval(-8)
+        let recent = model.lines.filter { $0.speaker == .them && $0.at >= since }.map(\.original) + [model.partial(.them)].filter { !$0.isEmpty }
+        let echo = ids.filter { id in model.line(id).map { EchoFilter.isEcho($0.original, recent: recent) } ?? false }
+        guard !echo.isEmpty else { return ids }
+        model.remove(echo)
+        knotLog("captions: dropped \(echo.count) mic line(s) that echoed the other side")
+        return ids.filter { !echo.contains($0) }
     }
 
     /// 每 0.2 秒看一下：正在说的这句够长、碰到停顿或卡住了，就让识别器在这里定句
@@ -253,30 +265,53 @@ private final class CaptionsSession {
     }
 }
 
-/// 麦克风：开系统的回声消除（外放时尽量不把对方的声音当成我说的），并把对其他声音的压低调到最小
+/// 麦克风：不开系统的语音处理（它会压低别的声音）；默认输入是蓝牙耳机时改用机身麦克风，耳机不会切到通话音质；
+/// 换设备（插拔耳机）时自动重新打开。外放串进来的声音交给 EchoFilter 按文字去掉。
 @available(macOS 26, *)
 private final class MicTap: @unchecked Sendable {
-    private let engine = AVAudioEngine()
+    private var engine = AVAudioEngine()
     private let onBuffer: @Sendable (AVAudioPCMBuffer) -> Void
+    private var observer: NSObjectProtocol?
+    private var stopped = false
 
     init(onBuffer: @escaping @Sendable (AVAudioPCMBuffer) -> Void) { self.onBuffer = onBuffer }
 
     func start() throws {
-        let input = engine.inputNode
-        do {
-            try input.setVoiceProcessingEnabled(true)
-            input.voiceProcessingOtherAudioDuckingConfiguration = .init(enableAdvancedDucking: false, duckingLevel: .min)
-        } catch {
-            knotLog("captions: mic echo cancellation unavailable: \(error.localizedDescription)", level: "warn")
+        stopped = false
+        let (def, inputs) = MicPicker.systemInputs()
+        if var id = MicPicker.pick(defaultID: def, inputs: inputs), id != def, let unit = engine.inputNode.audioUnit {
+            let status = AudioUnitSetProperty(unit, kAudioOutputUnitProperty_CurrentDevice, kAudioUnitScope_Global, 0,
+                                              &id, UInt32(MemoryLayout<AudioDeviceID>.size))
+            knotLog("captions: mic uses device \(id) instead of bluetooth default (status \(status))")
         }
+        let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)
+        guard format.sampleRate > 0, format.channelCount > 0 else { throw LiveTranscriber.Failure.noFormat }
         let cb = onBuffer
         input.installTap(onBus: 0, bufferSize: 4096, format: format) { buffer, _ in cb(buffer) }
         engine.prepare()
         try engine.start()
+        if observer == nil {
+            observer = NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange, object: nil, queue: .main) { [weak self] note in
+                guard let self, (note.object as? AVAudioEngine) === self.engine else { return }
+                self.restart()
+            }
+        }
+    }
+
+    private func restart() {
+        guard !stopped else { return }
+        knotLog("captions: mic device changed, reopening")
+        engine.inputNode.removeTap(onBus: 0)
+        engine.stop()
+        engine = AVAudioEngine()
+        do { try start() } catch { knotLog("captions: mic reopen failed: \(error.localizedDescription)", level: "warn") }
     }
 
     func stop() {
+        stopped = true
+        if let observer { NotificationCenter.default.removeObserver(observer) }
+        observer = nil
         engine.inputNode.removeTap(onBus: 0)
         engine.stop()
     }

@@ -393,3 +393,55 @@ struct AudioLevelTests {
         #expect(AudioLevel.rms(loud) > AudioLevel.quietThreshold)
     }
 }
+
+struct EchoFilterTests {
+    /// 麦克风收到的和对方刚说的大部分一样：是外放的回声
+    @Test func overlappingTextIsEcho() {
+        #expect(EchoFilter.isEcho("so many learners get stuck in this loop", recent: ["Mark, I think so many learners get stuck in this exhausting loop"]))
+        #expect(EchoFilter.isEcho("我们先来看一下相关的视频", recent: ["那具体这个网友的条件怎么样呢？我们先来看一下相关的视频。"]))
+    }
+
+    /// 自己说的不一样的话：不是回声
+    @Test func differentTextIsNotEcho() {
+        #expect(!EchoFilter.isEcho("好的，我这边周五之前能做完", recent: ["Let's review the release plan for next week."]))
+        #expect(!EchoFilter.isEcho("I agree with that", recent: []))
+    }
+
+    /// 很短的一两个字：只有完全一样才算
+    @Test func shortTextNeedsExactMatch() {
+        #expect(EchoFilter.isEcho("okay", recent: ["Okay."]))
+        #expect(!EchoFilter.isEcho("嗯", recent: ["好的"]))
+    }
+}
+
+struct MicPickerTests {
+    let builtIn = MicPicker.Input(id: 1, builtIn: true, bluetooth: false)
+    let airpods = MicPicker.Input(id: 2, builtIn: false, bluetooth: true)
+    let usb = MicPicker.Input(id: 3, builtIn: false, bluetooth: false)
+
+    /// 默认输入是蓝牙耳机：换成机身麦克风，免得耳机切到通话音质
+    @Test func avoidsBluetoothDefault() {
+        #expect(MicPicker.pick(defaultID: 2, inputs: [builtIn, airpods]) == 1)
+    }
+
+    /// 默认是 USB 麦克风或机身麦克风：照用
+    @Test func keepsNonBluetoothDefault() {
+        #expect(MicPicker.pick(defaultID: 3, inputs: [builtIn, airpods, usb]) == 3)
+        #expect(MicPicker.pick(defaultID: 1, inputs: [builtIn, airpods]) == 1)
+    }
+
+    /// 只有蓝牙麦克风：只能用它
+    @Test func bluetoothOnlyFallsBack() {
+        #expect(MicPicker.pick(defaultID: 2, inputs: [airpods]) == 2)
+    }
+}
+
+@MainActor
+struct RemoveLineTests {
+    @Test func removesLine() {
+        let m = CaptionsModel()
+        let ids = m.apply("Hello.", isFinal: true, speaker: .me)
+        m.remove(ids)
+        #expect(m.lines.isEmpty)
+    }
+}

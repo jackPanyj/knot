@@ -88,6 +88,7 @@ final class CaptionsModel: ObservableObject {
         let original: String
         var translated: String?
         var speaker: Speaker = .them
+        var at = Date()
     }
 
     /// 一个人的识别流：还没说完的半句、这一段里已经定下来的部分
@@ -149,6 +150,12 @@ final class CaptionsModel: ObservableObject {
 
     /// 某个人停了（比如关了麦克风）：清掉他的半句
     func clear(_ speaker: Speaker) { streams[speaker] = nil }
+
+    /// 去掉几行（比如判定是外放回声的「我」）
+    func remove(_ ids: [UUID]) {
+        let drop = Set(ids)
+        lines.removeAll { drop.contains($0.id) }
+    }
 
     func line(_ id: UUID) -> Line? { lines.first { $0.id == id } }
 
