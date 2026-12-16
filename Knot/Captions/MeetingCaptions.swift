@@ -115,6 +115,7 @@ private final class CaptionsSession {
     private func receive(_ text: String, isFinal: Bool) {
         guard model.direction == direction else { return }   // 已经换了方向，旧的一路晚到的结果不要
         let ids = model.apply(text, isFinal: isFinal)
+        if !isFinal { translatePartial() }
         guard !ids.isEmpty else { return }
         let pieces = ids.compactMap { id in model.line(id).map { (id, $0.original) } }
         let (source, target) = (direction.source, direction.target)
@@ -137,7 +138,34 @@ private final class CaptionsSession {
         }
     }
 
+    /// 半句边说边翻：同一时间只翻一个，翻完歇一下再翻最新的，免得一直占着系统翻译
+    private var partialTask: Task<Void, Never>?
+    private var partialPending = false
+
+    private func translatePartial() {
+        guard partialTask == nil else { partialPending = true; return }
+        let text = model.partial
+        guard !text.isEmpty else { return }
+        let (source, target) = (direction.source, direction.target)
+        partialTask = Task { [weak self] in
+            guard let self else { return }
+            var last = ""
+            do {
+                for try await p in self.translator.translate(text, from: source, to: target) { last = p }
+            } catch {}
+            if !last.isEmpty, self.model.direction == self.direction { self.model.setPartialTranslation(last, source: text) }
+            try? await Task.sleep(for: .milliseconds(450))
+            self.partialTask = nil
+            if self.partialPending {
+                self.partialPending = false
+                self.translatePartial()
+            }
+        }
+    }
+
     func stop() async {
+        partialTask?.cancel()
+        partialPending = false
         await tap?.stop()
         tap = nil
         await transcriber?.cancel()
@@ -330,12 +358,20 @@ struct CaptionsView: View {
                                 .id(line.id)
                         }
                         if !model.partial.isEmpty {
-                            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                                Capsule().fill(Color.accentColor).frame(width: 3, height: 15)
-                                Text(model.partial).font(.system(size: 16, weight: .medium))
-                                    .foregroundStyle(.white.opacity(0.9))
-                                    .lineLimit(2).truncationMode(.head)   // 连着说很久也只显示最后两行
+                            // 正在说的半句：原文实时出字，译文边说边跟（会跳动），像 YouTube 的自动翻译字幕
+                            HStack(alignment: .top, spacing: 8) {
+                                Capsule().fill(Color.accentColor).frame(width: 3).padding(.vertical, 2)
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(model.partial).font(.system(size: 13.5))
+                                        .foregroundStyle(.white.opacity(0.62))
+                                        .lineLimit(2).truncationMode(.head)
+                                    Text(model.partialTranslation ?? "…")
+                                        .font(.system(size: 23, weight: .semibold))
+                                        .foregroundStyle(.white.opacity(0.92))
+                                        .lineLimit(3).truncationMode(.head)
+                                }
                             }
+                            .fixedSize(horizontal: false, vertical: true)
                         }
                         Color.clear.frame(height: 1).id(Self.bottomID)
                     }

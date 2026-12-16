@@ -39,11 +39,14 @@ final class CaptionsModel: ObservableObject {
     @Published private(set) var lines: [Line] = []
     /// 还没说完的半句（只有英文）
     @Published private(set) var partial = ""
+    /// 半句的实时译文（像 YouTube 自动翻译字幕，会跟着跳）；对应的是哪段原文
+    @Published private(set) var partialTranslation: String?
+    private var partialTranslationSource = ""
     /// 出错或状态提示（比如还没听到声音）
     @Published var status: String?
     /// 换方向就清掉旧字幕
     @Published var direction: CaptionDirection = .enToZh {
-        didSet { if direction != oldValue { lines = []; partial = ""; committed = "" } }
+        didSet { if direction != oldValue { lines = []; partial = ""; committed = ""; clearPartialTranslation() } }
     }
     private let maxLines: Int
 
@@ -66,6 +69,8 @@ final class CaptionsModel: ObservableObject {
             partial = pieces.popLast() ?? ""
             committed += pieces.joined()
         }
+        // 半句的译文只在半句还是那句（或说得更长了）时保留
+        if partial.isEmpty || !partial.hasPrefix(partialTranslationSource) { clearPartialTranslation() }
         guard !pieces.isEmpty else { return [] }
         let added = pieces.map { Line(id: UUID(), original: $0) }
         lines.append(contentsOf: added)
@@ -81,6 +86,18 @@ final class CaptionsModel: ObservableObject {
         return String(rest).trimmingCharacters(in: .whitespaces)
     }
 
+    /// 半句译文回来了：原文已经对不上（定下来了、换句了）就丢掉
+    func setPartialTranslation(_ text: String, source: String) {
+        guard !source.isEmpty, !partial.isEmpty, partial.hasPrefix(source) else { return }
+        partialTranslation = text
+        partialTranslationSource = source
+    }
+
+    private func clearPartialTranslation() {
+        partialTranslation = nil
+        partialTranslationSource = ""
+    }
+
     func line(_ id: UUID) -> Line? { lines.first { $0.id == id } }
 
     func setTranslation(_ id: UUID, _ text: String) {
@@ -92,6 +109,7 @@ final class CaptionsModel: ObservableObject {
         lines = []
         partial = ""
         committed = ""
+        clearPartialTranslation()
         status = nil
     }
 }

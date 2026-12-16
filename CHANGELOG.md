@@ -12,6 +12,7 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 
 ### 改进 · Improved
 
+- 会议字幕像 YouTube 自动翻译字幕一样边说边翻：正在说的半句也实时出译文，会跟着修正，说完再换成整句译文；英译中、中译英都适用 · Meeting captions now translate as people speak, like YouTube’s auto-translated captions: the sentence in progress gets a live translation that updates as it goes, then settles when the sentence ends; works in both directions
 - 会议字幕支持中译英：点字幕条上的「EN → 中」切换方向，Knot 会记住上次选的 · Meeting captions can now go Chinese → English: click the “EN → 中” tag to switch, and Knot remembers your choice
 - 会议字幕的字幕条更大：默认显示更多句，旧的不会马上消失，可以往上滚动回看；拖边缘或四个角能调大小，鼠标移到边上会变成调大小的光标，右下角有拖动角标，位置和大小会记住 · The meeting captions bar is bigger: more lines on screen, older lines stay and can be scrolled back, and you can drag its edges or corners to resize it, with a resize cursor at the edges and a grip in the corner; position and size are remembered
 - 会议字幕换了新样子：毛玻璃深色字幕条，顶部有录制红点和「EN → 中」标签，最新一句放大加粗、旧的变淡，正在说的半句单独一行 · Meeting captions got a new look: a frosted dark bar with a live dot and an “EN → 中” tag, the latest line larger and brighter, older lines faded, and the sentence in progress on its own line

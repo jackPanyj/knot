@@ -235,3 +235,40 @@ struct EarlyCommitTests {
         #expect(m.partial == "还")
     }
 }
+
+@MainActor
+struct LivePartialTranslationTests {
+    /// 半句的译文：原文还是那句（或说得更长了）就显示
+    @Test func showsWhilePartialExtends() {
+        let m = CaptionsModel()
+        m.direction = .zhToEn
+        m.apply("我们先来看", isFinal: false)
+        m.setPartialTranslation("Let's take a look", source: "我们先来看")
+        #expect(m.partialTranslation == "Let's take a look")
+        m.apply("我们先来看一下相关", isFinal: false)
+        #expect(m.partialTranslation == "Let's take a look")   // 新的还没翻出来，先留着旧的
+    }
+
+    /// 晚到的旧译文对不上现在的半句：不要
+    @Test func ignoresStaleTranslation() {
+        let m = CaptionsModel()
+        m.direction = .zhToEn
+        m.apply("第二句", isFinal: false)
+        m.setPartialTranslation("First sentence", source: "第一句")
+        #expect(m.partialTranslation == nil)
+    }
+
+    /// 半句定下来变成字幕行，或整段结束：半句译文清掉
+    @Test func clearsWhenCommitted() {
+        let m = CaptionsModel()
+        m.direction = .zhToEn
+        m.apply("你好吗", isFinal: false)
+        m.setPartialTranslation("How are you", source: "你好吗")
+        m.apply("你好吗？我", isFinal: false)
+        #expect(m.partialTranslation == nil)
+        m.apply("你好吗？我很好", isFinal: false)
+        m.setPartialTranslation("I'm fine", source: "我很好")
+        m.apply("你好吗？我很好。", isFinal: true)
+        #expect(m.partialTranslation == nil)
+    }
+}
