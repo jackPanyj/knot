@@ -33,7 +33,7 @@ enum CaptionDirection: String, CaseIterable {
 /// 会议字幕显示的内容：最近的字幕行（原文 + 译文，标明是谁说的），加上每个人还在说的半句
 @MainActor
 final class CaptionsModel: ObservableObject {
-    /// 对方：电脑里播放的声音；我：麦克风
+    /// 对方：电脑里播放的声音；我：麦克风（第一版没开放「翻译我说的」，留着以后用）
     enum Speaker: Hashable {
         case them, me
         /// 我说的语言和对方相反：对方说英文，我说中文翻成英文
@@ -45,7 +45,6 @@ final class CaptionsModel: ObservableObject {
         let original: String
         var translated: String?
         var speaker: Speaker = .them
-        var at = Date()
     }
 
     /// 一个人的识别流：还没说完的半句、这一段里已经定下来的部分
@@ -58,8 +57,6 @@ final class CaptionsModel: ObservableObject {
     @Published private var streams: [Speaker: Stream] = [:]
     /// 出错或状态提示（比如还没听到声音）
     @Published var status: String?
-    /// 麦克风开着（我说的话也出字幕）
-    @Published var micOn = false
     /// 换方向就清掉旧字幕
     @Published var direction: CaptionDirection = .enToZh {
         didSet { if direction != oldValue { lines = []; streams = [:] } }
@@ -106,12 +103,6 @@ final class CaptionsModel: ObservableObject {
 
     /// 某个人停了（比如关了麦克风）：清掉他的半句
     func clear(_ speaker: Speaker) { streams[speaker] = nil }
-
-    /// 去掉几行（比如判定是外放回声的「我」）
-    func remove(_ ids: [UUID]) {
-        let drop = Set(ids)
-        lines.removeAll { drop.contains($0.id) }
-    }
 
     func line(_ id: UUID) -> Line? { lines.first { $0.id == id } }
 

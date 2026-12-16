@@ -3645,22 +3645,6 @@
         }
       }
     },
-    "对方": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Them"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "对方"
-          }
-        }
-      }
-    },
     "小": {
       "localizations": {
         "en": {
@@ -4109,22 +4093,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "应用"
-          }
-        }
-      }
-    },
-    "建议戴耳机：外放时对方的声音可能被当成你说的": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Headphones recommended: through speakers, the other side may be captioned as you"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "建议戴耳机：外放时对方的声音可能被当成你说的"
           }
         }
       }
@@ -4605,22 +4573,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "恢复默认"
-          }
-        }
-      }
-    },
-    "我": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Me"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "我"
           }
         }
       }
@@ -6129,22 +6081,6 @@
         }
       }
     },
-    "正在翻译我说的": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Translating me"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在翻译我说的"
-          }
-        }
-      }
-    },
     "正在请求系统下载…": {
       "localizations": {
         "en": {
@@ -6397,22 +6333,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "没有识别到文字"
-          }
-        }
-      }
-    },
-    "没有麦克风权限：系统设置 → 隐私与安全性 → 麦克风 里允许 Knot": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No microphone access: allow Knot in System Settings → Privacy & Security → Microphone"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "没有麦克风权限：系统设置 → 隐私与安全性 → 麦克风 里允许 Knot"
           }
         }
       }
@@ -7629,22 +7549,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "翻译和问 AI 都从这里选服务。点一个服务修改设置。"
-          }
-        }
-      }
-    },
-    "翻译我说的": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Translate me"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "翻译我说的"
           }
         }
       }
@@ -9485,38 +9389,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "马赛克"
-          }
-        }
-      }
-    },
-    "麦克风没能打开：%@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Couldn’t turn on the microphone: %@"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "麦克风没能打开：%@"
-          }
-        }
-      }
-    },
-    "默认只翻译电脑里播放的声音（对方、视频）；打开后也听麦克风，把你说的话翻译出来。建议戴耳机": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "By default only audio playing on your Mac (the other side, videos) is translated. Turn this on to also listen to your microphone and translate what you say. Headphones recommended"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "默认只翻译电脑里播放的声音（对方、视频）；打开后也听麦克风，把你说的话翻译出来。建议戴耳机"
           }
         }
       }

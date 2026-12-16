@@ -8,22 +8,14 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 
 ### 新功能 · New
 
-- 会议字幕：在启动器里搜「会议字幕」，电脑里播放的英文（比如会议里对方说话）实时变成中英双语字幕，浮在屏幕下方；本机离线识别和翻译，需要 macOS 26 · Meeting captions: search `captions` in the launcher and English playing on your Mac, such as the other side of a call, shows up as live English and Chinese captions at the bottom of the screen. Recognition and translation run offline (macOS 26)
+- 会议字幕：开会、看视频时，把电脑里播放的英文（或中文）实时变成中英双语字幕，浮在屏幕下方。在启动器里搜「会议字幕」打开，再选一次关掉。正在说的那句像 YouTube 的 CC 一样一个词一个词地出，说完再给出译文；点「EN → 中」切换英译中、中译英。字幕条能拖动、拖边缘调大小、往上翻看前面的内容，位置和大小会记住。识别和翻译都在本机离线完成，需要 macOS 26 · Meeting captions: English (or Chinese) playing on your Mac, in a call or a video, becomes live bilingual captions at the bottom of the screen. Search `captions` in the launcher to turn it on or off. The sentence in progress appears word by word like YouTube CC and its translation follows when it ends; click “EN → 中” to switch between English → Chinese and Chinese → English. The bar can be moved, resized from its edges and scrolled back, and remembers its place. Recognition and translation run offline on your Mac (macOS 26)
 
 ### 改进 · Improved
 
-- 会议字幕能区分「我」和「对方」：点字幕条上的「翻译我说的」，你说的话也会出字幕和翻译；字幕像对话记录一样，换人说话时标一次「我」或「对方」，你的话用蓝色；默认关闭，建议戴耳机 · Meeting captions can tell you apart from the other side: click “Translate me” and your own words get captions and translations too; captions read like a transcript, with “Me” or “Them” shown when the speaker changes and your lines in blue; off by default, headphones recommended
-- 「翻译我说的」更好用：戴蓝牙耳机时改用 Mac 自带的麦克风，耳机音质不会变差；外放时麦克风收进来的对方声音会按内容认出来去掉，不再当成你说的；插拔耳机后自动重新打开麦克风；不再压低其他声音 · “Translate me” works better: with Bluetooth headphones it uses the Mac’s built-in microphone so they keep full audio quality, the other side’s voice picked up through speakers is recognized and dropped, the microphone reopens when you plug or unplug headphones, and other audio is no longer ducked
-- 会议字幕出得更快、断句更自然：第一个词约 1 秒就出来（原来要 4 秒左右），正在说的字像打字一样一个个出现；连着说时会在停顿处主动断句，中文也会带上标点 · Meeting captions are faster and break more naturally: the first word shows in about a second instead of four, words type out as they are heard, and long stretches of speech are split at pauses, with punctuation in Chinese too
-- 会议字幕像 YouTube 的 CC 一样实时出原文：正在说的那句用大字一个词一个词地出，说完这句再在下面给出译文，译文不再来回跳动 · Meeting captions show the original live like YouTube CC: the sentence in progress appears word by word in large type, and its translation follows once the sentence ends, without jumping around
-- 会议字幕支持中译英：点字幕条上的「EN → 中」切换方向，Knot 会记住上次选的 · Meeting captions can now go Chinese → English: click the “EN → 中” tag to switch, and Knot remembers your choice
-- 会议字幕的字幕条更大：默认显示更多句，旧的不会马上消失，可以往上滚动回看；拖边缘或四个角能调大小，鼠标移到边上会变成调大小的光标，右下角有拖动角标，位置和大小会记住 · The meeting captions bar is bigger: more lines on screen, older lines stay and can be scrolled back, and you can drag its edges or corners to resize it, with a resize cursor at the edges and a grip in the corner; position and size are remembered
-- 会议字幕换了新样子：毛玻璃深色字幕条，顶部有录制红点和「EN → 中」标签，最新一句放大加粗、旧的变淡，正在说的半句单独一行 · Meeting captions got a new look: a frosted dark bar with a live dot and an “EN → 中” tag, the latest line larger and brighter, older lines faded, and the sentence in progress on its own line
 ### 修复 · Fixed
 
-- 会议字幕听中文时，一口气说很久会变成一大段：现在边说边出，说完一句或攒够约 30 个字就先显示、先翻译，不再等整段说完；正在说的那行最多两行 · Chinese meeting captions no longer pile up into one huge block when someone talks without pausing: each sentence, or every 30 or so characters, shows up and gets translated as it is spoken, and the line in progress is capped at two lines
-- 会议字幕断句后不再有以逗号开头的行 · Meeting captions no longer start a line with a stray comma after a break
 - 系统翻译成简体中文时偶尔夹着几个繁体字，现在统一转成简体 · System translation into Simplified Chinese no longer mixes in a few Traditional characters
+
 ## 0.4.1 · 2026-12-15
 
 ### 修复 · Fixed
