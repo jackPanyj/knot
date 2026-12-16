@@ -1,6 +1,6 @@
 # Knot
 
-macOS 原生菜单栏工具：启动器 + 小组件、截图、录屏、翻译、剪贴板历史、钉图、两步验证码、问 AI。Swift 6（AppKit + SwiftUI），不依赖第三方库，最低 macOS 14。面向用户的说明见 `README.md` / `README.zh-CN.md`，更新历史见 `CHANGELOG.md`。
+macOS 原生菜单栏工具：启动器 + 小组件、截图、录屏、翻译、会议字幕、剪贴板历史、钉图、两步验证码、问 AI。Swift 6（AppKit + SwiftUI），不依赖第三方库，最低 macOS 14。面向用户的说明见 `README.md` / `README.zh-CN.md`，更新历史见 `CHANGELOG.md`。
 
 ## 目录
 
@@ -20,7 +20,7 @@ macOS 原生菜单栏工具：启动器 + 小组件、截图、录屏、翻译�
 | `Knot/TwoFactor` | TOTP、二维码识别、谷歌验证器导入 |
 | `Knot/Settings` | 设置窗口各页 |
 | `Knot/OCR` | 文字识别 |
-| `Knot/Captions` | 会议字幕：抓系统声音、离线语音识别（macOS 26）、整句系统翻译、底部字幕条 |
+| `Knot/Captions` | 会议字幕：抓系统声音、离线语音识别（macOS 26 的 SpeechTranscriber）、停顿处断句、说完一句再系统翻译、底部字幕条 |
 | `KnotTests` | Swift Testing 单元测试 |
 | `examples/widgets` | 小组件插件示例 |
 
@@ -53,6 +53,8 @@ scripts/release.sh 0.3.0  # 发版（见下）
 
 - **关掉的窗口不一定会被释放**：装了读屏幕的辅助功能工具时，显示过的窗口关掉后系统会继续引用它。所以「关窗就销毁、下次新建」会让内存越用越多；设置、剪贴板、翻译等窗口保持复用。正常使用内存稳定在 100 MB 左右，峰值异常时看日志里的 `memory peak` 行（带最近的操作）。
 - **截图冻结的屏幕画面在显卡内存里**，基本不计入 Knot 的内存。
+- **会议字幕的识别**：`SpeechTranscriber` 不认 `AnalysisContext.contextualStrings`（专业词提示只对 `DictationTranscriber` 有效，苹果论坛确认过），加词表没用。中文模型听英文能出字但拼错多，英文模型听中文是乱码，所以方向要用户选。识别器自己要等明显停顿才定句，连着说就一直攒，靠 `CutPolicy` 在停顿处调 `finalize(through:)` 主动断句；`.fastResults` 加 `prepareToAnalyze` 让第一个词约 1 秒出来。
+- **经 claude 命令行调 AI 很慢**：haiku 做「按上下文改错字」这类活会先思考上千个 token，`--effort low`、提示里要求直接答都压不下来，一批 6～13 秒，所以会议字幕没做 AI 纠错。
 - **启动器是不激活 App 的浮窗**（像 Spotlight）：从浮窗里打开别的窗口要先打开再关浮窗，并 `orderFrontRegardless()`，否则新窗口可能开在别的 App 后面或别的桌面上。
 - **App 级的 `NSEvent` 本地监听会影响所有窗口**：只该在某个视图里生效的监听（比如小组件的滚轮翻页）要自己判断鼠标位置，不在范围内就放行。
 - **设置页别把窗口撑高**：设置页里的文字别用 `.fixedSize(horizontal: false, vertical: true)`，算窗口最小尺寸时会按极窄的宽度量，一页的最小高度能变成上千点，整个设置窗口被撑高、内容上下溢出。`SettingsPageFitTests` 会逐页检查。
