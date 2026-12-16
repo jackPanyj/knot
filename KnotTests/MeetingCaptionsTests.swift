@@ -13,10 +13,10 @@ struct MeetingCaptionsModelTests {
         let id = m.apply("Hello everyone.", isFinal: true)
         #expect(id != nil)
         #expect(m.partial.isEmpty)
-        #expect(m.lines.map(\.english) == ["Hello everyone."])
-        #expect(m.lines[0].chinese == nil)
+        #expect(m.lines.map(\.original) == ["Hello everyone."])
+        #expect(m.lines[0].translated == nil)
         m.setTranslation(id!, "大家好。")
-        #expect(m.lines[0].chinese == "大家好。")
+        #expect(m.lines[0].translated == "大家好。")
     }
 
     /// 只留最近几句，旧的翻译回来也不出错
@@ -25,9 +25,9 @@ struct MeetingCaptionsModelTests {
         let first = m.apply("One.", isFinal: true)!
         _ = m.apply("Two.", isFinal: true)
         _ = m.apply("Three.", isFinal: true)
-        #expect(m.lines.map(\.english) == ["Two.", "Three."])
+        #expect(m.lines.map(\.original) == ["Two.", "Three."])
         m.setTranslation(first, "一。")
-        #expect(m.lines.allSatisfy { $0.chinese == nil })
+        #expect(m.lines.allSatisfy { $0.translated == nil })
     }
 
     /// 空白的结果不算一句
@@ -64,6 +64,44 @@ struct CaptionsHistoryTests {
         let m = CaptionsModel()
         for i in 0..<40 { m.apply("Line \(i).", isFinal: true) }
         #expect(m.lines.count >= 30)
-        #expect(m.lines.last?.english == "Line 39.")
+        #expect(m.lines.last?.original == "Line 39.")
+    }
+}
+
+struct CaptionDirectionTests {
+    @Test func englishToChinese() {
+        let d = CaptionDirection.enToZh
+        #expect(d.speechLocale.identifier == "en_US")
+        #expect(d.source.languageCode == .english)
+        #expect(d.target.languageCode == .chinese)
+        #expect(d.target.script == .hanSimplified)
+    }
+
+    @Test func chineseToEnglish() {
+        let d = CaptionDirection.zhToEn
+        #expect(d.speechLocale.identifier == "zh_CN")
+        #expect(d.source.languageCode == .chinese)
+        #expect(d.target.languageCode == .english)
+        #expect(d.toggled == .enToZh)
+        #expect(CaptionDirection.enToZh.toggled == .zhToEn)
+    }
+
+    /// 上次选的方向记住，默认英译中
+    @Test @MainActor func rememberedInSettings() {
+        let suite = "knot-captions-\(UUID().uuidString)"
+        let a = AppSettings(defaults: UserDefaults(suiteName: suite)!)
+        #expect(a.captionDirection == .enToZh)
+        a.captionDirection = .zhToEn
+        let b = AppSettings(defaults: UserDefaults(suiteName: suite)!)
+        #expect(b.captionDirection == .zhToEn)
+    }
+
+    /// 换方向时清掉旧字幕，免得中英两种混在一起
+    @Test @MainActor func switchingClearsLines() {
+        let m = CaptionsModel()
+        _ = m.apply("Hello.", isFinal: true)
+        m.direction = .zhToEn
+        #expect(m.lines.isEmpty)
+        #expect(m.direction == .zhToEn)
     }
 }

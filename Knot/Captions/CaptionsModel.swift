@@ -1,12 +1,37 @@
 import Foundation
 
+/// 字幕方向：听哪种语言、翻成哪种
+enum CaptionDirection: String, CaseIterable {
+    case enToZh, zhToEn
+
+    var speechLocale: Locale {
+        switch self {
+        case .enToZh: Locale(identifier: "en_US")
+        case .zhToEn: Locale(identifier: "zh_CN")
+        }
+    }
+    var source: Locale.Language {
+        switch self {
+        case .enToZh: Locale.Language(identifier: "en")
+        case .zhToEn: Locale.Language(identifier: "zh-Hans")
+        }
+    }
+    var target: Locale.Language {
+        switch self {
+        case .enToZh: Locale.Language(identifier: "zh-Hans")
+        case .zhToEn: Locale.Language(identifier: "en")
+        }
+    }
+    var toggled: CaptionDirection { self == .enToZh ? .zhToEn : .enToZh }
+}
+
 /// 会议字幕显示的内容：最近几句（英文 + 中文译文），加上还在说的半句
 @MainActor
 final class CaptionsModel: ObservableObject {
     struct Line: Identifiable, Equatable {
         let id: UUID
-        let english: String
-        var chinese: String?
+        let original: String
+        var translated: String?
     }
 
     @Published private(set) var lines: [Line] = []
@@ -14,6 +39,10 @@ final class CaptionsModel: ObservableObject {
     @Published private(set) var partial = ""
     /// 出错或状态提示（比如还没听到声音）
     @Published var status: String?
+    /// 换方向就清掉旧字幕
+    @Published var direction: CaptionDirection = .enToZh {
+        didSet { if direction != oldValue { lines = []; partial = "" } }
+    }
     private let maxLines: Int
 
     init(maxLines: Int = 50) { self.maxLines = maxLines }
@@ -25,7 +54,7 @@ final class CaptionsModel: ObservableObject {
         guard isFinal else { partial = t; return nil }
         partial = ""
         guard !t.isEmpty else { return nil }
-        let line = Line(id: UUID(), english: t)
+        let line = Line(id: UUID(), original: t)
         lines.append(line)
         if lines.count > maxLines { lines.removeFirst(lines.count - maxLines) }
         status = nil
@@ -34,7 +63,7 @@ final class CaptionsModel: ObservableObject {
 
     func setTranslation(_ id: UUID, _ text: String) {
         guard let i = lines.firstIndex(where: { $0.id == id }) else { return }
-        lines[i].chinese = text
+        lines[i].translated = text
     }
 
     func reset() {

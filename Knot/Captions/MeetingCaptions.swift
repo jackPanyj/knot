@@ -3,10 +3,16 @@ import AVFoundation
 import ScreenCaptureKit
 import SwiftUI
 
-/// 会议字幕：听电脑里播放的声音（会议软件里对方的声音），英文实时转文字，整句翻成中文
+/// 会议字幕：听电脑里播放的声音（会议软件里对方的声音），实时转文字，整句翻译（英译中或中译英）
 @MainActor
 final class MeetingCaptions {
     let model = CaptionsModel()
+    private let settings: AppSettings
+
+    init(settings: AppSettings) {
+        self.settings = settings
+        model.direction = settings.captionDirection
+    }
     private(set) var isRunning = false
     var onChange: () -> Void = {}
     private var session: AnyObject?
@@ -32,12 +38,30 @@ final class MeetingCaptions {
         isRunning = true
         model.reset()
         model.status = String(localized: "正在准备…")
-        let p = panel ?? CaptionsPanel(model: model, close: { [weak self] in self?.stop() })
+        let p = panel ?? CaptionsPanel(model: model, close: { [weak self] in self?.stop() },
+                                       switchDirection: { [weak self] in self?.switchDirection() })
         panel = p
         p.showAtBottom()
         onChange()
-        knotLog("captions start")
-        let s = CaptionsSession(model: model)
+        startSession()
+    }
+
+    /// 点字幕条上的「EN → 中」：换方向，记住，正开着就换一路识别重新开始
+    func switchDirection() {
+        let next = model.direction.toggled
+        settings.captionDirection = next
+        model.direction = next
+        guard isRunning else { return }
+        if #available(macOS 26, *), let s = session as? CaptionsSession { Task { await s.stop() } }
+        session = nil
+        startSession()
+    }
+
+    private func startSession() {
+        guard #available(macOS 26, *) else { return }
+        model.status = String(localized: "正在准备…")
+        knotLog("captions start \(model.direction.rawValue)")
+        let s = CaptionsSession(model: model, direction: model.direction)
         session = s
         Task {
             do {
@@ -69,13 +93,15 @@ private final class CaptionsSession {
     private var transcriber: LiveTranscriber?
     private var tap: SystemAudioTap?
     private let translator = AppleTranslationEngine()
-    private let source = Locale.Language(identifier: "en")
-    private let target = Locale.Language(identifier: "zh-Hans")
+    private let direction: CaptionDirection
 
-    init(model: CaptionsModel) { self.model = model }
+    init(model: CaptionsModel, direction: CaptionDirection) {
+        self.model = model
+        self.direction = direction
+    }
 
     func start() async throws {
-        let (t, format) = try await LiveTranscriber.prepare(locale: Locale(identifier: "en_US"))
+        let (t, format) = try await LiveTranscriber.prepare(locale: direction.speechLocale)
         let lt = LiveTranscriber(transcriber: t, format: format)
         transcriber = lt
         try await lt.start { [weak self] text, isFinal in
@@ -87,16 +113,19 @@ private final class CaptionsSession {
     }
 
     private func receive(_ text: String, isFinal: Bool) {
+        guard model.direction == direction else { return }   // 已经换了方向，旧的一路晚到的结果不要
         guard let id = model.apply(text, isFinal: isFinal) else { return }
-        let english = model.lines.last?.english ?? text
+        let original = model.lines.last?.original ?? text
+        let (source, target) = (direction.source, direction.target)
         Task {
             do {
                 var last = ""
-                for try await p in translator.translate(english, from: source, to: target) { last = p }
+                for try await p in translator.translate(original, from: source, to: target) { last = p }
+                guard model.direction == direction else { return }
                 model.setTranslation(id, last)
             } catch {
                 if case TranslationError.languagePackNotInstalled? = error as? TranslationError {
-                    model.status = String(localized: "英译中语言包还没下载：设置 → 翻译 → 系统翻译 里下载")
+                    model.status = String(localized: "翻译语言包还没下载：设置 → 翻译 → 系统翻译 里下载")
                 } else {
                     knotLog("captions translate failed: \(error.localizedDescription)", level: "warn")
                 }
@@ -165,7 +194,7 @@ private final class SystemAudioTap: NSObject, SCStreamOutput, @unchecked Sendabl
 final class CaptionsPanel: NSPanel {
     static let autosaveName = "KnotMeetingCaptions"
 
-    init(model: CaptionsModel, close: @escaping () -> Void) {
+    init(model: CaptionsModel, close: @escaping () -> Void, switchDirection: @escaping () -> Void) {
         super.init(contentRect: NSRect(origin: .zero, size: CaptionsView.defaultSize),
                    styleMask: [.borderless, .nonactivatingPanel, .resizable], backing: .buffered, defer: false)
         level = .statusBar
@@ -177,7 +206,7 @@ final class CaptionsPanel: NSPanel {
         isReleasedWhenClosed = false
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
         minSize = CaptionsView.minSize
-        contentView = NSHostingView(rootView: CaptionsView(model: model, close: close))
+        contentView = NSHostingView(rootView: CaptionsView(model: model, close: close, switchDirection: switchDirection))
     }
 
     override var canBecomeKey: Bool { false }
@@ -198,6 +227,7 @@ final class CaptionsPanel: NSPanel {
 struct CaptionsView: View {
     @ObservedObject var model: CaptionsModel
     var close: () -> Void
+    var switchDirection: () -> Void = {}
     @State private var hover = false
     @State private var pulse = false
 
@@ -231,10 +261,19 @@ struct CaptionsView: View {
                 .animation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true), value: pulse)
                 .onAppear { pulse = true }
             Text("会议字幕").font(.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.85))
-            Text("EN → 中").font(.system(size: 10.5, weight: .semibold, design: .rounded))
-                .foregroundStyle(.white.opacity(0.6))
-                .padding(.horizontal, 7).padding(.vertical, 2)
-                .background(Capsule().fill(.white.opacity(0.10)))
+            Button(action: switchDirection) {
+                HStack(spacing: 4) {
+                    Text(model.direction == .enToZh ? "EN → 中" : "中 → EN")
+                    Image(systemName: "arrow.left.arrow.right").font(.system(size: 8.5, weight: .bold)).opacity(hover ? 0.9 : 0.5)
+                }
+                .font(.system(size: 10.5, weight: .semibold, design: .rounded))
+                .foregroundStyle(.white.opacity(hover ? 0.9 : 0.65))
+                .padding(.horizontal, 8).padding(.vertical, 3)
+                .background(Capsule().fill(.white.opacity(hover ? 0.18 : 0.10)))
+                .contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
+            .help(String(localized: "切换翻译方向：英译中 / 中译英"))
             if let status = model.status, !model.lines.isEmpty {
                 Label(status, systemImage: "exclamationmark.triangle.fill")
                     .font(.system(size: 11)).foregroundStyle(.orange).lineLimit(1)
@@ -303,10 +342,10 @@ private struct CaptionLineView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text(line.english)
+            Text(line.original)
                 .font(.system(size: 13.5))
                 .foregroundStyle(.white.opacity(latest ? 0.62 : 0.45))
-            Text(line.chinese ?? "…")
+            Text(line.translated ?? "…")
                 .font(.system(size: latest ? 23 : 19, weight: latest ? .semibold : .medium))
                 .foregroundStyle(.white.opacity(latest ? 1 : 0.78))
         }

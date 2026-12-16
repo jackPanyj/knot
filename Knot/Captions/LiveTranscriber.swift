@@ -26,7 +26,8 @@ final class LiveTranscriber: @unchecked Sendable {
     static func prepare(locale: Locale) async throws -> (SpeechTranscriber, AVAudioFormat) {
         guard let match = await SpeechTranscriber.supportedLocale(equivalentTo: locale) else { throw Failure.unsupportedLocale }
         let t = SpeechTranscriber(locale: match, transcriptionOptions: [], reportingOptions: [.volatileResults], attributeOptions: [])
-        if let request = try await AssetInventory.assetInstallationRequest(supporting: [t]) {
+        if await AssetInventory.status(forModules: [t]) != .installed,
+           let request = try await AssetInventory.assetInstallationRequest(supporting: [t]) {
             knotLog("captions: downloading speech model for \(match.identifier)")
             try await request.downloadAndInstall()
         }

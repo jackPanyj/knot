@@ -1453,6 +1453,22 @@
         }
       }
     },
+    "中 → EN": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ZH → EN"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中 → EN"
+          }
+        }
+      }
+    },
     "中文翻成英文，其他语言翻成简体中文": {
       "localizations": {
         "en": {
@@ -2169,6 +2185,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "出错：%@"
+          }
+        }
+      }
+    },
+    "切换翻译方向：英译中 / 中译英": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch direction: English → Chinese / Chinese → English"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切换翻译方向：英译中 / 中译英"
           }
         }
       }
@@ -7553,6 +7585,22 @@
         }
       }
     },
+    "翻译语言包还没下载：设置 → 翻译 → 系统翻译 里下载": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The translation language isn’t downloaded yet: download it in Settings → Translation → System Translation"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "翻译语言包还没下载：设置 → 翻译 → 系统翻译 里下载"
+          }
+        }
+      }
+    },
     "背景美化": {
       "localizations": {
         "en": {
@@ -7789,22 +7837,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "英"
-          }
-        }
-      }
-    },
-    "英译中语言包还没下载：设置 → 翻译 → 系统翻译 里下载": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The English–Chinese language isn’t downloaded yet: download it in Settings → Translation → System Translation"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "英译中语言包还没下载：设置 → 翻译 → 系统翻译 里下载"
           }
         }
       }

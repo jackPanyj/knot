@@ -15,7 +15,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var scriptWatcher: ScriptWatcher?
     private let hyperKey = HyperKeyController()
     private let keepAwake = KeepAwake()
-    private let captions = MeetingCaptions()
+    private lazy var captions = MeetingCaptions(settings: settings)
     /// 已知会抢同一快捷键、且正在运行的 App
     private(set) var hotkeyConflicts: [HotkeyAction: String] = [:]
     private var pinnedWidgets: PinnedWidgets?
