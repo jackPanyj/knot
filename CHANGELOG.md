@@ -12,6 +12,7 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 
 ### 改进 · Improved
 
+- 会议字幕换了新样子：毛玻璃深色字幕条，顶部有录制红点和「EN → 中」标签，最新一句放大加粗、旧的变淡，正在说的半句单独一行 · Meeting captions got a new look: a frosted dark bar with a live dot and an “EN → 中” tag, the latest line larger and brighter, older lines faded, and the sentence in progress on its own line
 ### 修复 · Fixed
 
 ## 0.4.1 · 2026-12-15

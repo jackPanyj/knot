@@ -717,6 +717,22 @@
         }
       }
     },
+    "EN → 中": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EN → ZH"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EN → 中"
+          }
+        }
+      }
+    },
     "GIF 已复制": {
       "localizations": {
         "en": {

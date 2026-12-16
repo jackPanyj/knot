@@ -164,7 +164,7 @@ private final class SystemAudioTap: NSObject, SCStreamOutput, @unchecked Sendabl
 /// 屏幕下方的字幕条：不抢焦点，所有桌面都在，可以拖动
 final class CaptionsPanel: NSPanel {
     init(model: CaptionsModel, close: @escaping () -> Void) {
-        super.init(contentRect: NSRect(x: 0, y: 0, width: 760, height: 170), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        super.init(contentRect: NSRect(origin: .zero, size: CaptionsView.size), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         level = .statusBar
         isOpaque = false
         backgroundColor = .clear
@@ -192,36 +192,96 @@ struct CaptionsView: View {
     @ObservedObject var model: CaptionsModel
     var close: () -> Void
     @State private var hover = false
+    @State private var pulse = false
+
+    static let size = CGSize(width: 720, height: 196)
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            ForEach(model.lines) { line in
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(line.english).font(.system(size: 13)).foregroundStyle(.white.opacity(0.6)).lineLimit(2)
-                    Text(line.chinese ?? "…").font(.system(size: 20, weight: .medium)).foregroundStyle(.white).lineLimit(2)
-                }
-            }
-            if !model.partial.isEmpty {
-                Text(model.partial).font(.system(size: 13)).foregroundStyle(.white.opacity(0.85)).lineLimit(2)
-            } else if let status = model.status, model.lines.isEmpty {
-                Text(status).font(.system(size: 14)).foregroundStyle(.white.opacity(0.7))
-            } else if let status = model.status {
-                Text(status).font(.system(size: 12)).foregroundStyle(.orange)
+        VStack(alignment: .leading, spacing: 0) {
+            header
+            Spacer(minLength: 6)
+            content
+        }
+        .padding(.horizontal, 22).padding(.top, 14).padding(.bottom, 18)
+        .frame(width: Self.size.width, height: Self.size.height, alignment: .topLeading)
+        .background {
+            ZStack {
+                RoundedRectangle(cornerRadius: 20, style: .continuous).fill(.ultraThinMaterial)
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .fill(LinearGradient(colors: [Color(white: 0.08).opacity(0.78), Color(white: 0.02).opacity(0.86)], startPoint: .top, endPoint: .bottom))
+                RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(.white.opacity(0.10), lineWidth: 1)
             }
         }
-        .padding(.horizontal, 18).padding(.vertical, 14)
-        .frame(width: 760, height: 170, alignment: .bottomLeading)
-        .clipped()
-        .background(RoundedRectangle(cornerRadius: 14).fill(.black.opacity(0.72)))
-        .overlay(alignment: .topTrailing) {
-            if hover {
-                Button(action: close) {
-                    Image(systemName: "xmark").font(.system(size: 11, weight: .bold)).foregroundStyle(.white.opacity(0.8))
-                        .frame(width: 22, height: 22).background(Circle().fill(.white.opacity(0.15)))
-                }
-                .buttonStyle(.plain).padding(8).help(String(localized: "关闭会议字幕"))
-            }
-        }
+        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .environment(\.colorScheme, .dark)
         .onHover { hover = $0 }
+        .animation(.easeOut(duration: 0.25), value: model.lines)
+        .animation(.easeOut(duration: 0.15), value: model.partial)
+    }
+
+    private var header: some View {
+        HStack(spacing: 8) {
+            Circle().fill(Color.red).frame(width: 7, height: 7)
+                .opacity(pulse ? 0.35 : 1)
+                .animation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true), value: pulse)
+                .onAppear { pulse = true }
+            Text("会议字幕").font(.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.85))
+            Text("EN → 中").font(.system(size: 10.5, weight: .semibold, design: .rounded))
+                .foregroundStyle(.white.opacity(0.6))
+                .padding(.horizontal, 7).padding(.vertical, 2)
+                .background(Capsule().fill(.white.opacity(0.10)))
+            Spacer()
+            Button(action: close) {
+                Image(systemName: "xmark").font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(.white.opacity(hover ? 0.85 : 0.4))
+                    .frame(width: 22, height: 22)
+                    .background(Circle().fill(.white.opacity(hover ? 0.14 : 0.06)))
+            }
+            .buttonStyle(.plain)
+            .help(String(localized: "关闭会议字幕"))
+        }
+    }
+
+    @ViewBuilder private var content: some View {
+        if model.lines.isEmpty, model.partial.isEmpty {
+            HStack(spacing: 10) {
+                Image(systemName: "waveform").font(.system(size: 18, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.5))
+                    .symbolEffect(.variableColor.iterative, options: .repeating)
+                Text(model.status ?? String(localized: "正在听电脑里的声音…"))
+                    .font(.system(size: 15)).foregroundStyle(.white.opacity(0.6))
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        } else {
+            VStack(alignment: .leading, spacing: 12) {
+                ForEach(Array(model.lines.enumerated()), id: \.element.id) { i, line in
+                    let latest = i == model.lines.count - 1 && model.partial.isEmpty
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(line.english)
+                            .font(.system(size: latest ? 13.5 : 12.5))
+                            .foregroundStyle(.white.opacity(latest ? 0.6 : 0.38))
+                            .lineLimit(1).truncationMode(.head)
+                        Text(line.chinese ?? "…")
+                            .font(.system(size: latest ? 22 : 17, weight: latest ? .semibold : .medium))
+                            .foregroundStyle(.white.opacity(latest ? 1 : 0.55))
+                            .lineLimit(latest ? 2 : 1).truncationMode(.head)
+                    }
+                    .transition(.asymmetric(insertion: .move(edge: .bottom).combined(with: .opacity), removal: .opacity))
+                }
+                if !model.partial.isEmpty {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Capsule().fill(Color.accentColor).frame(width: 3, height: 14)
+                        Text(model.partial).font(.system(size: 15, weight: .medium))
+                            .foregroundStyle(.white.opacity(0.9))
+                            .lineLimit(2).truncationMode(.head)
+                    }
+                }
+                if let status = model.status, !model.lines.isEmpty {
+                    Label(status, systemImage: "exclamationmark.triangle.fill")
+                        .font(.system(size: 11.5)).foregroundStyle(.orange)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+        }
     }
 }
