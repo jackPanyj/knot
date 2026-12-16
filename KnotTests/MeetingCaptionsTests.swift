@@ -1,5 +1,6 @@
 import Testing
 import Foundation
+import AVFoundation
 @testable import Knot
 
 @MainActor
@@ -322,5 +323,73 @@ struct MixedSegmentSplitTests {
         let parts = CaptionSplitter.split(s) { CaptionDirection.auto.maxLineLength(for: $0) }
         #expect(parts.first == "Let's review the release plan for next week, okay?")
         #expect(parts.dropFirst().allSatisfy { $0.count <= 30 })
+    }
+}
+
+struct TypewriterTests {
+    /// 接着往后说：从已显示的地方往后一个字一个字补
+    @Test func extendsFromShownPrefix() {
+        #expect(Typewriter.start(shown: "Hello ev", target: "Hello everyone") == 8)
+    }
+
+    /// 前面被改了（识别修正）：从改动的地方往后打
+    @Test func retypesFromRevision() {
+        #expect(Typewriter.start(shown: "Hello ever", target: "Hello, Everett") == 5)
+    }
+
+    /// 换了一句：从头打
+    @Test func newSentenceTypesFromStart() {
+        #expect(Typewriter.start(shown: "and then answer", target: "So what") == 0)
+    }
+
+    /// 一次来很多字：每步多打几个，整段 0.3 秒内打完
+    @Test func stepSizeKeepsUp() {
+        #expect(Typewriter.step(remaining: 5) == 1)
+        #expect(Typewriter.step(remaining: 60) > 1)
+    }
+}
+
+struct CutPolicyTests {
+    /// 太短不切
+    @Test func shortDraftNeverCut() {
+        #expect(!CutPolicy.shouldCut(text: "你好", held: 10, quiet: 2, stalled: 2))
+        #expect(!CutPolicy.shouldCut(text: "Hi there", held: 10, quiet: 2, stalled: 2))
+    }
+
+    /// 够长且有短暂安静：切在停顿处
+    @Test func cutsOnPauseWhenLong() {
+        let zh = String(repeating: "微博热搜", count: 7)   // 28 字
+        #expect(CutPolicy.shouldCut(text: zh, held: 3, quiet: 0.35, stalled: 0))
+        #expect(!CutPolicy.shouldCut(text: zh, held: 3, quiet: 0.1, stalled: 0))
+        let en = "so many learners get stuck in this exhausting loop where they hear"
+        #expect(CutPolicy.shouldCut(text: en, held: 3, quiet: 0.35, stalled: 0))
+    }
+
+    /// 说了很久还没停：停顿要求放宽
+    @Test func longHeldNeedsShorterPause() {
+        let zh = String(repeating: "微博热搜", count: 7)
+        #expect(CutPolicy.shouldCut(text: zh, held: 9, quiet: 0.16, stalled: 0))
+    }
+
+    /// 文字一阵子没变（卡住了）：也切
+    @Test func cutsWhenStalled() {
+        let zh = String(repeating: "微博热搜", count: 7)
+        #expect(CutPolicy.shouldCut(text: zh, held: 3, quiet: 0, stalled: 1.3))
+        #expect(CutPolicy.shouldCut(text: zh, held: 9, quiet: 0, stalled: 0.7))
+        #expect(!CutPolicy.shouldCut(text: zh, held: 3, quiet: 0, stalled: 0.7))
+    }
+}
+
+struct AudioLevelTests {
+    /// 安静和说话的音量分得开
+    @Test func rmsSeparatesSilenceFromSpeech() {
+        let f = AVAudioFormat(standardFormatWithSampleRate: 16_000, channels: 1)!
+        let quiet = AVAudioPCMBuffer(pcmFormat: f, frameCapacity: 1600)!
+        quiet.frameLength = 1600
+        let loud = AVAudioPCMBuffer(pcmFormat: f, frameCapacity: 1600)!
+        loud.frameLength = 1600
+        for i in 0..<1600 { loud.floatChannelData![0][i] = sin(Float(i) * 0.2) * 0.3 }
+        #expect(AudioLevel.rms(quiet) < AudioLevel.quietThreshold)
+        #expect(AudioLevel.rms(loud) > AudioLevel.quietThreshold)
     }
 }

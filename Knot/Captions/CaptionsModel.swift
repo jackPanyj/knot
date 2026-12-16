@@ -204,3 +204,16 @@ enum CaptionSplitter {
         return out
     }
 }
+
+/// 什么时候让识别器把正在说的这句定下来：够长了，并且碰到短暂的安静或文字一阵子没变。
+/// 识别器自己要等明显的停顿才定句，连着说就一直攒；主动在停顿处定句，断句更自然、译文也更早出来。
+enum CutPolicy {
+    /// held：这半句说了多久；quiet：最近连续安静多久；stalled：文字多久没变（秒）
+    static func shouldCut(text: String, held: Double, quiet: Double, stalled: Double) -> Bool {
+        let long = CaptionDirection.looksChinese(text) ? text.count >= 24 : text.split(separator: " ").count >= 10
+        guard long else { return false }
+        let pauseNeeded = held >= 8 ? 0.15 : 0.3
+        if quiet >= pauseNeeded { return true }
+        return stalled >= (held >= 8 ? 0.6 : 1.2)
+    }
+}

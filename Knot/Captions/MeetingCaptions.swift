@@ -143,6 +143,7 @@ private final class CaptionsSession {
     }
 
     func start() async throws {
+        startCutter()
         let lt = try await makeTranscriber(for: .them)
         let tap = SystemAudioTap { [weak lt] buffer in lt?.append(buffer) }
         self.tap = tap
@@ -202,7 +203,47 @@ private final class CaptionsSession {
         }
     }
 
+    /// 每 0.2 秒看一下：正在说的这句够长、碰到停顿或卡住了，就让识别器在这里定句
+    private var cutter: Task<Void, Never>?
+    private var draftStarted: [CaptionsModel.Speaker: Date] = [:]
+    private var draftChanged: [CaptionsModel.Speaker: (text: String, at: Date)] = [:]
+    private var cutAt: [CaptionsModel.Speaker: String] = [:]
+    private var cutting: Set<CaptionsModel.Speaker> = []
+
+    private func startCutter() {
+        cutter = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(200))
+                self?.checkCuts()
+            }
+        }
+    }
+
+    private func checkCuts() {
+        let now = Date()
+        for (speaker, lt) in transcribers {
+            let text = model.partial(speaker)
+            guard !text.isEmpty else { draftStarted[speaker] = nil; draftChanged[speaker] = nil; continue }
+            let started = draftStarted[speaker] ?? now
+            draftStarted[speaker] = started
+            if draftChanged[speaker]?.text != text { draftChanged[speaker] = (text, now) }
+            guard cutAt[speaker] != text, !cutting.contains(speaker) else { continue }   // 切过这一版、或上一次还没返回，就等
+            let stalled = now.timeIntervalSince(draftChanged[speaker]?.at ?? now)
+            if CutPolicy.shouldCut(text: text, held: now.timeIntervalSince(started), quiet: lt.clock.quiet, stalled: stalled) {
+                cutAt[speaker] = text
+                draftStarted[speaker] = nil
+                cutting.insert(speaker)
+                Task { [weak self] in
+                    await lt.cut()
+                    self?.cutting.remove(speaker)
+                }
+            }
+        }
+    }
+
     func stop() async {
+        cutter?.cancel()
+        cutter = nil
         mic?.stop()
         mic = nil
         await tap?.stop()
@@ -513,16 +554,30 @@ private struct LiveCaption: View {
 
     private var tint: Color { speaker == .me ? CaptionsView.meColor : .white }
 
+    @State private var shown = ""
+
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             if label { SpeakerLabel(speaker: speaker) }
             // 光标接在最后一个字后面（折行时也跟着走），每 0.6 秒闪一下
             TimelineView(.periodic(from: .now, by: 0.6)) { ctx in
                 let on = Int(ctx.date.timeIntervalSinceReferenceDate / 0.6) % 2 == 0
-                (Text(text).foregroundColor(tint.opacity(0.95))
+                (Text(shown).foregroundColor(tint.opacity(0.95))
                  + Text(" ▍").foregroundColor(tint.opacity(on ? 0.7 : 0.15)))
                     .font(.system(size: 22, weight: .semibold))
                     .lineLimit(2).truncationMode(.head)
+            }
+        }
+        // 新识别出的字像打字一样一个个出来；识别改了前面的字，从改的地方重打
+        .task(id: text) {
+            let target = Array(text)
+            var n = Typewriter.start(shown: shown, target: text)
+            shown = String(target.prefix(n))
+            while n < target.count {
+                try? await Task.sleep(for: .milliseconds(Typewriter.tickMilliseconds))
+                if Task.isCancelled { return }
+                n = min(target.count, n + Typewriter.step(remaining: target.count - n))
+                shown = String(target.prefix(n))
             }
         }
         .fixedSize(horizontal: false, vertical: true)
@@ -559,4 +614,16 @@ private struct ResizeGrip: View {
         .frame(width: 12, height: 12)
         .help(String(localized: "拖边缘可以调大小"))
     }
+}
+
+/// 打字效果：从已经显示的地方往后补；一次来很多字就每步多打几个，0.3 秒内打完
+enum Typewriter {
+    static let tickMilliseconds = 20
+
+    /// 从新旧文字相同的部分之后开始打
+    static func start(shown: String, target: String) -> Int {
+        zip(shown, target).prefix { $0 == $1 }.count
+    }
+
+    static func step(remaining: Int) -> Int { max(1, remaining / 15) }
 }

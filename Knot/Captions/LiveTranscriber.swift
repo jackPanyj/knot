@@ -21,11 +21,15 @@ final class LiveTranscriber: @unchecked Sendable {
     private let format: AVAudioFormat
     private var converter: AVAudioConverter?
     private var resultsTask: Task<Void, Never>?
+    /// 送进识别器的音频总长、最后一次有声音的时刻（秒，识别器的时间轴）；音频线程写、主线程读
+    private let lock = NSLock()
+    private var fedSeconds = 0.0
+    private var lastLoudSeconds = 0.0
 
     /// 语言模型没下载时先下载（英文一般系统已经有了）
     static func prepare(locale: Locale) async throws -> (SpeechTranscriber, AVAudioFormat) {
         guard let match = await SpeechTranscriber.supportedLocale(equivalentTo: locale) else { throw Failure.unsupportedLocale }
-        let t = SpeechTranscriber(locale: match, transcriptionOptions: [], reportingOptions: [.volatileResults], attributeOptions: [])
+        let t = SpeechTranscriber(locale: match, transcriptionOptions: [], reportingOptions: [.volatileResults, .fastResults], attributeOptions: [])
         if await AssetInventory.status(forModules: [t]) != .installed,
            let request = try await AssetInventory.assetInstallationRequest(supporting: [t]) {
             knotLog("captions: downloading speech model for \(match.identifier)")
@@ -53,11 +57,34 @@ final class LiveTranscriber: @unchecked Sendable {
                 knotLog("captions: results ended: \(error.localizedDescription)", level: "warn")
             }
         }
+        try? await analyzer.prepareToAnalyze(in: format)   // 先把模型载好，第一个字出得快
         try await analyzer.start(inputSequence: inputStream)
+    }
+
+    /// 已经送进去多少秒、最近连续安静了多久
+    var clock: (fed: Double, quiet: Double) {
+        lock.lock(); defer { lock.unlock() }
+        return (fedSeconds, fedSeconds - lastLoudSeconds)
+    }
+
+    /// 让识别器把到现在为止的话定下来（在停顿处断句）
+    func cut() async {
+        let fed = clock.fed
+        try? await analyzer.finalize(through: CMTime(seconds: fed, preferredTimescale: 1000))
+    }
+
+    private func note(_ buffer: AVAudioPCMBuffer) {
+        let seconds = Double(buffer.frameLength) / buffer.format.sampleRate
+        let loud = AudioLevel.rms(buffer) >= AudioLevel.quietThreshold
+        lock.lock()
+        fedSeconds += seconds
+        if loud { lastLoudSeconds = fedSeconds }
+        lock.unlock()
     }
 
     /// 任意格式的音频进来，转成识别要的格式再喂
     func append(_ buffer: AVAudioPCMBuffer) {
+        note(buffer)
         if buffer.format == format { input.yield(AnalyzerInput(buffer: buffer)); return }
         if converter == nil || converter?.inputFormat != buffer.format {
             converter = AVAudioConverter(from: buffer.format, to: format)
@@ -87,5 +114,24 @@ final class LiveTranscriber: @unchecked Sendable {
         input.finish()
         await analyzer.cancelAndFinishNow()
         resultsTask?.cancel()
+    }
+}
+
+/// 一段音频的响度（均方根），用来判断是不是在停顿
+enum AudioLevel {
+    static let quietThreshold: Float = 0.008
+
+    static func rms(_ b: AVAudioPCMBuffer) -> Float {
+        let n = Int(b.frameLength)
+        guard n > 0 else { return 0 }
+        var sum: Float = 0
+        if let f = b.floatChannelData?[0] {
+            for i in 0..<n { sum += f[i] * f[i] }
+        } else if let s = b.int16ChannelData?[0] {
+            for i in 0..<n { let v = Float(s[i]) / 32768; sum += v * v }
+        } else {
+            return 1   // 不认识的格式：当作有声音，不触发断句
+        }
+        return (sum / Float(n)).squareRoot()
     }
 }
