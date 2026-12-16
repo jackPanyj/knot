@@ -23,7 +23,7 @@ enum CaptionDirection: String, CaseIterable {
         }
     }
     /// 一行字幕最长多少字：中文识别要等停顿才给一整段，太长就拆
-    var maxLineLength: Int { self == .zhToEn ? 40 : 160 }
+    var maxLineLength: Int { self == .zhToEn ? 30 : 160 }   // 中文识别中途几乎不带逗号，30 字约 6 秒
     var toggled: CaptionDirection { self == .enToZh ? .zhToEn : .enToZh }
 }
 
@@ -43,24 +43,42 @@ final class CaptionsModel: ObservableObject {
     @Published var status: String?
     /// 换方向就清掉旧字幕
     @Published var direction: CaptionDirection = .enToZh {
-        didSet { if direction != oldValue { lines = []; partial = "" } }
+        didSet { if direction != oldValue { lines = []; partial = ""; committed = "" } }
     }
     private let maxLines: Int
 
     init(maxLines: Int = 50) { self.maxLines = maxLines }
 
-    /// 识别结果进来：说完的一段按句子拆成几行，返回这几行的 id，好把译文对上
+    /// 这一段里已经定下来变成字幕行的部分（识别要等停顿才给整段，不能干等）
+    private var committed = ""
+
+    /// 识别结果进来：完整的句子马上变成字幕行（不等整段说完），返回新行的 id，好把译文对上
     @discardableResult
     func apply(_ text: String, isFinal: Bool) -> [UUID] {
         let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard isFinal else { partial = t; return [] }
-        partial = ""
-        let added = CaptionSplitter.split(t, maxLength: direction.maxLineLength).map { Line(id: UUID(), original: $0) }
-        guard !added.isEmpty else { return [] }
+        let pending = Self.dropCommitted(committed, from: t)
+        var pieces = CaptionSplitter.split(pending, maxLength: direction.maxLineLength)
+        if isFinal {
+            partial = ""
+            committed = ""
+        } else {
+            // 最后一块可能还没说完，留着当半句；前面的都是完整的句子或攒够长度的
+            partial = pieces.popLast() ?? ""
+            committed += pieces.joined()
+        }
+        guard !pieces.isEmpty else { return [] }
+        let added = pieces.map { Line(id: UUID(), original: $0) }
         lines.append(contentsOf: added)
         if lines.count > maxLines { lines.removeFirst(lines.count - maxLines) }
         status = nil
         return added.map(\.id)
+    }
+
+    /// 去掉已经定下来的开头；识别中途改了前面的字，就按字数跳过
+    private static func dropCommitted(_ committed: String, from text: String) -> String {
+        guard !committed.isEmpty else { return text }
+        let rest = text.hasPrefix(committed) ? text.dropFirst(committed.count) : text.dropFirst(min(committed.count, text.count))
+        return String(rest).trimmingCharacters(in: .whitespaces)
     }
 
     func line(_ id: UUID) -> Line? { lines.first { $0.id == id } }
@@ -73,6 +91,7 @@ final class CaptionsModel: ObservableObject {
     func reset() {
         lines = []
         partial = ""
+        committed = ""
         status = nil
     }
 }

@@ -186,3 +186,52 @@ struct CaptionSplitterTests {
         #expect(m.lines.map(\.original) == ["你觉得难找吗？", "我觉得还可以。"])
     }
 }
+
+@MainActor
+struct EarlyCommitTests {
+    /// 还没说完的这段里已经有完整的一句：先定下来，剩下的继续当半句
+    @Test func commitsFinishedSentencesFromPartial() {
+        let m = CaptionsModel()
+        m.direction = .zhToEn
+        #expect(m.apply("你好吗？我很", isFinal: false).count == 1)
+        #expect(m.lines.map(\.original) == ["你好吗？"])
+        #expect(m.partial == "我很")
+        #expect(m.apply("你好吗？我很好。他", isFinal: false).count == 1)
+        #expect(m.lines.map(\.original) == ["你好吗？", "我很好。"])
+        #expect(m.partial == "他")
+        // 整段结束：只补上还没定下来的部分
+        #expect(m.apply("你好吗？我很好。他也好。", isFinal: true).count == 1)
+        #expect(m.lines.map(\.original) == ["你好吗？", "我很好。", "他也好。"])
+        #expect(m.partial.isEmpty)
+    }
+
+    /// 识别过程中前面的字被改了：按已定下来的字数跳过，不重复
+    @Test func revisedPrefixIsNotRepeated() {
+        let m = CaptionsModel()
+        m.direction = .zhToEn
+        m.apply("你好嗎？我", isFinal: false)
+        m.apply("你好吗？我很好。", isFinal: true)
+        #expect(m.lines.map(\.original) == ["你好嗎？", "我很好。"])
+    }
+
+    /// 一直不停顿、没有标点：攒够长度也先定下来
+    @Test func commitsLongRunWithoutPunctuation() {
+        let m = CaptionsModel()
+        m.direction = .zhToEn
+        let run = String(repeating: "微博热搜", count: 12)   // 48 字
+        let ids = m.apply(run, isFinal: false)
+        #expect(ids.count == 1)
+        #expect(m.lines[0].original.count == 30)
+        #expect(m.partial.count == 18)
+    }
+
+    /// 下一段从头开始算
+    @Test func nextSegmentStartsFresh() {
+        let m = CaptionsModel()
+        m.direction = .zhToEn
+        m.apply("第一段。", isFinal: true)
+        m.apply("第二段。还", isFinal: false)
+        #expect(m.lines.map(\.original) == ["第一段。", "第二段。"])
+        #expect(m.partial == "还")
+    }
+}

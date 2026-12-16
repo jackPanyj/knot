@@ -17,7 +17,7 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 - 会议字幕换了新样子：毛玻璃深色字幕条，顶部有录制红点和「EN → 中」标签，最新一句放大加粗、旧的变淡，正在说的半句单独一行 · Meeting captions got a new look: a frosted dark bar with a live dot and an “EN → 中” tag, the latest line larger and brighter, older lines faded, and the sentence in progress on its own line
 ### 修复 · Fixed
 
-- 会议字幕听中文时，一口气说很久会变成一大段：现在按句子拆开一句一句显示、一句一句翻，正在说的那行最多两行 · Chinese meeting captions no longer pile up into one huge block when someone talks without pausing: they are split into sentences, each translated on its own, and the line in progress is capped at two lines
+- 会议字幕听中文时，一口气说很久会变成一大段：现在边说边出，说完一句或攒够约 30 个字就先显示、先翻译，不再等整段说完；正在说的那行最多两行 · Chinese meeting captions no longer pile up into one huge block when someone talks without pausing: each sentence, or every 30 or so characters, shows up and gets translated as it is spoken, and the line in progress is capped at two lines
 - 系统翻译成简体中文时偶尔夹着几个繁体字，现在统一转成简体 · System translation into Simplified Chinese no longer mixes in a few Traditional characters
 ## 0.4.1 · 2026-12-15
 
