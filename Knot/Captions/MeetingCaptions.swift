@@ -196,7 +196,7 @@ final class CaptionsPanel: NSPanel {
 
     init(model: CaptionsModel, close: @escaping () -> Void, switchDirection: @escaping () -> Void) {
         super.init(contentRect: NSRect(origin: .zero, size: CaptionsView.defaultSize),
-                   styleMask: [.borderless, .nonactivatingPanel, .resizable], backing: .buffered, defer: false)
+                   styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         level = .statusBar
         isOpaque = false
         backgroundColor = .clear
@@ -206,7 +206,18 @@ final class CaptionsPanel: NSPanel {
         isReleasedWhenClosed = false
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
         minSize = CaptionsView.minSize
-        contentView = NSHostingView(rootView: CaptionsView(model: model, close: close, switchDirection: switchDirection))
+        // 边缘一圈换成调大小的光标、可以拖；无边框窗口系统自带的那套几乎看不出来
+        let container = NSView(frame: NSRect(origin: .zero, size: CaptionsView.defaultSize))
+        let host = NSHostingView(rootView: CaptionsView(model: model, close: close, switchDirection: switchDirection))
+        host.frame = container.bounds
+        host.autoresizingMask = [.width, .height]
+        let handles = ResizeHandlesView(frame: container.bounds)
+        handles.autoresizingMask = [.width, .height]
+        handles.minSize = CaptionsView.minSize
+        handles.onResizeEnd = { [weak self] in self?.saveFrame(usingName: Self.autosaveName) }
+        container.addSubview(host)
+        container.addSubview(handles)
+        contentView = container
     }
 
     override var canBecomeKey: Bool { false }
@@ -249,9 +260,13 @@ struct CaptionsView: View {
                 RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(.white.opacity(0.10), lineWidth: 1)
             }
         }
+        .overlay(alignment: .bottomTrailing) {
+            ResizeGrip().opacity(hover ? 1 : 0).padding(7).allowsHitTesting(false)
+        }
         .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
         .environment(\.colorScheme, .dark)
         .onHover { hover = $0 }
+        .animation(.easeOut(duration: 0.15), value: hover)
     }
 
     private var header: some View {
@@ -351,5 +366,22 @@ private struct CaptionLineView: View {
         }
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// 右下角的拖动角标：鼠标停在字幕条上时出现，提示可以拖边缘调大小
+private struct ResizeGrip: View {
+    var body: some View {
+        Canvas { ctx, size in
+            for i in 0..<3 {
+                let o = CGFloat(i) * 3
+                var path = Path()
+                path.move(to: CGPoint(x: size.width - 2, y: o + 2))
+                path.addLine(to: CGPoint(x: o + 2, y: size.height - 2))
+                ctx.stroke(path, with: .color(.white.opacity(0.35)), style: StrokeStyle(lineWidth: 1.3, lineCap: .round))
+            }
+        }
+        .frame(width: 12, height: 12)
+        .help(String(localized: "拖边缘可以调大小"))
     }
 }

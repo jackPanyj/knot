@@ -105,3 +105,37 @@ struct CaptionDirectionTests {
         #expect(m.direction == .zhToEn)
     }
 }
+
+struct ResizeGeometryTests {
+    let size = CGSize(width: 400, height: 200)
+
+    @Test func detectsEdgesAndCorners() {
+        #expect(ResizeGeometry.edge(at: CGPoint(x: 2, y: 100), in: size) == .left)
+        #expect(ResizeGeometry.edge(at: CGPoint(x: 398, y: 100), in: size) == .right)
+        #expect(ResizeGeometry.edge(at: CGPoint(x: 200, y: 2), in: size) == .bottom)
+        #expect(ResizeGeometry.edge(at: CGPoint(x: 200, y: 198), in: size) == .top)
+        #expect(ResizeGeometry.edge(at: CGPoint(x: 396, y: 4), in: size) == [.right, .bottom])
+        #expect(ResizeGeometry.edge(at: CGPoint(x: 4, y: 196), in: size) == [.left, .top])
+        #expect(ResizeGeometry.edge(at: CGPoint(x: 200, y: 100), in: size).isEmpty)
+    }
+
+    @Test func dragRightAndBottomEdges() {
+        let f = CGRect(x: 100, y: 100, width: 400, height: 200)
+        // 拖右下角往右下 50：宽 +50，高 +50，底边往下（y 变小）
+        let r = ResizeGeometry.resized(f, edge: [.right, .bottom], by: CGVector(dx: 50, dy: -50), min: CGSize(width: 100, height: 100))
+        #expect(r == CGRect(x: 100, y: 50, width: 450, height: 250))
+    }
+
+    @Test func dragLeftAndTopEdges() {
+        let f = CGRect(x: 100, y: 100, width: 400, height: 200)
+        let r = ResizeGeometry.resized(f, edge: [.left, .top], by: CGVector(dx: -30, dy: 20), min: CGSize(width: 100, height: 100))
+        #expect(r == CGRect(x: 70, y: 100, width: 430, height: 220))
+    }
+
+    /// 缩到最小就停住，对边不跟着跑
+    @Test func clampsToMinimumKeepingOppositeEdge() {
+        let f = CGRect(x: 100, y: 100, width: 400, height: 200)
+        let r = ResizeGeometry.resized(f, edge: [.left, .bottom], by: CGVector(dx: 1000, dy: 1000), min: CGSize(width: 150, height: 120))
+        #expect(r == CGRect(x: 350, y: 180, width: 150, height: 120))
+    }
+}

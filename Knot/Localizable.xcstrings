@@ -5009,6 +5009,22 @@
         }
       }
     },
+    "拖边缘可以调大小": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag the edges to resize"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拖边缘可以调大小"
+          }
+        }
+      }
+    },
     "拷贝": {
       "localizations": {
         "en": {
