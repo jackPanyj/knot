@@ -63,6 +63,8 @@ final class WidgetDataStore: ObservableObject {
     private let cacheURL: URL?
 
     static let defaultCacheURL = AppPaths.support.appendingPathComponent("widget-cache.json")
+    /// 装了 Claude Code／Codex 时自动把「AI 额度」放上首页（App 里按本机情况设；测试里默认不加，免得读真实环境）
+    var autoAddAIQuota = false
 
     init(folder: URL = PluginFile.folder, runner: @escaping Runner = { try await PluginRunner.run($0) },
          cacheURL: URL? = nil, builtinLoader: @escaping BuiltinLoader = WidgetDataStore.loadBuiltin) {
@@ -207,6 +209,7 @@ final class WidgetDataStore: ObservableObject {
         switch kind {
         case .weather: try await WeatherWidget.load(city: config)
         case .calendar: try await CalendarWidget.load()
+        case .aiQuota: try await AIQuota.load()
         case .system: throw WidgetError.message(String(localized: "系统卡不走这里"))
         }
     }
@@ -223,7 +226,8 @@ final class WidgetDataStore: ObservableObject {
         // 启用了哪些卡、什么顺序
         let ids = files.map(\.id)
         if let settings {
-            let r = WidgetLayout.resolve(saved: settings.widgetLayout, known: settings.knownPlugins, plugins: ids)
+            let r = WidgetLayout.resolve(saved: settings.widgetLayout, known: settings.knownPlugins, plugins: ids,
+                                         autoAdd: autoAddAIQuota ? [BuiltinWidget.aiQuota.id] : [])
             if settings.widgetLayout != r.layout { settings.widgetLayout = r.layout }
             if settings.knownPlugins != r.known { settings.knownPlugins = r.known }
             layout = r.layout

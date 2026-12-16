@@ -489,6 +489,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // 第一次启动：建插件文件夹，放一份插件写法说明
         do { try PluginInstaller.installDefaultsIfNeeded() } catch { knotLog("install plugin readme failed: \(error)", level: "error") }
         let store = WidgetDataStore(cacheURL: WidgetDataStore.defaultCacheURL)
+        store.autoAddAIQuota = AIQuota.toolsInstalled
         store.settings = settings
         settingsWindow.widgetStore = store
         store.refreshPlugins()   // 启动时先取一次，第一次打开启动器就有数

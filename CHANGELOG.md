@@ -8,6 +8,7 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 
 ### 新功能 · New
 
+- 内置小组件「AI 额度」：首页直接看 Claude Code、Codex 订阅的 5 小时和每周额度还剩多少、什么时候重置，快用完时变色。装了这两个工具的会自动出现，读本机登录，不上传 · New built-in widget “AI Quota”: see how much of your Claude Code and Codex 5-hour and weekly limits is left and when they reset, with a warning color when low. It appears automatically if you use either tool, reading local sign-ins only
 ### 改进 · Improved
 
 ### 修复 · Fixed

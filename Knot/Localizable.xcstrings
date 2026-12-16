@@ -65,6 +65,22 @@
         }
       }
     },
+    "%@ %@ 重置": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resets %@ %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ %@ 重置"
+          }
+        }
+      }
+    },
     "%@ · 体感 %@ · %@": {
       "localizations": {
         "en": {
@@ -93,6 +109,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ 可用"
+          }
+        }
+      }
+    },
+    "%@ 更新": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Updated %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 更新"
           }
         }
       }
@@ -285,6 +317,22 @@
         }
       }
     },
+    "%lld 分钟后重置": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resets in %lld min"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 分钟后重置"
+          }
+        }
+      }
+    },
     "%lld 天": {
       "localizations": {
         "en": {
@@ -313,6 +361,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld 小时"
+          }
+        }
+      }
+    },
+    "%lld 小时 %lld 分后重置": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resets in %lldh %lldm"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 小时 %lld 分后重置"
           }
         }
       }
@@ -557,6 +621,22 @@
         }
       }
     },
+    "5 小时": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5 hours"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5 小时"
+          }
+        }
+      }
+    },
     "5 秒": {
       "localizations": {
         "en": {
@@ -637,6 +717,22 @@
         }
       }
     },
+    "AI 额度": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI Quota"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 额度"
+          }
+        }
+      }
+    },
     "API key（存在钥匙串）": {
       "localizations": {
         "en": {
@@ -665,6 +761,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "CPU 按单核计，多核程序可能超过 100%，和活动监视器一样。"
+          }
+        }
+      }
+    },
+    "Claude Code 登录过期，打开 Claude Code 用一下就好": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code sign-in expired; open Claude Code once to refresh it"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code 登录过期，打开 Claude Code 用一下就好"
+          }
+        }
+      }
+    },
+    "Claude Code、Codex 订阅的 5 小时和每周额度还剩多少（读本机登录，不上传）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How much of your Claude Code and Codex 5-hour and weekly limits is left (reads local sign-ins, nothing uploaded)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code、Codex 订阅的 5 小时和每周额度还剩多少（读本机登录，不上传）"
           }
         }
       }
@@ -713,6 +841,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Claude 返回错误"
+          }
+        }
+      }
+    },
+    "Claude 额度暂时读不到": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude quota is unavailable right now"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude 额度暂时读不到"
+          }
+        }
+      }
+    },
+    "Codex 的额度来自本机会话记录，用过 codex 之后才会更新": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codex quota comes from local session logs and updates after you use codex"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codex 的额度来自本机会话记录，用过 codex 之后才会更新"
           }
         }
       }
@@ -2281,6 +2441,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "刷新失败，显示的是上次的数据：%@"
+          }
+        }
+      }
+    },
+    "剩 %lld%%": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld%% left"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剩 %lld%%"
           }
         }
       }
@@ -4045,6 +4221,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "已运行 %lld 小时"
+          }
+        }
+      }
+    },
+    "已重置": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已重置"
           }
         }
       }
@@ -6129,6 +6321,38 @@
         }
       }
     },
+    "每周": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weekly"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每周"
+          }
+        }
+      }
+    },
+    "每周剩 %lld%%": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld%% left this week"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每周剩 %lld%%"
+          }
+        }
+      }
+    },
     "比如 GitHub": {
       "localizations": {
         "en": {
@@ -6237,6 +6461,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "没下载成功：%@\n也可以在 系统设置 → 通用 → 语言与地区 → 翻译语言 里下载。"
+          }
+        }
+      }
+    },
+    "没找到 Claude Code 或 Codex": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code or Codex not found"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没找到 Claude Code 或 Codex"
           }
         }
       }
@@ -8033,6 +8273,22 @@
         }
       }
     },
+    "装好并登录后，这里显示订阅额度还剩多少": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Once installed and signed in, your remaining quota shows here"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "装好并登录后，这里显示订阅额度还剩多少"
+          }
+        }
+      }
+    },
     "西班牙语": {
       "localizations": {
         "en": {
@@ -8157,6 +8413,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "读不了脚本文件"
+          }
+        }
+      }
+    },
+    "读不出 Claude Code 的登录": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t read the Claude Code sign-in"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "读不出 Claude Code 的登录"
           }
         }
       }
@@ -8589,6 +8861,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "还没有配置 AI：在 设置 → AI 里添加（Claude Code、OpenAI、DeepSeek 等）"
+          }
+        }
+      }
+    },
+    "还没有额度记录，用一次 codex 后显示": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No quota record yet; it shows after you use codex"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没有额度记录，用一次 codex 后显示"
           }
         }
       }
