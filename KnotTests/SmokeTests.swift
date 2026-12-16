@@ -9,7 +9,7 @@ struct SmokeTests {
     }
 
     @Test func menuHasAllEntries() {
-        #expect(MenuBarController.entryTitles == ["截图", "录屏", "截图翻译", "输入翻译", "剪贴板历史", "启动器", "剪贴板贴到屏幕", "隐藏 / 显示全部钉图", "暂停记录剪贴板", "设置…", "检查更新…", "反馈问题…", "退出 Knot"])
+        #expect(MenuBarController.entryTitles == ["截图", "录屏", "截图翻译", "输入翻译", "剪贴板历史", "启动器", "暂停记录剪贴板", "设置…", "检查更新…", "反馈问题…", "退出 Knot"])
     }
 }
 

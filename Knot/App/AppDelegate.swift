@@ -60,8 +60,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         actions.inputTranslate = { [weak self] in self?.handlers[.inputTranslate]?() }
         actions.clipboard = { [weak self] in self?.handlers[.clipboard]?() }
         actions.launcher = { [weak self] in self?.handlers[.launcher]?() }
-        actions.pinClipboard = { [weak self] in self?.handlers[.pinClipboard]?() }
-        actions.togglePins = { [weak self] in self?.handlers[.togglePins]?() }
         actions.toggleClipboardPause = { [weak self] in
             guard let self else { return }
             self.settings.clipboardPaused.toggle()
@@ -227,7 +225,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let running = Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier))
         hotkeyConflicts = HotkeyConflicts.conflicts(hotkeys: settings.hotkeys, runningBundleIDs: running, system: SystemShortcuts.current())
         menuBar?.setWarning(!hotkeys.failed.isEmpty || !hotkeyConflicts.isEmpty)
-        let menuOrder: [HotkeyAction] = [.capture, .record, .captureTranslate, .inputTranslate, .clipboard, .launcher, .pinClipboard, .togglePins]
+        let menuOrder: [HotkeyAction] = [.capture, .record, .captureTranslate, .inputTranslate, .clipboard, .launcher]
         var hints: [Int: String] = [:]
         for (index, action) in menuOrder.enumerated() {
             let text = settings.hotkeys[action]?.display ?? ""
