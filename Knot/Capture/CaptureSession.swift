@@ -61,7 +61,6 @@ final class CaptureSession {
 
     static func start(mode: CaptureMode, settings: AppSettings, onFinish: @escaping (CaptureResult?) -> Void) {
         guard current == nil else { return }
-        knotLog("capture start \(mode), event tracking=\(RunLoop.current.currentMode == .eventTracking)")
         guard Permissions.screenRecording else {
             Permissions.request(.screenRecording)
             onFinish(nil)
@@ -90,7 +89,6 @@ final class CaptureSession {
             return
         }
         guard !screens.isEmpty else { finish(nil); return }
-        knotLog("capture frozen, closing menus")
         Self.afterFreeze?()
         for screen in screens {
             let w = OverlayWindow(session: self, screen: screen)

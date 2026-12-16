@@ -241,7 +241,6 @@ final class MenuBarController: NSObject {
     /// 截图开始时关掉 Knot 的菜单：菜单开着时鼠标归菜单管，遮罩上没法框选。画面已经定格，菜单还留在截图里
     func closeMenu() {
         closeRequestsForTesting += 1
-        knotLog("capture: closing Knot menu (open=\(isMenuOpen))")
         menu?.cancelTrackingWithoutAnimation()
     }
 
