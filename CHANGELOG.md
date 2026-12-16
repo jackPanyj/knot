@@ -8,9 +8,15 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 
 ### 新功能 · New
 
-- 会议字幕：开会、看视频时，把电脑里播放的英文（或中文）实时变成中英双语字幕，浮在屏幕下方。在启动器里搜「会议字幕」打开，再选一次关掉。正在说的那句像 YouTube 的 CC 一样一个词一个词地出，说完再给出译文；点「EN → 中」切换英译中、中译英。字幕条能拖动、拖边缘调大小、往上翻看前面的内容，位置和大小会记住。识别和翻译都在本机离线完成，需要 macOS 26 · Meeting captions: English (or Chinese) playing on your Mac, in a call or a video, becomes live bilingual captions at the bottom of the screen. Search `captions` in the launcher to turn it on or off. The sentence in progress appears word by word like YouTube CC and its translation follows when it ends; click “EN → 中” to switch between English → Chinese and Chinese → English. The bar can be moved, resized from its edges and scrolled back, and remembers its place. Recognition and translation run offline on your Mac (macOS 26)
-
 ### 改进 · Improved
+
+### 修复 · Fixed
+
+## 0.5.0 · 2026-12-16
+
+### 新功能 · New
+
+- 会议字幕：开会、看视频时，把电脑里播放的英文（或中文）实时变成中英双语字幕，浮在屏幕下方。在启动器里搜「会议字幕」打开，再选一次关掉。正在说的那句像 YouTube 的 CC 一样一个词一个词地出，说完再给出译文；点「EN → 中」切换英译中、中译英。字幕条能拖动、拖边缘调大小、往上翻看前面的内容，位置和大小会记住。识别和翻译都在本机离线完成，需要 macOS 26 · Meeting captions: English (or Chinese) playing on your Mac, in a call or a video, becomes live bilingual captions at the bottom of the screen. Search `captions` in the launcher to turn it on or off. The sentence in progress appears word by word like YouTube CC and its translation follows when it ends; click “EN → 中” to switch between English → Chinese and Chinese → English. The bar can be moved, resized from its edges and scrolled back, and remembers its place. Recognition and translation run offline on your Mac (macOS 26)
 
 ### 修复 · Fixed
 
