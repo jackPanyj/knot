@@ -90,12 +90,10 @@ final class CaptionsModel: ObservableObject {
         var speaker: Speaker = .them
     }
 
-    /// 一个人的识别流：还没说完的半句、这一段里已经定下来的部分、半句的实时译文
+    /// 一个人的识别流：还没说完的半句、这一段里已经定下来的部分
     private struct Stream {
         var partial = ""
         var committed = ""
-        var partialTranslation: String?
-        var translationSource = ""
     }
 
     @Published private(set) var lines: [Line] = []
@@ -113,10 +111,8 @@ final class CaptionsModel: ObservableObject {
     init(maxLines: Int = 50) { self.maxLines = maxLines }
 
     func partial(_ speaker: Speaker) -> String { streams[speaker]?.partial ?? "" }
-    func partialTranslation(_ speaker: Speaker) -> String? { streams[speaker]?.partialTranslation }
     /// 对方的半句（旧接口）
     var partial: String { partial(.them) }
-    var partialTranslation: String? { partialTranslation(.them) }
     var hasAnyPartial: Bool { streams.values.contains { !$0.partial.isEmpty } }
 
     /// 识别结果进来：完整的句子马上变成字幕行（不等整段说完），返回新行的 id，好把译文对上
@@ -135,11 +131,6 @@ final class CaptionsModel: ObservableObject {
             st.partial = pieces.popLast() ?? ""
             st.committed += pieces.joined()
         }
-        // 半句的译文只在半句还是那句（或说得更长了）时保留
-        if st.partial.isEmpty || !st.partial.hasPrefix(st.translationSource) {
-            st.partialTranslation = nil
-            st.translationSource = ""
-        }
         streams[speaker] = st
         guard !pieces.isEmpty else { return [] }
         let added = pieces.map { Line(id: UUID(), original: $0, speaker: speaker) }
@@ -154,14 +145,6 @@ final class CaptionsModel: ObservableObject {
         guard !committed.isEmpty else { return text }
         let rest = text.hasPrefix(committed) ? text.dropFirst(committed.count) : text.dropFirst(min(committed.count, text.count))
         return String(rest).trimmingCharacters(in: .whitespaces)
-    }
-
-    /// 半句译文回来了：原文已经对不上（定下来了、换句了）就丢掉
-    func setPartialTranslation(_ text: String, source: String, speaker: Speaker = .them) {
-        guard var st = streams[speaker], !source.isEmpty, !st.partial.isEmpty, st.partial.hasPrefix(source) else { return }
-        st.partialTranslation = text
-        st.translationSource = source
-        streams[speaker] = st
     }
 
     /// 某个人停了（比如关了麦克风）：清掉他的半句
