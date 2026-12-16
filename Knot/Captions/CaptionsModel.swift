@@ -1,30 +1,15 @@
 import Foundation
 
-/// 字幕方向：听哪种语言、翻成哪种。自动：用中文模型听（实测英文也能转成字，英文模型听中文是乱码），每句再看是中文还是英文
+/// 字幕方向：听哪种语言、翻成哪种（英译中、中译英两档，点标签切换）
 enum CaptionDirection: String, CaseIterable {
-    case auto, enToZh, zhToEn
+    case enToZh, zhToEn
 
     static let english = Locale.Language(identifier: "en")
     static let chinese = Locale.Language(identifier: "zh-Hans")
 
-    var speechLocale: Locale {
-        switch self {
-        case .enToZh: Locale(identifier: "en_US")
-        case .auto, .zhToEn: Locale(identifier: "zh_CN")
-        }
-    }
-    /// 固定方向的源语言（自动时按内容，见 languages(for:)）
+    var speechLocale: Locale { self == .enToZh ? Locale(identifier: "en_US") : Locale(identifier: "zh_CN") }
     var source: Locale.Language { self == .enToZh ? Self.english : Self.chinese }
     var target: Locale.Language { self == .enToZh ? Self.chinese : Self.english }
-
-    /// 这一句从哪种翻到哪种
-    func languages(for text: String) -> (source: Locale.Language, target: Locale.Language) {
-        switch self {
-        case .enToZh: (Self.english, Self.chinese)
-        case .zhToEn: (Self.chinese, Self.english)
-        case .auto: Self.looksChinese(text) ? (Self.chinese, Self.english) : (Self.english, Self.chinese)
-        }
-    }
 
     /// 汉字占字母和汉字的三成以上就算中文（中文里夹几个英文词还是中文）
     static func looksChinese(_ text: String) -> Bool {
@@ -34,43 +19,15 @@ enum CaptionDirection: String, CaseIterable {
             else if u.properties.isAlphabetic { latin += 1 }
         }
         guard han + latin > 0 else { return false }
-        // 一个汉字顶一个英文单词（约 4 个字母）
-        return Double(han) >= Double(latin) / 4 * 0.6
+        return Double(han) >= Double(latin) / 4 * 0.6   // 一个汉字顶一个英文单词（约 4 个字母）
     }
 
     /// 一行字幕最长多少字：中文识别中途几乎不带逗号，30 字约 6 秒；英文按句子来
-    func maxLineLength(for text: String) -> Int {
-        switch self {
-        case .enToZh: 160
-        case .zhToEn: 30
-        case .auto: Self.looksChinese(text) ? 30 : 160
-        }
-    }
-    var maxLineLength: Int { maxLineLength(for: "") }
+    var maxLineLength: Int { self == .zhToEn ? 30 : 160 }
 
-    /// 「我」那一路：和对方相反；自动还是自动
-    var toggled: CaptionDirection {
-        switch self {
-        case .auto: .auto
-        case .enToZh: .zhToEn
-        case .zhToEn: .enToZh
-        }
-    }
-    /// 点标签切到下一个
-    var next: CaptionDirection {
-        switch self {
-        case .auto: .enToZh
-        case .enToZh: .zhToEn
-        case .zhToEn: .auto
-        }
-    }
-    var label: String {
-        switch self {
-        case .auto: String(localized: "自动 中⇄EN")
-        case .enToZh: "EN → 中"
-        case .zhToEn: "中 → EN"
-        }
-    }
+    /// 另一档；「我」那一路用和对方相反的方向
+    var toggled: CaptionDirection { self == .enToZh ? .zhToEn : .enToZh }
+    var label: String { self == .enToZh ? "EN → 中" : "中 → EN" }
 }
 
 /// 会议字幕显示的内容：最近的字幕行（原文 + 译文，标明是谁说的），加上每个人还在说的半句
@@ -104,7 +61,7 @@ final class CaptionsModel: ObservableObject {
     /// 麦克风开着（我说的话也出字幕）
     @Published var micOn = false
     /// 换方向就清掉旧字幕
-    @Published var direction: CaptionDirection = .auto {
+    @Published var direction: CaptionDirection = .enToZh {
         didSet { if direction != oldValue { lines = []; streams = [:] } }
     }
     private let maxLines: Int
@@ -122,8 +79,7 @@ final class CaptionsModel: ObservableObject {
         var st = streams[speaker] ?? Stream()
         let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
         let pending = Self.dropCommitted(st.committed, from: t)
-        let d = speaker.direction(for: direction)
-        var pieces = CaptionSplitter.split(pending) { d.maxLineLength(for: $0) }
+        var pieces = CaptionSplitter.split(pending, maxLength: speaker.direction(for: direction).maxLineLength)
         if isFinal {
             st.partial = ""
             st.committed = ""
@@ -178,7 +134,7 @@ enum CaptionSplitter {
 
     static func split(_ text: String, maxLength: Int) -> [String] { split(text) { _ in maxLength } }
 
-    /// 每句按自己的内容决定最长多少字（自动模式下中英文句子混在同一段）
+    /// 每句按自己的内容决定最长多少字
     static func split(_ text: String, maxLength: (String) -> Int) -> [String] {
         var sentences: [String] = []
         var current = ""
@@ -188,8 +144,15 @@ enum CaptionSplitter {
         }
         if !current.isEmpty { sentences.append(current) }
         return sentences.flatMap { breakLong($0, maxLength: maxLength($0)) }
-            .map { $0.trimmingCharacters(in: .whitespaces) }
-            .filter { !$0.isEmpty }
+            .map(tidy)
+            .filter { $0.contains { $0.isLetter || $0.isNumber } }   // 只剩标点的不算一行
+    }
+
+    /// 去掉断句后留在开头的空格和逗号、顿号
+    private static func tidy(_ s: String) -> String {
+        var t = Substring(s.trimmingCharacters(in: .whitespaces))
+        while let c = t.first, c.isWhitespace || softBreaks.contains(c) { t = t.dropFirst() }
+        return String(t)
     }
 
     private static func breakLong(_ s: String, maxLength: Int) -> [String] {

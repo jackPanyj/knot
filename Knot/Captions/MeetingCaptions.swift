@@ -84,9 +84,9 @@ final class MeetingCaptions {
         }
     }
 
-    /// 点字幕条上的方向标签：自动 → 英译中 → 中译英，记住，正开着就换一路识别重新开始
+    /// 点字幕条上的方向标签：英译中 ⇄ 中译英，记住，正开着就换一路识别重新开始
     func switchDirection() {
-        let next = model.direction.next
+        let next = model.direction.toggled
         settings.captionDirection = next
         model.direction = next
         guard isRunning else { return }
@@ -126,7 +126,7 @@ final class MeetingCaptions {
     }
 }
 
-/// 一次字幕：对方（系统声音）和我（麦克风）各一路识别 → 每句按语言翻译
+/// 一次字幕：对方（系统声音）和我（麦克风）各一路识别 → 翻译
 @available(macOS 26, *)
 @MainActor
 private final class CaptionsSession {
@@ -186,9 +186,9 @@ private final class CaptionsSession {
         let pieces = ids.compactMap { id in model.line(id).map { (id, $0.original) } }
         Task {
             do {
-                // 一句一句翻，前一句先出来；自动时每句看是中文还是英文
+                // 一句一句翻，前一句先出来
                 for (id, original) in pieces {
-                    let (source, target) = d.languages(for: original)
+                    let (source, target) = (d.source, d.target)
                     var last = ""
                     for try await p in translator.translate(original, from: source, to: target) { last = p }
                     guard model.direction == direction else { return }
@@ -467,7 +467,7 @@ struct CaptionsView: View {
                 .contentShape(Capsule())
             }
             .buttonStyle(.plain)
-            .help(String(localized: "切换翻译方向：自动 / 英译中 / 中译英"))
+            .help(String(localized: "切换翻译方向：英译中 / 中译英"))
             Button(action: toggleMic) {
                 HStack(spacing: 4) {
                     Image(systemName: model.micOn ? "mic.fill" : "mic")

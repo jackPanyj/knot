@@ -86,13 +86,14 @@ struct CaptionDirectionTests {
         #expect(d.target.languageCode == .english)
         #expect(d.toggled == .enToZh)
         #expect(CaptionDirection.enToZh.toggled == .zhToEn)
+        #expect(CaptionDirection.allCases == [.enToZh, .zhToEn])   // 只有两档，没有自动
     }
 
     /// 上次选的方向记住，默认英译中
     @Test @MainActor func rememberedInSettings() {
         let suite = "knot-captions-\(UUID().uuidString)"
         let a = AppSettings(defaults: UserDefaults(suiteName: suite)!)
-        #expect(a.captionDirection == .auto)
+        #expect(a.captionDirection == .enToZh)
         a.captionDirection = .zhToEn
         let b = AppSettings(defaults: UserDefaults(suiteName: suite)!)
         #expect(b.captionDirection == .zhToEn)
@@ -278,49 +279,12 @@ struct SpeakerTests {
     }
 }
 
-struct AutoDirectionTests {
-    /// 自动：用中文模型听（中英文都能转成字），每句看是哪种语言再决定往哪翻
-    @Test func autoUsesChineseModelAndRoutesPerSentence() {
-        let d = CaptionDirection.auto
-        #expect(d.speechLocale.identifier == "zh_CN")
-        let zh = d.languages(for: "我们先来看一下下周的发布计划。")
-        #expect(zh.source.languageCode == .chinese && zh.target.languageCode == .english)
-        let en = d.languages(for: "Let's revew the relase plan for nextweek.")
-        #expect(en.source.languageCode == .english && en.target.languageCode == .chinese)
-        #expect(en.target.script == .hanSimplified)
-    }
-
-    /// 中文里夹几个英文词，还是按中文算
-    @Test func mixedSentenceCountsAsChinese() {
-        let r = CaptionDirection.auto.languages(for: "这个 PR 我们 deadline 是周五")
-        #expect(r.source.languageCode == .chinese)
-    }
-
-    /// 固定方向不看内容
-    @Test func fixedDirectionsIgnoreContent() {
-        #expect(CaptionDirection.enToZh.languages(for: "你好").source.languageCode == .english)
-    }
-
-    /// 英文行不按中文的 30 字切
-    @Test func lineLengthFollowsContent() {
-        #expect(CaptionDirection.auto.maxLineLength(for: "Let's review the release plan for next week and the budget") > 30)
-        #expect(CaptionDirection.auto.maxLineLength(for: "我们先来看一下") == 30)
-    }
-
-    /// 标签上点一下：自动 → 英译中 → 中译英 → 自动
-    @Test func cyclesThroughThree() {
-        #expect(CaptionDirection.auto.next == .enToZh)
-        #expect(CaptionDirection.enToZh.next == .zhToEn)
-        #expect(CaptionDirection.zhToEn.next == .auto)
-        #expect(CaptionDirection.auto.toggled == .auto)   // 「我」那一路也是自动
-    }
-}
 
 struct MixedSegmentSplitTests {
     /// 同一段里英文句子和中文句子：各按自己的长度切，英文那句不被 30 字切断
     @Test func eachSentenceUsesItsOwnLength() {
         let s = "Let's review the release plan for next week, okay? 大家早上好，我们来看一下下周的发布计划截止日期是星期五。"
-        let parts = CaptionSplitter.split(s) { CaptionDirection.auto.maxLineLength(for: $0) }
+        let parts = CaptionSplitter.split(s) { CaptionDirection.looksChinese($0) ? 30 : 160 }
         #expect(parts.first == "Let's review the release plan for next week, okay?")
         #expect(parts.dropFirst().allSatisfy { $0.count <= 30 })
     }
@@ -443,5 +407,14 @@ struct RemoveLineTests {
         let ids = m.apply("Hello.", isFinal: true, speaker: .me)
         m.remove(ids)
         #expect(m.lines.isEmpty)
+    }
+}
+
+struct LeadingPunctuationTests {
+    /// 断句后留在下一行开头的逗号去掉
+    @Test func stripsLeadingCommas() {
+        #expect(CaptionSplitter.split("，所以说这个只是临时的", maxLength: 30) == ["所以说这个只是临时的"])
+        #expect(CaptionSplitter.split(", so this is temporary", maxLength: 160) == ["so this is temporary"])
+        #expect(CaptionSplitter.split("。", maxLength: 30).isEmpty)
     }
 }

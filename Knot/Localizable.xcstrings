@@ -2157,18 +2157,18 @@
         }
       }
     },
-    "切换翻译方向：自动 / 英译中 / 中译英": {
+    "切换翻译方向：英译中 / 中译英": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Switch direction: Auto / English → Chinese / Chinese → English"
+            "value": "Switch direction: English → Chinese / Chinese → English"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "切换翻译方向：自动 / 英译中 / 中译英"
+            "value": "切换翻译方向：英译中 / 中译英"
           }
         }
       }
@@ -7773,22 +7773,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "自动 · "
-          }
-        }
-      }
-    },
-    "自动 中⇄EN": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Auto ZH⇄EN"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "自动 中⇄EN"
           }
         }
       }
