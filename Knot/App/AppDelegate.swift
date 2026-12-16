@@ -517,6 +517,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return 0
         }
         launcher.onTranslate = { [weak self] text in self?.translationPanel.show(text: text, near: nil) }
+        launcher.onLogoMenu = { [weak self] point, view, hide in self?.menuBar?.popUpMenu(at: point, in: view, willAct: hide) }
         launcher.onToolCommand = { [weak self] id in
             guard let self else { return }
             MemoryWatch.shared.note("command:\(id)")

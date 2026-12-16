@@ -238,6 +238,21 @@ final class MenuBarController: NSObject {
         self.menu = menu
     }
 
+    /// 在别处（启动器左下角的 logo）弹出同一份菜单；willAct：选了某项、执行之前调用（用来先收起启动器）
+    func popUpMenu(at point: NSPoint, in view: NSView, willAct: @escaping @MainActor () -> Void) {
+        guard let menu else { return }
+        let obs = Self.beforeMenuAction(willAct)
+        menu.popUp(positioning: nil, at: point, in: view)
+        NotificationCenter.default.removeObserver(obs)
+    }
+
+    /// 菜单项即将执行（子菜单的也算）
+    static func beforeMenuAction(_ f: @escaping @MainActor () -> Void) -> NSObjectProtocol {
+        NotificationCenter.default.addObserver(forName: NSMenu.willSendActionNotification, object: nil, queue: nil) { _ in
+            MainActor.assumeIsolated { f() }
+        }
+    }
+
     /// 截图开始时关掉 Knot 的菜单：菜单开着时鼠标归菜单管，遮罩上没法框选。画面已经定格，菜单还留在截图里
     func closeMenu() {
         closeRequestsForTesting += 1

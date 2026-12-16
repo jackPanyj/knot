@@ -10,6 +10,7 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 
 ### 改进 · Improved
 
+- 点启动器左下角的 Knot 图标，弹出和菜单栏一样的 Knot 菜单（截图、双语字幕、保持唤醒、设置、检查更新等）；菜单栏图标被收起或被刘海挡住时也能用 · Clicking the Knot icon at the bottom left of the launcher opens the same Knot menu as the menu bar (capture, captions, Keep Awake, settings, updates), handy when the menu bar icon is hidden or behind the notch
 ### 修复 · Fixed
 
 ## 0.5.2 · 2026-12-16

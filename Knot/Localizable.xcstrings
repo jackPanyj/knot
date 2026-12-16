@@ -1005,6 +1005,22 @@
         }
       }
     },
+    "Knot 菜单": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Knot Menu"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Knot 菜单"
+          }
+        }
+      }
+    },
     "Knot 设置": {
       "localizations": {
         "en": {

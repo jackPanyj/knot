@@ -1,6 +1,7 @@
 import Testing
 import Foundation
 import AppKit
+import SwiftUI
 @testable import Knot
 
 /// 保持唤醒：用系统的电源断言不让 Mac 休眠、不熄屏（和 caffeinate -d 一样）
@@ -180,5 +181,27 @@ struct MenuBarCloseForCaptureTests {
         defer { CaptureSession.afterFreeze = nil }
         CaptureSession.afterFreeze?()
         #expect(called)
+    }
+}
+
+@MainActor
+struct LauncherLogoMenuTests {
+    /// 从启动器弹出的菜单里选了某项：先收起启动器再执行（不然截图会把启动器截进去）
+    @Test func hidesLauncherBeforeMenuAction() {
+        var hidden = 0
+        let obs = MenuBarController.beforeMenuAction { hidden += 1 }
+        defer { NotificationCenter.default.removeObserver(obs) }
+        NotificationCenter.default.post(name: NSMenu.willSendActionNotification, object: NSMenu())
+        #expect(hidden == 1)
+    }
+
+    /// 底部 logo 有点击回调
+    @Test func footerLogoHasAction() {
+        var clicked = false
+        let model = LauncherViewModel(apps: [], usage: UsageStore())
+        let v = LauncherView(model: model, onCommand: { _ in false }, activate: { _ in }, onLogo: { clicked = true },
+                             home: { EmptyView() }, detail: { _, _ in EmptyView() })
+        v.onLogo()
+        #expect(clicked)
     }
 }
