@@ -2797,22 +2797,6 @@
         }
       }
     },
-    "同时听麦克风，把你说的话也翻译出来；建议戴耳机": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Also listen to your microphone and translate what you say; headphones recommended"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "同时听麦克风，把你说的话也翻译出来；建议戴耳机"
-          }
-        }
-      }
-    },
     "同时附带 ~/.claude/CLAUDE.md": {
       "localizations": {
         "en": {
@@ -6145,6 +6129,22 @@
         }
       }
     },
+    "正在翻译我说的": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Translating me"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在翻译我说的"
+          }
+        }
+      }
+    },
     "正在请求系统下载…": {
       "localizations": {
         "en": {
@@ -7629,6 +7629,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "翻译和问 AI 都从这里选服务。点一个服务修改设置。"
+          }
+        }
+      }
+    },
+    "翻译我说的": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Translate me"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "翻译我说的"
           }
         }
       }
@@ -9489,22 +9505,6 @@
         }
       }
     },
-    "麦克风": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Microphone"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "麦克风"
-          }
-        }
-      }
-    },
     "麦克风没能打开：%@": {
       "localizations": {
         "en": {
@@ -9517,6 +9517,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "麦克风没能打开：%@"
+          }
+        }
+      }
+    },
+    "默认只翻译电脑里播放的声音（对方、视频）；打开后也听麦克风，把你说的话翻译出来。建议戴耳机": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "By default only audio playing on your Mac (the other side, videos) is translated. Turn this on to also listen to your microphone and translate what you say. Headphones recommended"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "默认只翻译电脑里播放的声音（对方、视频）；打开后也听麦克风，把你说的话翻译出来。建议戴耳机"
           }
         }
       }

@@ -436,7 +436,7 @@ struct CaptionsView: View {
             Button(action: toggleMic) {
                 HStack(spacing: 4) {
                     Image(systemName: model.micOn ? "mic.fill" : "mic")
-                    Text("麦克风")
+                    Text(model.micOn ? "正在翻译我说的" : "翻译我说的")
                 }
                 .font(.system(size: 10.5, weight: .semibold, design: .rounded))
                 .foregroundStyle(model.micOn ? Self.meColor : .white.opacity(hover ? 0.9 : 0.6))
@@ -446,7 +446,7 @@ struct CaptionsView: View {
                 .contentShape(Capsule())
             }
             .buttonStyle(.plain)
-            .help(String(localized: "同时听麦克风，把你说的话也翻译出来；建议戴耳机"))
+            .help(String(localized: "默认只翻译电脑里播放的声音（对方、视频）；打开后也听麦克风，把你说的话翻译出来。建议戴耳机"))
             if let status = model.status, !model.lines.isEmpty {
                 Label(status, systemImage: "exclamationmark.triangle.fill")
                     .font(.system(size: 11)).foregroundStyle(.orange).lineLimit(1)
