@@ -370,6 +370,7 @@ struct CaptionsView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         } else {
+            GeometryReader { geo in
             ScrollViewReader { proxy in
                 ScrollView(.vertical, showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 0) {
@@ -381,7 +382,8 @@ struct CaptionsView: View {
                         if !model.partial.isEmpty {
                             LiveCaption(text: model.partial).padding(.top, model.lines.isEmpty ? 0 : 12)
                         }
-                        Color.clear.frame(height: 1).id(Self.bottomID)
+                        // 最新一句下面留一段空：正在说的那句停在偏中间，不用一直盯着底边
+                        Color.clear.frame(height: max(1, geo.size.height * Self.restBelowLatest)).id(Self.bottomID)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -390,6 +392,7 @@ struct CaptionsView: View {
                 .onChange(of: model.lines) { scrollToBottom(proxy) }
                 .onChange(of: model.partial) { scrollToBottom(proxy) }
                 .onAppear { proxy.scrollTo(Self.bottomID, anchor: .bottom) }
+            }
             }
         }
     }
@@ -401,6 +404,8 @@ struct CaptionsView: View {
     }
 
     private static let bottomID = "captions-bottom"
+    /// 最新一句下面留出字幕区高度的多少
+    static let restBelowLatest: CGFloat = 0.3
 
     private func scrollToBottom(_ proxy: ScrollViewProxy) {
         withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(Self.bottomID, anchor: .bottom) }

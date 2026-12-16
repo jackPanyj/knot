@@ -10,6 +10,8 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 
 ### 改进 · Improved
 
+- 会议字幕正在说的那句不再贴着字幕条底边，下面留出一段空白，停在偏中间的位置，看起来不费眼 · The caption in progress no longer hugs the bottom edge of the bar; it rests nearer the middle with space below, easier on the eyes
+
 ### 修复 · Fixed
 
 - 会议字幕的英文行开头不再出现「...」「....」（断句后识别器加的，翻译也跟着带上） · English meeting captions no longer start with “...” left by the recognizer after a break, which also carried into the translation
