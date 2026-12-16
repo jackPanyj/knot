@@ -4641,38 +4641,6 @@
         }
       }
     },
-    "我：关": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Me: Off"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "我：关"
-          }
-        }
-      }
-    },
-    "我：开": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Me: On"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "我：开"
-          }
-        }
-      }
-    },
     "截图": {
       "localizations": {
         "en": {
@@ -9517,6 +9485,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "马赛克"
+          }
+        }
+      }
+    },
+    "麦克风": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Microphone"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "麦克风"
           }
         }
       }

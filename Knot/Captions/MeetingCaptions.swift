@@ -420,13 +420,14 @@ struct CaptionsView: View {
             .help(String(localized: "切换翻译方向：自动 / 英译中 / 中译英"))
             Button(action: toggleMic) {
                 HStack(spacing: 4) {
-                    Image(systemName: model.micOn ? "mic.fill" : "mic.slash")
-                    Text(model.micOn ? "我：开" : "我：关")
+                    Image(systemName: model.micOn ? "mic.fill" : "mic")
+                    Text("麦克风")
                 }
                 .font(.system(size: 10.5, weight: .semibold, design: .rounded))
                 .foregroundStyle(model.micOn ? Self.meColor : .white.opacity(hover ? 0.9 : 0.6))
                 .padding(.horizontal, 8).padding(.vertical, 3)
-                .background(Capsule().fill(model.micOn ? Self.meColor.opacity(0.18) : .white.opacity(hover ? 0.18 : 0.10)))
+                .background(Capsule().fill(model.micOn ? Self.meColor.opacity(0.2) : .white.opacity(hover ? 0.18 : 0.10)))
+                .overlay(Capsule().strokeBorder(model.micOn ? Self.meColor.opacity(0.5) : .clear, lineWidth: 1))
                 .contentShape(Capsule())
             }
             .buttonStyle(.plain)
@@ -460,43 +461,41 @@ struct CaptionsView: View {
         } else {
             ScrollViewReader { proxy in
                 ScrollView(.vertical, showsIndicators: false) {
-                    VStack(alignment: .leading, spacing: 14) {
-                        ForEach(model.lines) { line in
-                            CaptionLineView(line: line, latest: line.id == model.lines.last?.id && !model.hasAnyPartial, showSpeaker: showSpeakers)
+                    VStack(alignment: .leading, spacing: 0) {
+                        ForEach(Array(model.lines.enumerated()), id: \.element.id) { i, line in
+                            let newSpeaker = i == 0 || model.lines[i - 1].speaker != line.speaker
+                            CaptionBlock(speaker: line.speaker, original: line.original, translated: line.translated,
+                                         emphasis: emphasis(at: i), live: false,
+                                         label: showSpeakers && newSpeaker)
+                                .padding(.top, i == 0 ? 0 : (newSpeaker ? 18 : 10))
                                 .id(line.id)
                         }
-                        ForEach([CaptionsModel.Speaker.them, .me], id: \.self) { sp in
-                            if !model.partial(sp).isEmpty {
-                                // 正在说的半句：原文实时出字，译文边说边跟（会跳动），像 YouTube 的自动翻译字幕
-                                HStack(alignment: .top, spacing: 8) {
-                                    Capsule().fill(sp == .me ? Self.meColor : Color.accentColor).frame(width: 3).padding(.vertical, 2)
-                                    VStack(alignment: .leading, spacing: 3) {
-                                        HStack(spacing: 6) {
-                                            if showSpeakers { SpeakerTag(speaker: sp) }
-                                            Text(model.partial(sp)).font(.system(size: 13.5))
-                                                .foregroundStyle(.white.opacity(0.62))
-                                                .lineLimit(2).truncationMode(.head)
-                                        }
-                                        Text(model.partialTranslation(sp) ?? "…")
-                                            .font(.system(size: 23, weight: .semibold))
-                                            .foregroundStyle(sp == .me ? Self.meColor : .white.opacity(0.92))
-                                            .lineLimit(3).truncationMode(.head)
-                                    }
-                                }
-                                .fixedSize(horizontal: false, vertical: true)
-                            }
+                        ForEach(livePartials, id: \.self) { sp in
+                            let newSpeaker = model.lines.last?.speaker != sp || sp == .me && livePartials.count > 1
+                            CaptionBlock(speaker: sp, original: model.partial(sp), translated: model.partialTranslation(sp),
+                                         emphasis: 1, live: true, label: showSpeakers && newSpeaker)
+                                .padding(.top, model.lines.isEmpty && sp == livePartials.first ? 0 : (newSpeaker ? 18 : 10))
                         }
                         Color.clear.frame(height: 1).id(Self.bottomID)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .defaultScrollAnchor(.bottom)
-                .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.12), .init(color: .black, location: 1)], startPoint: .top, endPoint: .bottom))
+                .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.14), .init(color: .black, location: 1)], startPoint: .top, endPoint: .bottom))
                 .onChange(of: model.lines) { scrollToBottom(proxy) }
-                .onChange(of: model.partial) { scrollToBottom(proxy) }
+                .onChange(of: model.partial(.them)) { scrollToBottom(proxy) }
+                .onChange(of: model.partial(.me)) { scrollToBottom(proxy) }
                 .onAppear { proxy.scrollTo(Self.bottomID, anchor: .bottom) }
             }
         }
+    }
+
+    private var livePartials: [CaptionsModel.Speaker] { [.them, .me].filter { !model.partial($0).isEmpty } }
+
+    /// 越旧越淡：最新一句 1，往上依次变淡
+    private func emphasis(at i: Int) -> Double {
+        let fromEnd = model.lines.count - 1 - i + (model.hasAnyPartial ? 1 : 0)
+        return fromEnd == 0 ? 1 : max(0.5, 0.82 - Double(fromEnd - 1) * 0.1)
     }
 
     private static let bottomID = "captions-bottom"
@@ -509,36 +508,60 @@ struct CaptionsView: View {
     }
 }
 
-private struct CaptionLineView: View {
-    let line: CaptionsModel.Line
-    let latest: Bool
-    var showSpeaker = false
+/// 一句字幕：换人时上面标一次是谁；原文小字、译文大字；正在说的末尾有闪动的光标
+private struct CaptionBlock: View {
+    let speaker: CaptionsModel.Speaker
+    let original: String
+    let translated: String?
+    let emphasis: Double
+    let live: Bool
+    let label: Bool
+
+    private var tint: Color { speaker == .me ? CaptionsView.meColor : .white }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            HStack(spacing: 6) {
-                if showSpeaker { SpeakerTag(speaker: line.speaker) }
-                Text(line.original)
-                    .font(.system(size: 13.5))
-                    .foregroundStyle(.white.opacity(latest ? 0.62 : 0.45))
+        VStack(alignment: .leading, spacing: 4) {
+            if label { SpeakerLabel(speaker: speaker) }
+            Text(original)
+                .font(.system(size: 13.5))
+                .foregroundStyle(.white.opacity(0.35 + 0.27 * emphasis))
+                .lineLimit(live ? 2 : nil).truncationMode(.head)
+            HStack(alignment: .lastTextBaseline, spacing: 3) {
+                Text(translated ?? "…")
+                    .font(.system(size: emphasis >= 1 ? 23 : 19, weight: emphasis >= 1 ? .semibold : .medium))
+                    .foregroundStyle(tint.opacity(live ? 0.88 : (emphasis >= 1 ? 1 : emphasis)))
+                    .lineLimit(live ? 3 : nil).truncationMode(.head)
+                if live { LiveCaret(color: tint) }
             }
-            Text(line.translated ?? "…")
-                .font(.system(size: latest ? 23 : 19, weight: latest ? .semibold : .medium))
-                .foregroundStyle(line.speaker == .me ? CaptionsView.meColor.opacity(latest ? 1 : 0.8) : .white.opacity(latest ? 1 : 0.78))
         }
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
-private struct SpeakerTag: View {
+/// 换人说话时的小标题：圆点 + 我 / 对方
+private struct SpeakerLabel: View {
     let speaker: CaptionsModel.Speaker
     var body: some View {
-        Text(speaker == .me ? "我" : "对方")
-            .font(.system(size: 10, weight: .bold))
-            .foregroundStyle(speaker == .me ? CaptionsView.meColor : .white.opacity(0.7))
-            .padding(.horizontal, 5).padding(.vertical, 1)
-            .background(RoundedRectangle(cornerRadius: 4).fill(speaker == .me ? CaptionsView.meColor.opacity(0.18) : .white.opacity(0.12)))
+        HStack(spacing: 5) {
+            Circle().fill(speaker == .me ? CaptionsView.meColor : Color.white.opacity(0.55)).frame(width: 6, height: 6)
+            Text(speaker == .me ? "我" : "对方")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(speaker == .me ? CaptionsView.meColor : .white.opacity(0.6))
+        }
+        .padding(.bottom, 1)
+    }
+}
+
+/// 还在说：译文末尾一个闪动的竖条
+private struct LiveCaret: View {
+    let color: Color
+    @State private var on = false
+    var body: some View {
+        RoundedRectangle(cornerRadius: 1).fill(color.opacity(0.8)).frame(width: 2.5, height: 18)
+            .opacity(on ? 0.15 : 0.9)
+            .animation(.easeInOut(duration: 0.6).repeatForever(autoreverses: true), value: on)
+            .onAppear { on = true }
     }
 }
 
