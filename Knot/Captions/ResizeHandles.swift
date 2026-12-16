@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 
 /// 无边框窗口的边缘：哪条边或哪个角
 struct ResizeEdge: OptionSet, Hashable {
@@ -124,4 +125,36 @@ final class ResizeHandlesView: NSView {
             ResizeGeometry.cursor(for: e).set()
         }
     }
+}
+
+/// 在字幕条任意位置按住拖（含三指拖移）就移动窗口：滚动区域会吃掉按下事件，系统的「拖背景移动」在那里不起作用
+enum WindowDragger {
+    static func origin(start: CGPoint, mouseStart: CGPoint, mouseNow: CGPoint) -> CGPoint {
+        CGPoint(x: start.x + mouseNow.x - mouseStart.x, y: start.y + mouseNow.y - mouseStart.y)
+    }
+}
+
+private struct WindowDragModifier: ViewModifier {
+    @State private var start: (window: NSWindow, origin: CGPoint, mouse: CGPoint)?
+
+    func body(content: Content) -> some View {
+        content.simultaneousGesture(
+            DragGesture(minimumDistance: 3, coordinateSpace: .global)
+                .onChanged { _ in
+                    if start == nil, let w = NSApp.currentEvent?.window {
+                        start = (w, w.frame.origin, NSEvent.mouseLocation)
+                    }
+                    guard let s = start else { return }
+                    s.window.setFrameOrigin(WindowDragger.origin(start: s.origin, mouseStart: s.mouse, mouseNow: NSEvent.mouseLocation))
+                }
+                .onEnded { _ in
+                    if let w = start?.window as? CaptionsPanel { w.saveFrame(usingName: CaptionsPanel.autosaveName) }
+                    start = nil
+                }
+        )
+    }
+}
+
+extension View {
+    func dragsWindow() -> some View { modifier(WindowDragModifier()) }
 }

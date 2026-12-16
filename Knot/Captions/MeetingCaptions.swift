@@ -201,7 +201,7 @@ final class CaptionsPanel: NSPanel {
         isOpaque = false
         backgroundColor = .clear
         hasShadow = true
-        isMovableByWindowBackground = true
+        isMovableByWindowBackground = false   // 用 dragsWindow() 自己拖，两套一起会叠加位移
         hidesOnDeactivate = false
         isReleasedWhenClosed = false
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
@@ -264,6 +264,8 @@ struct CaptionsView: View {
             ResizeGrip().opacity(hover ? 1 : 0).padding(7).allowsHitTesting(false)
         }
         .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .contentShape(Rectangle())
+        .dragsWindow()
         .environment(\.colorScheme, .dark)
         .onHover { hover = $0 }
         .animation(.easeOut(duration: 0.15), value: hover)

@@ -139,3 +139,11 @@ struct ResizeGeometryTests {
         #expect(r == CGRect(x: 350, y: 180, width: 150, height: 120))
     }
 }
+
+struct WindowDragMathTests {
+    /// 拖动时窗口跟着鼠标走同样的距离
+    @Test func movesByMouseDelta() {
+        let o = WindowDragger.origin(start: CGPoint(x: 100, y: 200), mouseStart: CGPoint(x: 500, y: 500), mouseNow: CGPoint(x: 530, y: 480))
+        #expect(o == CGPoint(x: 130, y: 180))
+    }
+}
