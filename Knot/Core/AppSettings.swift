@@ -87,7 +87,6 @@ final class AppSettings: ObservableObject {
     @Published var recordDownscale: Bool { didSet { defaults.set(recordDownscale, forKey: "recordDownscale") } }
     /// 录屏时在录制区域右下角放摄像头小窗
     @Published var recordWebcam: Bool { didSet { defaults.set(recordWebcam, forKey: "recordWebcam") } }
-    @Published var captionAICorrect: Bool { didSet { defaults.set(captionAICorrect, forKey: "captionAICorrect") } }
     @Published var captionDirection: CaptionDirection { didSet { defaults.set(captionDirection.rawValue, forKey: "captionDirection") } }
     @Published var launcherSize: LauncherSize { didSet { defaults.set(launcherSize.rawValue, forKey: "launcherSize") } }
     @Published var appLanguage: AppLanguage {
@@ -163,7 +162,6 @@ final class AppSettings: ObservableObject {
         recordWebcam = defaults.bool(forKey: "recordWebcam")
         launcherSize = LauncherSize(rawValue: defaults.string(forKey: "launcherSize") ?? "") ?? .large
         captionDirection = CaptionDirection(rawValue: defaults.string(forKey: "captionDirection") ?? "") ?? .enToZh
-        captionAICorrect = defaults.bool(forKey: "captionAICorrect")
         appLanguage = AppLanguage(rawValue: defaults.string(forKey: "appLanguage") ?? "") ?? .system
         translationServices = services
         aiProviders = providers

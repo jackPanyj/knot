@@ -46,8 +46,6 @@ final class CaptionsModel: ObservableObject {
         var translated: String?
         var speaker: Speaker = .them
         var at = Date()
-        /// AI 纠错改过（原文和译文都换成了 AI 的）
-        var aiFixed = false
     }
 
     /// 一个人的识别流：还没说完的半句、这一段里已经定下来的部分
@@ -62,9 +60,6 @@ final class CaptionsModel: ObservableObject {
     @Published var status: String?
     /// 麦克风开着（我说的话也出字幕）
     @Published var micOn = false
-    /// AI 纠错开着；aiName 是用的哪个 AI（没配就是 nil）
-    @Published var aiCorrect = false
-    @Published var aiName: String?
     /// 换方向就清掉旧字幕
     @Published var direction: CaptionDirection = .enToZh {
         didSet { if direction != oldValue { lines = []; streams = [:] } }
@@ -121,14 +116,8 @@ final class CaptionsModel: ObservableObject {
     func line(_ id: UUID) -> Line? { lines.first { $0.id == id } }
 
     func setTranslation(_ id: UUID, _ text: String) {
-        guard let i = lines.firstIndex(where: { $0.id == id }), !lines[i].aiFixed else { return }
-        lines[i].translated = text
-    }
-
-    /// AI 纠错回来了：原文换成改好的，译文换成 AI 的
-    func applyCorrection(_ id: UUID, fixed: String, translation: String) {
         guard let i = lines.firstIndex(where: { $0.id == id }) else { return }
-        lines[i] = Line(id: id, original: fixed, translated: translation, speaker: lines[i].speaker, at: lines[i].at, aiFixed: true)
+        lines[i].translated = text
     }
 
     func reset() {
