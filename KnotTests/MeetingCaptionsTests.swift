@@ -7,11 +7,12 @@ struct MeetingCaptionsModelTests {
     /// 还在说的半句只显示英文；说完一句才进列表，等翻译
     @Test func partialThenFinal() {
         let m = CaptionsModel()
-        #expect(m.apply("Hello every", isFinal: false) == nil)
+        #expect(m.apply("Hello every", isFinal: false).isEmpty)
         #expect(m.partial == "Hello every")
         #expect(m.lines.isEmpty)
-        let id = m.apply("Hello everyone.", isFinal: true)
-        #expect(id != nil)
+        let ids = m.apply("Hello everyone.", isFinal: true)
+        #expect(ids.count == 1)
+        let id = ids.first
         #expect(m.partial.isEmpty)
         #expect(m.lines.map(\.original) == ["Hello everyone."])
         #expect(m.lines[0].translated == nil)
@@ -22,7 +23,7 @@ struct MeetingCaptionsModelTests {
     /// 只留最近几句，旧的翻译回来也不出错
     @Test func keepsRecentLines() {
         let m = CaptionsModel(maxLines: 2)
-        let first = m.apply("One.", isFinal: true)!
+        let first = m.apply("One.", isFinal: true)[0]
         _ = m.apply("Two.", isFinal: true)
         _ = m.apply("Three.", isFinal: true)
         #expect(m.lines.map(\.original) == ["Two.", "Three."])
@@ -33,7 +34,7 @@ struct MeetingCaptionsModelTests {
     /// 空白的结果不算一句
     @Test func ignoresBlankFinal() {
         let m = CaptionsModel()
-        #expect(m.apply("   ", isFinal: true) == nil)
+        #expect(m.apply("   ", isFinal: true).isEmpty)
         #expect(m.lines.isEmpty)
     }
 
@@ -145,5 +146,43 @@ struct WindowDragMathTests {
     @Test func movesByMouseDelta() {
         let o = WindowDragger.origin(start: CGPoint(x: 100, y: 200), mouseStart: CGPoint(x: 500, y: 500), mouseNow: CGPoint(x: 530, y: 480))
         #expect(o == CGPoint(x: 130, y: 180))
+    }
+}
+
+struct CaptionSplitterTests {
+    /// 中文一大段：按句号问号拆成句子
+    @Test func splitsChineseSentences() {
+        let parts = CaptionSplitter.split("你觉得难找吗？我觉得还可以。那就先看视频吧", maxLength: 40)
+        #expect(parts == ["你觉得难找吗？", "我觉得还可以。", "那就先看视频吧"])
+    }
+
+    /// 一句太长：在逗号处切开
+    @Test func longSentenceBreaksAtComma() {
+        let s = "如果能问出这个问题，那说明他找不着说明你颜值一般那肯定难找呀，现在不像是经济好的时候很多人可能真的就是江浙沪吧"
+        let parts = CaptionSplitter.split(s, maxLength: 40)
+        #expect(parts.count >= 2)
+        #expect(parts.allSatisfy { $0.count <= 40 })
+        #expect(parts.joined() == s)
+    }
+
+    /// 没有标点的长串：按长度硬切，不丢字
+    @Test func hardCutsWithoutPunctuation() {
+        let s = String(repeating: "微博热搜", count: 25)
+        let parts = CaptionSplitter.split(s, maxLength: 40)
+        #expect(parts.allSatisfy { $0.count <= 40 })
+        #expect(parts.joined() == s)
+    }
+
+    /// 英文整句照旧一行
+    @Test func englishSentenceStays() {
+        #expect(CaptionSplitter.split("Let's review the release plan for next week.", maxLength: 160) == ["Let's review the release plan for next week."])
+    }
+
+    @Test @MainActor func modelAddsOneLinePerSentence() {
+        let m = CaptionsModel()
+        m.direction = .zhToEn
+        let ids = m.apply("你觉得难找吗？我觉得还可以。", isFinal: true)
+        #expect(ids.count == 2)
+        #expect(m.lines.map(\.original) == ["你觉得难找吗？", "我觉得还可以。"])
     }
 }

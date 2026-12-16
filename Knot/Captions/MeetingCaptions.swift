@@ -114,15 +114,19 @@ private final class CaptionsSession {
 
     private func receive(_ text: String, isFinal: Bool) {
         guard model.direction == direction else { return }   // 已经换了方向，旧的一路晚到的结果不要
-        guard let id = model.apply(text, isFinal: isFinal) else { return }
-        let original = model.lines.last?.original ?? text
+        let ids = model.apply(text, isFinal: isFinal)
+        guard !ids.isEmpty else { return }
+        let pieces = ids.compactMap { id in model.line(id).map { (id, $0.original) } }
         let (source, target) = (direction.source, direction.target)
         Task {
             do {
-                var last = ""
-                for try await p in translator.translate(original, from: source, to: target) { last = p }
-                guard model.direction == direction else { return }
-                model.setTranslation(id, last)
+                // 一句一句翻，前一句先出来
+                for (id, original) in pieces {
+                    var last = ""
+                    for try await p in translator.translate(original, from: source, to: target) { last = p }
+                    guard model.direction == direction else { return }
+                    model.setTranslation(id, last)
+                }
             } catch {
                 if case TranslationError.languagePackNotInstalled? = error as? TranslationError {
                     model.status = String(localized: "翻译语言包还没下载：设置 → 翻译 → 系统翻译 里下载")
@@ -330,7 +334,7 @@ struct CaptionsView: View {
                                 Capsule().fill(Color.accentColor).frame(width: 3, height: 15)
                                 Text(model.partial).font(.system(size: 16, weight: .medium))
                                     .foregroundStyle(.white.opacity(0.9))
-                                    .fixedSize(horizontal: false, vertical: true)
+                                    .lineLimit(2).truncationMode(.head)   // 连着说很久也只显示最后两行
                             }
                         }
                         Color.clear.frame(height: 1).id(Self.bottomID)
