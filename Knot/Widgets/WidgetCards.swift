@@ -93,6 +93,8 @@ struct WidgetCardView: View {
         if id == BuiltinWidget.system.id {
             SystemCard(snapshot: store.system)
                 .help(tappable ? String(localized: "点击看 CPU、内存占用排行") : "")
+        } else if id == BuiltinWidget.aiQuota.id {
+            AIQuotaCard(state: store.plugin(id))
         } else if let p = store.plugin(id) {
             PluginCard(state: p)
         } else {

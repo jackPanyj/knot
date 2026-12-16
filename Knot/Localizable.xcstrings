@@ -1645,6 +1645,22 @@
         }
       }
     },
+    "今 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今 %@"
+          }
+        }
+      }
+    },
     "今天": {
       "localizations": {
         "en": {
@@ -6001,6 +6017,22 @@
         }
       }
     },
+    "本周": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This week"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本周"
+          }
+        }
+      }
+    },
     "本机 Ollama 不用 key。先在终端 ollama pull 一个模型，再点「获取模型」。": {
       "localizations": {
         "en": {
@@ -6317,38 +6349,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "正常"
-          }
-        }
-      }
-    },
-    "每周": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Weekly"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "每周"
-          }
-        }
-      }
-    },
-    "每周剩 %lld%%": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld%% left this week"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "每周剩 %lld%%"
           }
         }
       }

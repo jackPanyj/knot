@@ -8,6 +8,8 @@ struct PluginOutput: Codable, Equatable, Sendable {
     var pages: [Page]
     var detail: Detail?
     var open: URL?
+    /// 卡片右上角的字（目前只有「AI 额度」用；插件不写）
+    var trailing: String?
 
     struct Point: Codable, Equatable, Sendable {
         var label: String
@@ -79,7 +81,7 @@ struct PluginOutput: Codable, Equatable, Sendable {
         var items: [DetailItem]
     }
 
-    private enum Keys: String, CodingKey { case title, icon, tint, pages, detail, open, value, chart, stat, rows }
+    private enum Keys: String, CodingKey { case title, icon, tint, pages, detail, open, value, chart, stat, rows, trailing }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: Keys.self)
@@ -88,6 +90,7 @@ struct PluginOutput: Codable, Equatable, Sendable {
         tint = try c.decodeIfPresent(String.self, forKey: .tint)
         detail = try c.decodeIfPresent(Detail.self, forKey: .detail)
         open = try c.decodeIfPresent(String.self, forKey: .open).flatMap(URL.init(string:))
+        trailing = try c.decodeIfPresent(String.self, forKey: .trailing)
         if let pages = try c.decodeIfPresent([Page].self, forKey: .pages), !pages.isEmpty {
             self.pages = pages
         } else {
@@ -108,6 +111,7 @@ struct PluginOutput: Codable, Equatable, Sendable {
         try c.encode(pages, forKey: .pages)
         try c.encodeIfPresent(detail, forKey: .detail)
         try c.encodeIfPresent(open?.absoluteString, forKey: .open)
+        try c.encodeIfPresent(trailing, forKey: .trailing)
     }
 
     static func decode(_ data: Data) throws -> PluginOutput {

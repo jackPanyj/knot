@@ -53,34 +53,47 @@ struct AIQuotaOutputTests {
         ], updated: now)
     }
 
-    /// 每家一行：大字是 5 小时额度剩余，小字是每周剩余和 5 小时额度多久后重置；进度条是 5 小时剩余
-    @Test func oneRowPerProvider() {
-        let out = AIQuota.output(claude: .ok(q([31, 51], resetIn: [3600, 86400 * 2])), codex: .ok(q([11, 2], resetIn: [7200, 86400 * 6])), now: now)
+    /// 每家一页：标题是名字、右上角是套餐；两行是 5 小时和本周，值是剩余百分比、进度条是剩余比例、小字是重置时间
+    @Test func onePagePerProvider() {
+        var claude = q([31, 51], resetIn: [3600, 86400 * 2]); claude.plan = "Team 5x"
+        var codex = q([11, 2], resetIn: [7200, 86400 * 6]); codex.plan = "Plus"
+        let out = AIQuota.output(claude: .ok(claude), codex: .ok(codex), now: now)
+        #expect(out.pages.map(\.title) == ["Claude", "Codex"])
+        #expect(out.pages.map(\.value) == ["Team 5x", "Plus"])
         let rows = out.pages[0].rows ?? []
-        #expect(rows.map(\.label) == ["Claude", "Codex"])
-        #expect(rows[0].value == "剩 69%")
+        #expect(rows.map(\.label) == ["5 小时", "本周"])
+        #expect(rows[0].value == "69%")
         #expect(rows[0].progress == 0.69)
-        #expect(rows[0].detail == "每周剩 49% · 1 小时 0 分后重置")
-        #expect(rows[1].value == "剩 89%")
-        #expect(rows[1].tint == nil)
+        #expect(rows[0].detail == "1 小时 0 分后重置")
+        #expect(rows[1].value == "49%")
+        #expect(rows[0].tint == nil)
         // 详情里两个额度分开列
         #expect(out.detail?.items.map(\.title) == ["Claude", "Codex"])
-        #expect(out.detail?.items[0].stats?.map(\.title) == ["5 小时", "每周"])
+        #expect(out.detail?.items[0].stats?.map(\.title) == ["5 小时", "本周"])
     }
 
-    /// 快用完了变色（看两个额度里剩得少的）：不到 20% 橙色，不到 5% 红色
+    /// 快用完的那一行变色：不到 20% 橙色，不到 5% 红色
     @Test func tintsWhenLow() {
-        #expect(AIQuota.output(claude: .ok(q([10, 85], resetIn: [600, 600])), codex: .missing, now: now).pages[0].rows?[0].tint == "orange")
-        #expect(AIQuota.output(claude: .ok(q([97, 10], resetIn: [600, 600])), codex: .missing, now: now).pages[0].rows?[0].tint == "red")
+        let rows = AIQuota.output(claude: .ok(q([85, 97], resetIn: [600, 600])), codex: .missing, now: now).pages[0].rows ?? []
+        #expect(rows[0].tint == "orange")
+        #expect(rows[1].tint == "red")
     }
 
-    /// 没装的那家不显示；出错的显示原因
+    /// 没装的那家不显示；出错的那家一页只写原因
     @Test func missingAndErrors() {
         let out = AIQuota.output(claude: .failed("Claude Code 登录过期，打开 Claude Code 用一下就好"), codex: .missing, now: now)
-        let rows = out.pages[0].rows ?? []
-        #expect(rows.count == 1)
-        #expect(rows[0].label == "Claude")
-        #expect(rows[0].detail?.contains("登录过期") == true)
+        #expect(out.pages.map(\.title) == ["Claude"])
+        #expect(out.pages[0].rows?.first?.detail?.contains("登录过期") == true)
+        #expect(out.pages[0].rows?.first?.progress == nil)
+    }
+
+    /// 套餐名：Claude 的订阅类型＋倍数，Codex 的 plan_type
+    @Test func planNames() {
+        #expect(AIQuota.claudePlan(subscription: "team", tier: "default_claude_max_5x") == "Team 5x")
+        #expect(AIQuota.claudePlan(subscription: "max", tier: "default_claude_max_20x") == "Max 20x")
+        #expect(AIQuota.claudePlan(subscription: "pro", tier: nil) == "Pro")
+        #expect(AIQuota.claudePlan(subscription: nil, tier: nil) == nil)
+        #expect(AIQuota.parseCodex(#"{"timestamp":"2026-12-16T04:21:33.553Z","payload":{"rate_limits":{"primary":{"used_percent":1,"window_minutes":300,"resets_at":1},"plan_type":"plus"}}}"#)?.plan == "Plus")
     }
 
     /// 重置时间：一天内说几小时几分后，超过一天说星期几几点
@@ -104,5 +117,84 @@ struct AIQuotaLayoutTests {
         #expect(r.known.contains(id))
         let again = WidgetLayout.resolve(saved: ["builtin.system"], known: r.known, plugins: [], autoAdd: [id])
         #expect(again.layout == ["builtin.system"])   // 用户移除过：不再加回来
+    }
+}
+
+/// 今天用了多少 token（和 tokscale 一样，缓存读写也算）
+struct AIQuotaTokenTests {
+    var cal: Calendar { var c = Calendar(identifier: .gregorian); c.timeZone = TimeZone(identifier: "Asia/Shanghai")!; return c }
+    let day = ISO8601DateFormatter().date(from: "2026-12-16T04:00:00Z")!   // 上海 12:00
+
+    /// Claude：今天的回复加总，同一条回复重复出现只算一次，昨天的不算
+    @Test func claudeTodayDedupes() {
+        let u = #""usage":{"input_tokens":2,"cache_creation_input_tokens":100,"cache_read_input_tokens":1000,"output_tokens":10}"#
+        let log = """
+        {"type":"assistant","timestamp":"2026-12-16T01:00:00.000Z","requestId":"r1","message":{"id":"m1",\(u)}}
+        {"type":"assistant","timestamp":"2026-12-16T01:00:01.000Z","requestId":"r1","message":{"id":"m1",\(u)}}
+        {"type":"assistant","timestamp":"2026-12-16T02:00:00.000Z","requestId":"r2","message":{"id":"m2",\(u)}}
+        {"type":"assistant","timestamp":"2026-12-15T10:00:00.000Z","requestId":"r0","message":{"id":"m0",\(u)}}
+        {"type":"user","timestamp":"2026-12-16T02:00:00.000Z","message":{"content":"hi"}}
+        """
+        var seen = Set<String>()
+        #expect(AIQuota.claudeTokens(log, day: day, calendar: cal, seen: &seen) == 2 * 1112)
+    }
+
+    /// Codex：用累计数相减，今天最后一次累计减去今天之前最后一次累计
+    @Test func codexTodayFromCumulative() {
+        func ev(_ ts: String, _ total: Int) -> String {
+            #"{"timestamp":"\#(ts)","type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"total_tokens":\#(total)}}}}"#
+        }
+        let log = [ev("2026-12-15T15:00:00.000Z", 500), ev("2026-12-15T16:30:00.000Z", 800), ev("2026-12-16T03:00:00.000Z", 1300), ev("2026-12-16T03:00:01.000Z", 1300)].joined(separator: "\n")
+        // 上海时间 12-15 16:30Z = 12-16 00:30，已经算今天；12-15 15:00Z = 23:00 是昨天
+        #expect(AIQuota.codexTokens(log, day: day, calendar: cal) == 800)
+    }
+
+    /// 大数字的写法：万、亿
+    @Test func compactNumbers() {
+        #expect(AIQuota.compact(950) == "950")
+        #expect(AIQuota.compact(12_300) == "1.2 万")
+        #expect(AIQuota.compact(230_000_000) == "2.3 亿")
+    }
+}
+
+/// 今日 token 增量统计：文件只会往后追加，记住读到哪，下次只读新加的
+struct TodayTokenCounterTests {
+    var cal: Calendar { var c = Calendar(identifier: .gregorian); c.timeZone = TimeZone(identifier: "Asia/Shanghai")!; return c }
+    let now = ISO8601DateFormatter().date(from: "2026-12-16T04:00:00Z")!
+
+    func claudeLine(_ id: String, _ ts: String = "2026-12-16T01:00:00.000Z") -> String {
+        #"{"type":"assistant","timestamp":"\#(ts)","requestId":"r\#(id)","message":{"id":"m\#(id)","usage":{"input_tokens":1,"output_tokens":9,"cache_creation_input_tokens":0,"cache_read_input_tokens":90}}}"# + "\n"
+    }
+
+    @Test func readsOnlyAppendedLines() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("knot-tok-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let f = dir.appendingPathComponent("a.jsonl")
+        try (claudeLine("1") + claudeLine("1")).write(to: f, atomically: true, encoding: .utf8)   // 同一条重复两次
+
+        let counter = TodayTokenCounter()
+        #expect(counter.count(claude: [f], codex: [], now: now, calendar: cal)["Claude"] == 100)
+        #expect(counter.count(claude: [f], codex: [], now: now, calendar: cal)["Claude"] == 100)   // 再读不重复算
+
+        let h = try FileHandle(forWritingTo: f)
+        try h.seekToEnd()
+        try h.write(contentsOf: Data((claudeLine("2") + #"{"type":"assistant","timestamp":"2026-12-16T01:00:0"#).utf8))   // 最后半行还没写完
+        try h.close()
+        #expect(counter.count(claude: [f], codex: [], now: now, calendar: cal)["Claude"] == 200)
+        #expect(counter.bytesReadForTesting(f) < Int(try FileManager.default.attributesOfItem(atPath: f.path)[.size] as! UInt64))
+    }
+
+    /// 换了一天：从零重新算
+    @Test func resetsOnNewDay() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("knot-tok-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let f = dir.appendingPathComponent("a.jsonl")
+        try claudeLine("1").write(to: f, atomically: true, encoding: .utf8)
+        let counter = TodayTokenCounter()
+        #expect(counter.count(claude: [f], codex: [], now: now, calendar: cal)["Claude"] == 100)
+        let tomorrow = now.addingTimeInterval(86400)
+        #expect(counter.count(claude: [f], codex: [], now: tomorrow, calendar: cal)["Claude"] == 0)
     }
 }
