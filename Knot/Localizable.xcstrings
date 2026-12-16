@@ -717,22 +717,6 @@
         }
       }
     },
-    "EN → 中": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "EN → ZH"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "EN → 中"
-          }
-        }
-      }
-    },
     "GIF 已复制": {
       "localizations": {
         "en": {
@@ -1449,22 +1433,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "中"
-          }
-        }
-      }
-    },
-    "中 → EN": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ZH → EN"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "中 → EN"
           }
         }
       }
@@ -2189,18 +2157,18 @@
         }
       }
     },
-    "切换翻译方向：英译中 / 中译英": {
+    "切换翻译方向：自动 / 英译中 / 中译英": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Switch direction: English → Chinese / Chinese → English"
+            "value": "Switch direction: Auto / English → Chinese / Chinese → English"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "切换翻译方向：英译中 / 中译英"
+            "value": "切换翻译方向：自动 / 英译中 / 中译英"
           }
         }
       }
@@ -2825,6 +2793,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "可用空间不足 30 GB"
+          }
+        }
+      }
+    },
+    "同时听麦克风，把你说的话也翻译出来；建议戴耳机": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Also listen to your microphone and translate what you say; headphones recommended"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同时听麦克风，把你说的话也翻译出来；建议戴耳机"
           }
         }
       }
@@ -3677,6 +3661,22 @@
         }
       }
     },
+    "对方": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Them"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "对方"
+          }
+        }
+      }
+    },
     "小": {
       "localizations": {
         "en": {
@@ -4125,6 +4125,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "应用"
+          }
+        }
+      }
+    },
+    "建议戴耳机：外放时对方的声音可能被当成你说的": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Headphones recommended: through speakers, the other side may be captioned as you"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "建议戴耳机：外放时对方的声音可能被当成你说的"
           }
         }
       }
@@ -4605,6 +4621,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "恢复默认"
+          }
+        }
+      }
+    },
+    "我": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Me"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "我"
+          }
+        }
+      }
+    },
+    "我：关": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Me: Off"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "我：关"
+          }
+        }
+      }
+    },
+    "我：开": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Me: On"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "我：开"
           }
         }
       }
@@ -6369,6 +6433,22 @@
         }
       }
     },
+    "没有麦克风权限：系统设置 → 隐私与安全性 → 麦克风 里允许 Knot": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No microphone access: allow Knot in System Settings → Privacy & Security → Microphone"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有麦克风权限：系统设置 → 隐私与安全性 → 麦克风 里允许 Knot"
+          }
+        }
+      }
+    },
     "没能开始：%@": {
       "localizations": {
         "en": {
@@ -7709,6 +7789,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "自动 · "
+          }
+        }
+      }
+    },
+    "自动 中⇄EN": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto ZH⇄EN"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动 中⇄EN"
           }
         }
       }
@@ -9421,6 +9517,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "马赛克"
+          }
+        }
+      }
+    },
+    "麦克风没能打开：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t turn on the microphone: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "麦克风没能打开：%@"
           }
         }
       }

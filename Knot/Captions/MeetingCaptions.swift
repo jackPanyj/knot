@@ -39,16 +39,54 @@ final class MeetingCaptions {
         model.reset()
         model.status = String(localized: "正在准备…")
         let p = panel ?? CaptionsPanel(model: model, close: { [weak self] in self?.stop() },
-                                       switchDirection: { [weak self] in self?.switchDirection() })
+                                       switchDirection: { [weak self] in self?.switchDirection() },
+                                       toggleMic: { [weak self] in self?.toggleMic() })
         panel = p
         p.showAtBottom()
         onChange()
         startSession()
     }
 
-    /// 点字幕条上的「EN → 中」：换方向，记住，正开着就换一路识别重新开始
+    /// 字幕条上的麦克风按钮：我说的话也出字幕。默认关：开着麦克风时蓝牙耳机会切到通话音质
+    func toggleMic() {
+        guard #available(macOS 26, *), isRunning, let s = session as? CaptionsSession else { return }
+        if model.micOn {
+            model.micOn = false
+            Task { await s.stopMic() }
+            knotLog("captions mic off")
+            return
+        }
+        Task {
+            guard await Self.micAllowed() else {
+                self.model.status = String(localized: "没有麦克风权限：系统设置 → 隐私与安全性 → 麦克风 里允许 Knot")
+                return
+            }
+            do {
+                self.model.micOn = true
+                try await s.startMic()
+                knotLog("captions mic on")
+                self.model.status = String(localized: "建议戴耳机：外放时对方的声音可能被当成你说的")
+                try? await Task.sleep(for: .seconds(6))
+                if self.model.status == String(localized: "建议戴耳机：外放时对方的声音可能被当成你说的") { self.model.status = nil }
+            } catch {
+                self.model.micOn = false
+                knotLog("captions mic failed: \(error.localizedDescription)", level: "error")
+                self.model.status = String(localized: "麦克风没能打开：\(error.localizedDescription)")
+            }
+        }
+    }
+
+    private static func micAllowed() async -> Bool {
+        switch AVCaptureDevice.authorizationStatus(for: .audio) {
+        case .authorized: return true
+        case .notDetermined: return await AVCaptureDevice.requestAccess(for: .audio)
+        default: return false
+        }
+    }
+
+    /// 点字幕条上的方向标签：自动 → 英译中 → 中译英，记住，正开着就换一路识别重新开始
     func switchDirection() {
-        let next = model.direction.toggled
+        let next = model.direction.next
         settings.captionDirection = next
         model.direction = next
         guard isRunning else { return }
@@ -63,9 +101,11 @@ final class MeetingCaptions {
         knotLog("captions start \(model.direction.rawValue)")
         let s = CaptionsSession(model: model, direction: model.direction)
         session = s
+        let withMic = model.micOn
         Task {
             do {
                 try await s.start()
+                if withMic { try await s.startMic() }
                 if self.model.lines.isEmpty, self.model.partial.isEmpty { self.model.status = String(localized: "正在听电脑里的声音…") }
             } catch {
                 knotLog("captions failed: \(error.localizedDescription)", level: "error")
@@ -77,6 +117,7 @@ final class MeetingCaptions {
     func stop() {
         guard isRunning else { return }
         isRunning = false
+        model.micOn = false
         if #available(macOS 26, *), let s = session as? CaptionsSession { Task { await s.stop() } }
         session = nil
         panel?.orderOut(nil)
@@ -85,15 +126,16 @@ final class MeetingCaptions {
     }
 }
 
-/// 一次字幕：抓系统声音 → 识别 → 翻译
+/// 一次字幕：对方（系统声音）和我（麦克风）各一路识别 → 每句按语言翻译
 @available(macOS 26, *)
 @MainActor
 private final class CaptionsSession {
     private let model: CaptionsModel
-    private var transcriber: LiveTranscriber?
-    private var tap: SystemAudioTap?
-    private let translator = AppleTranslationEngine()
     private let direction: CaptionDirection
+    private let translator = AppleTranslationEngine()
+    private var transcribers: [CaptionsModel.Speaker: LiveTranscriber] = [:]
+    private var tap: SystemAudioTap?
+    private var mic: MicTap?
 
     init(model: CaptionsModel, direction: CaptionDirection) {
         self.model = model
@@ -101,28 +143,51 @@ private final class CaptionsSession {
     }
 
     func start() async throws {
-        let (t, format) = try await LiveTranscriber.prepare(locale: direction.speechLocale)
-        let lt = LiveTranscriber(transcriber: t, format: format)
-        transcriber = lt
-        try await lt.start { [weak self] text, isFinal in
-            Task { @MainActor in self?.receive(text, isFinal: isFinal) }
-        }
+        let lt = try await makeTranscriber(for: .them)
         let tap = SystemAudioTap { [weak lt] buffer in lt?.append(buffer) }
         self.tap = tap
         try await tap.start()
     }
 
-    private func receive(_ text: String, isFinal: Bool) {
+    /// 打开麦克风：我说的话也出字幕
+    func startMic() async throws {
+        guard mic == nil else { return }
+        let lt = try await makeTranscriber(for: .me)
+        let m = MicTap { [weak lt] buffer in lt?.append(buffer) }
+        try m.start()
+        mic = m
+    }
+
+    func stopMic() async {
+        mic?.stop()
+        mic = nil
+        await transcribers.removeValue(forKey: .me)?.cancel()
+        model.clear(.me)
+    }
+
+    private func makeTranscriber(for speaker: CaptionsModel.Speaker) async throws -> LiveTranscriber {
+        let d = speaker.direction(for: direction)
+        let (t, format) = try await LiveTranscriber.prepare(locale: d.speechLocale)
+        let lt = LiveTranscriber(transcriber: t, format: format)
+        transcribers[speaker] = lt
+        try await lt.start { [weak self] text, isFinal in
+            Task { @MainActor in self?.receive(text, isFinal: isFinal, speaker: speaker) }
+        }
+        return lt
+    }
+
+    private func receive(_ text: String, isFinal: Bool, speaker: CaptionsModel.Speaker) {
         guard model.direction == direction else { return }   // 已经换了方向，旧的一路晚到的结果不要
-        let ids = model.apply(text, isFinal: isFinal)
-        if !isFinal { translatePartial() }
+        let ids = model.apply(text, isFinal: isFinal, speaker: speaker)
+        if !isFinal { translatePartial(speaker) }
         guard !ids.isEmpty else { return }
+        let d = speaker.direction(for: direction)
         let pieces = ids.compactMap { id in model.line(id).map { (id, $0.original) } }
-        let (source, target) = (direction.source, direction.target)
         Task {
             do {
-                // 一句一句翻，前一句先出来
+                // 一句一句翻，前一句先出来；自动时每句看是中文还是英文
                 for (id, original) in pieces {
+                    let (source, target) = d.languages(for: original)
                     var last = ""
                     for try await p in translator.translate(original, from: source, to: target) { last = p }
                     guard model.direction == direction else { return }
@@ -138,38 +203,67 @@ private final class CaptionsSession {
         }
     }
 
-    /// 半句边说边翻：同一时间只翻一个，翻完歇一下再翻最新的，免得一直占着系统翻译
-    private var partialTask: Task<Void, Never>?
-    private var partialPending = false
+    /// 半句边说边翻：每个人同一时间只翻一个，翻完歇一下再翻最新的，免得一直占着系统翻译
+    private var partialTasks: [CaptionsModel.Speaker: Task<Void, Never>] = [:]
+    private var partialPending: Set<CaptionsModel.Speaker> = []
 
-    private func translatePartial() {
-        guard partialTask == nil else { partialPending = true; return }
-        let text = model.partial
+    private func translatePartial(_ speaker: CaptionsModel.Speaker) {
+        guard partialTasks[speaker] == nil else { partialPending.insert(speaker); return }
+        let text = model.partial(speaker)
         guard !text.isEmpty else { return }
-        let (source, target) = (direction.source, direction.target)
-        partialTask = Task { [weak self] in
+        let (source, target) = speaker.direction(for: direction).languages(for: text)
+        partialTasks[speaker] = Task { [weak self] in
             guard let self else { return }
             var last = ""
             do {
                 for try await p in self.translator.translate(text, from: source, to: target) { last = p }
             } catch {}
-            if !last.isEmpty, self.model.direction == self.direction { self.model.setPartialTranslation(last, source: text) }
+            if !last.isEmpty, self.model.direction == self.direction { self.model.setPartialTranslation(last, source: text, speaker: speaker) }
             try? await Task.sleep(for: .milliseconds(450))
-            self.partialTask = nil
-            if self.partialPending {
-                self.partialPending = false
-                self.translatePartial()
-            }
+            self.partialTasks[speaker] = nil
+            if self.partialPending.remove(speaker) != nil { self.translatePartial(speaker) }
         }
     }
 
     func stop() async {
-        partialTask?.cancel()
-        partialPending = false
+        partialTasks.values.forEach { $0.cancel() }
+        partialTasks = [:]
+        partialPending = []
+        mic?.stop()
+        mic = nil
         await tap?.stop()
         tap = nil
-        await transcriber?.cancel()
-        transcriber = nil
+        for t in transcribers.values { await t.cancel() }
+        transcribers = [:]
+    }
+}
+
+/// 麦克风：开系统的回声消除（外放时尽量不把对方的声音当成我说的），并把对其他声音的压低调到最小
+@available(macOS 26, *)
+private final class MicTap: @unchecked Sendable {
+    private let engine = AVAudioEngine()
+    private let onBuffer: @Sendable (AVAudioPCMBuffer) -> Void
+
+    init(onBuffer: @escaping @Sendable (AVAudioPCMBuffer) -> Void) { self.onBuffer = onBuffer }
+
+    func start() throws {
+        let input = engine.inputNode
+        do {
+            try input.setVoiceProcessingEnabled(true)
+            input.voiceProcessingOtherAudioDuckingConfiguration = .init(enableAdvancedDucking: false, duckingLevel: .min)
+        } catch {
+            knotLog("captions: mic echo cancellation unavailable: \(error.localizedDescription)", level: "warn")
+        }
+        let format = input.outputFormat(forBus: 0)
+        let cb = onBuffer
+        input.installTap(onBus: 0, bufferSize: 4096, format: format) { buffer, _ in cb(buffer) }
+        engine.prepare()
+        try engine.start()
+    }
+
+    func stop() {
+        engine.inputNode.removeTap(onBus: 0)
+        engine.stop()
     }
 }
 
@@ -226,7 +320,7 @@ private final class SystemAudioTap: NSObject, SCStreamOutput, @unchecked Sendabl
 final class CaptionsPanel: NSPanel {
     static let autosaveName = "KnotMeetingCaptions"
 
-    init(model: CaptionsModel, close: @escaping () -> Void, switchDirection: @escaping () -> Void) {
+    init(model: CaptionsModel, close: @escaping () -> Void, switchDirection: @escaping () -> Void, toggleMic: @escaping () -> Void = {}) {
         super.init(contentRect: NSRect(origin: .zero, size: CaptionsView.defaultSize),
                    styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         level = .statusBar
@@ -240,7 +334,7 @@ final class CaptionsPanel: NSPanel {
         minSize = CaptionsView.minSize
         // 边缘一圈换成调大小的光标、可以拖；无边框窗口系统自带的那套几乎看不出来
         let container = NSView(frame: NSRect(origin: .zero, size: CaptionsView.defaultSize))
-        let host = NSHostingView(rootView: CaptionsView(model: model, close: close, switchDirection: switchDirection))
+        let host = NSHostingView(rootView: CaptionsView(model: model, close: close, switchDirection: switchDirection, toggleMic: toggleMic))
         host.frame = container.bounds
         host.autoresizingMask = [.width, .height]
         let handles = ResizeHandlesView(frame: container.bounds)
@@ -271,6 +365,7 @@ struct CaptionsView: View {
     @ObservedObject var model: CaptionsModel
     var close: () -> Void
     var switchDirection: () -> Void = {}
+    var toggleMic: () -> Void = {}
     @State private var hover = false
     @State private var pulse = false
 
@@ -312,7 +407,7 @@ struct CaptionsView: View {
             Text("会议字幕").font(.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.85))
             Button(action: switchDirection) {
                 HStack(spacing: 4) {
-                    Text(model.direction == .enToZh ? "EN → 中" : "中 → EN")
+                    Text(model.direction.label)
                     Image(systemName: "arrow.left.arrow.right").font(.system(size: 8.5, weight: .bold)).opacity(hover ? 0.9 : 0.5)
                 }
                 .font(.system(size: 10.5, weight: .semibold, design: .rounded))
@@ -322,7 +417,20 @@ struct CaptionsView: View {
                 .contentShape(Capsule())
             }
             .buttonStyle(.plain)
-            .help(String(localized: "切换翻译方向：英译中 / 中译英"))
+            .help(String(localized: "切换翻译方向：自动 / 英译中 / 中译英"))
+            Button(action: toggleMic) {
+                HStack(spacing: 4) {
+                    Image(systemName: model.micOn ? "mic.fill" : "mic.slash")
+                    Text(model.micOn ? "我：开" : "我：关")
+                }
+                .font(.system(size: 10.5, weight: .semibold, design: .rounded))
+                .foregroundStyle(model.micOn ? Self.meColor : .white.opacity(hover ? 0.9 : 0.6))
+                .padding(.horizontal, 8).padding(.vertical, 3)
+                .background(Capsule().fill(model.micOn ? Self.meColor.opacity(0.18) : .white.opacity(hover ? 0.18 : 0.10)))
+                .contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
+            .help(String(localized: "同时听麦克风，把你说的话也翻译出来；建议戴耳机"))
             if let status = model.status, !model.lines.isEmpty {
                 Label(status, systemImage: "exclamationmark.triangle.fill")
                     .font(.system(size: 11)).foregroundStyle(.orange).lineLimit(1)
@@ -340,7 +448,7 @@ struct CaptionsView: View {
     }
 
     @ViewBuilder private var content: some View {
-        if model.lines.isEmpty, model.partial.isEmpty {
+        if model.lines.isEmpty, !model.hasAnyPartial {
             HStack(spacing: 10) {
                 Image(systemName: "waveform").font(.system(size: 18, weight: .medium))
                     .foregroundStyle(.white.opacity(0.5))
@@ -354,24 +462,29 @@ struct CaptionsView: View {
                 ScrollView(.vertical, showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 14) {
                         ForEach(model.lines) { line in
-                            CaptionLineView(line: line, latest: line.id == model.lines.last?.id && model.partial.isEmpty)
+                            CaptionLineView(line: line, latest: line.id == model.lines.last?.id && !model.hasAnyPartial, showSpeaker: showSpeakers)
                                 .id(line.id)
                         }
-                        if !model.partial.isEmpty {
-                            // 正在说的半句：原文实时出字，译文边说边跟（会跳动），像 YouTube 的自动翻译字幕
-                            HStack(alignment: .top, spacing: 8) {
-                                Capsule().fill(Color.accentColor).frame(width: 3).padding(.vertical, 2)
-                                VStack(alignment: .leading, spacing: 3) {
-                                    Text(model.partial).font(.system(size: 13.5))
-                                        .foregroundStyle(.white.opacity(0.62))
-                                        .lineLimit(2).truncationMode(.head)
-                                    Text(model.partialTranslation ?? "…")
-                                        .font(.system(size: 23, weight: .semibold))
-                                        .foregroundStyle(.white.opacity(0.92))
-                                        .lineLimit(3).truncationMode(.head)
+                        ForEach([CaptionsModel.Speaker.them, .me], id: \.self) { sp in
+                            if !model.partial(sp).isEmpty {
+                                // 正在说的半句：原文实时出字，译文边说边跟（会跳动），像 YouTube 的自动翻译字幕
+                                HStack(alignment: .top, spacing: 8) {
+                                    Capsule().fill(sp == .me ? Self.meColor : Color.accentColor).frame(width: 3).padding(.vertical, 2)
+                                    VStack(alignment: .leading, spacing: 3) {
+                                        HStack(spacing: 6) {
+                                            if showSpeakers { SpeakerTag(speaker: sp) }
+                                            Text(model.partial(sp)).font(.system(size: 13.5))
+                                                .foregroundStyle(.white.opacity(0.62))
+                                                .lineLimit(2).truncationMode(.head)
+                                        }
+                                        Text(model.partialTranslation(sp) ?? "…")
+                                            .font(.system(size: 23, weight: .semibold))
+                                            .foregroundStyle(sp == .me ? Self.meColor : .white.opacity(0.92))
+                                            .lineLimit(3).truncationMode(.head)
+                                    }
                                 }
+                                .fixedSize(horizontal: false, vertical: true)
                             }
-                            .fixedSize(horizontal: false, vertical: true)
                         }
                         Color.clear.frame(height: 1).id(Self.bottomID)
                     }
@@ -387,6 +500,9 @@ struct CaptionsView: View {
     }
 
     private static let bottomID = "captions-bottom"
+    static let meColor = Color(red: 0.55, green: 0.80, blue: 1.0)
+    /// 开过麦克风才标「我 / 对方」
+    private var showSpeakers: Bool { model.micOn || model.lines.contains { $0.speaker == .me } }
 
     private func scrollToBottom(_ proxy: ScrollViewProxy) {
         withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(Self.bottomID, anchor: .bottom) }
@@ -396,18 +512,33 @@ struct CaptionsView: View {
 private struct CaptionLineView: View {
     let line: CaptionsModel.Line
     let latest: Bool
+    var showSpeaker = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text(line.original)
-                .font(.system(size: 13.5))
-                .foregroundStyle(.white.opacity(latest ? 0.62 : 0.45))
+            HStack(spacing: 6) {
+                if showSpeaker { SpeakerTag(speaker: line.speaker) }
+                Text(line.original)
+                    .font(.system(size: 13.5))
+                    .foregroundStyle(.white.opacity(latest ? 0.62 : 0.45))
+            }
             Text(line.translated ?? "…")
                 .font(.system(size: latest ? 23 : 19, weight: latest ? .semibold : .medium))
-                .foregroundStyle(.white.opacity(latest ? 1 : 0.78))
+                .foregroundStyle(line.speaker == .me ? CaptionsView.meColor.opacity(latest ? 1 : 0.8) : .white.opacity(latest ? 1 : 0.78))
         }
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+private struct SpeakerTag: View {
+    let speaker: CaptionsModel.Speaker
+    var body: some View {
+        Text(speaker == .me ? "我" : "对方")
+            .font(.system(size: 10, weight: .bold))
+            .foregroundStyle(speaker == .me ? CaptionsView.meColor : .white.opacity(0.7))
+            .padding(.horizontal, 5).padding(.vertical, 1)
+            .background(RoundedRectangle(cornerRadius: 4).fill(speaker == .me ? CaptionsView.meColor.opacity(0.18) : .white.opacity(0.12)))
     }
 }
 

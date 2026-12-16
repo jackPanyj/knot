@@ -161,7 +161,7 @@ final class AppSettings: ObservableObject {
         weatherCity = defaults.string(forKey: "weatherCity") ?? WeatherWidget.defaultCity()
         recordWebcam = defaults.bool(forKey: "recordWebcam")
         launcherSize = LauncherSize(rawValue: defaults.string(forKey: "launcherSize") ?? "") ?? .large
-        captionDirection = CaptionDirection(rawValue: defaults.string(forKey: "captionDirection") ?? "") ?? .enToZh
+        captionDirection = CaptionDirection(rawValue: defaults.string(forKey: "captionDirection") ?? "") ?? .auto
         appLanguage = AppLanguage(rawValue: defaults.string(forKey: "appLanguage") ?? "") ?? .system
         translationServices = services
         aiProviders = providers
