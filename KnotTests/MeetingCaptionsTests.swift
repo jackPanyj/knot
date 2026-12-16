@@ -366,3 +366,13 @@ struct LeadingPunctuationTests {
         #expect(CaptionSplitter.split("。", maxLength: 30).isEmpty)
     }
 }
+
+struct LeadingEllipsisTests {
+    /// 主动断句后，识别器在接着的那段开头加的「...」去掉；句尾表示没说完的保留
+    @Test func stripsLeadingDots() {
+        #expect(CaptionSplitter.split("... Is it ever gonna happen?", maxLength: 160) == ["Is it ever gonna happen?"])
+        #expect(CaptionSplitter.split(".... More than three years after", maxLength: 160) == ["More than three years after"])
+        #expect(CaptionSplitter.split("…接着说", maxLength: 30) == ["接着说"])
+        #expect(CaptionSplitter.split("you just wait and...", maxLength: 160) == ["you just wait and..."])
+    }
+}

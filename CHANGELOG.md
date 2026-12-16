@@ -12,6 +12,7 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 
 ### 修复 · Fixed
 
+- 会议字幕的英文行开头不再出现「...」「....」（断句后识别器加的，翻译也跟着带上） · English meeting captions no longer start with “...” left by the recognizer after a break, which also carried into the translation
 ## 0.5.0 · 2026-12-16
 
 ### 新功能 · New

@@ -139,10 +139,12 @@ enum CaptionSplitter {
             .filter { $0.contains { $0.isLetter || $0.isNumber } }   // 只剩标点的不算一行
     }
 
-    /// 去掉断句后留在开头的空格和逗号、顿号
+    /// 去掉断句后留在开头的空格、逗号、顿号，以及识别器在接着说的那段开头加的「...」
+    private static let leadingJunk: Set<Character> = [".", "…", "。"]
+
     private static func tidy(_ s: String) -> String {
         var t = Substring(s.trimmingCharacters(in: .whitespaces))
-        while let c = t.first, c.isWhitespace || softBreaks.contains(c) { t = t.dropFirst() }
+        while let c = t.first, c.isWhitespace || softBreaks.contains(c) || leadingJunk.contains(c) { t = t.dropFirst() }
         return String(t)
     }
 
