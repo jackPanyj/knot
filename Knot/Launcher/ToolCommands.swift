@@ -41,8 +41,8 @@ enum ToolCommands {
     static let keepAwake = ToolCommand(id: "keepAwake", title: String(localized: "保持唤醒"), subtitle: String(localized: "不让 Mac 休眠、熄屏；开着时再选一次就关"), icon: "cup.and.saucer",
                                        aliases: ["防休眠", "不休眠", "不锁屏", "防止休眠", "咖啡因", "caffeinate", "awake", "keep awake", "amphetamine", "no sleep"])
 
-    static let meetingCaptions = ToolCommand(id: "meetingCaptions", title: String(localized: "会议字幕"), subtitle: String(localized: "把电脑里播放的英文实时转成中英字幕；开着时再选一次就关"), icon: "captions.bubble",
-                                             aliases: ["字幕", "实时字幕", "会议翻译", "同传", "同声传译", "captions", "live captions", "subtitles", "meeting"])
+    static let meetingCaptions = ToolCommand(id: "meetingCaptions", title: String(localized: "双语字幕"), subtitle: String(localized: "把电脑里播放的英文或中文实时转成中英字幕；开着时再选一次就关"), icon: "captions.bubble",
+                                             aliases: ["会议字幕", "字幕", "实时字幕", "会议翻译", "视频翻译", "同传", "同声传译", "captions", "bilingual", "live captions", "subtitles", "meeting"])
 
     static let all = [capture, record, captureTranslate, inputTranslate, clipboard, twoFactor, meetingCaptions, keepAwake, menuBarItems, settings]
 }

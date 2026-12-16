@@ -137,7 +137,7 @@ struct MenuBarWarningTests {
 
 @MainActor
 struct MenuBarCaptionsTests {
-    /// 菜单里有「会议字幕」：点一下开关，开着时打勾
+    /// 菜单里有「双语字幕」：点一下开关，开着时打勾
     @Test func captionsItemTogglesAndShowsState() {
         let name = "knot.test.captions.\(UUID().uuidString)"
         let d = UserDefaults(suiteName: name)!
@@ -146,7 +146,7 @@ struct MenuBarCaptionsTests {
         var actions = MenuActions()
         actions.toggleCaptions = { toggled += 1 }
         let m = MenuBarController(actions: actions, defaults: d)
-        #expect(m.captionsItemForTesting?.title == "会议字幕")
+        #expect(m.captionsItemForTesting?.title == "双语字幕")
         #expect(m.captionsItemForTesting?.state == .off)
         m.captionsItemForTesting?.performAction()
         #expect(toggled == 1)

@@ -4,7 +4,7 @@ import ScreenCaptureKit
 import SwiftUI
 import Translation
 
-/// 会议字幕：听电脑里播放的声音（会议软件里对方的声音），实时转文字，整句翻译（英译中或中译英）
+/// 双语字幕（原名会议字幕）：听电脑里播放的声音（会议软件里对方的声音），实时转文字，整句翻译（英译中或中译英）
 @MainActor
 final class MeetingCaptions {
     let model = CaptionsModel()
@@ -29,7 +29,7 @@ final class MeetingCaptions {
     func start() {
         guard !isRunning else { return }
         guard #available(macOS 26, *) else {
-            ScriptAlert.show(String(localized: "会议字幕需要 macOS 26 或更新"))
+            ScriptAlert.show(String(localized: "双语字幕需要 macOS 26 或更新"))
             return
         }
         guard Permissions.screenRecording else {
@@ -50,7 +50,7 @@ final class MeetingCaptions {
 
     /// 字幕条上的「下载语言包」：弹系统的下载窗口，下好后把已经出来的句子补上翻译
     func downloadLanguagePack() {
-        guard #available(macOS 15, *) else { return }   // 会议字幕本来就要 26，这里只为编译
+        guard #available(macOS 15, *) else { return }   // 双语字幕本来就要 26，这里只为编译
         let d = model.direction
         LanguagePackWindow.present(source: d.source, target: d.target) { [weak self] in
             guard let self else { return }
@@ -355,7 +355,7 @@ struct CaptionsView: View {
                 .opacity(pulse ? 0.35 : 1)
                 .animation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true), value: pulse)
                 .onAppear { pulse = true }
-            Text("会议字幕").font(.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.85))
+            Text("双语字幕").font(.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.85))
             Button(action: switchDirection) {
                 HStack(spacing: 4) {
                     Text(model.direction.label)
@@ -393,7 +393,7 @@ struct CaptionsView: View {
                     .background(Circle().fill(.white.opacity(hover ? 0.14 : 0.06)))
             }
             .buttonStyle(.plain)
-            .help(String(localized: "关闭会议字幕"))
+            .help(String(localized: "关闭双语字幕"))
         }
     }
 

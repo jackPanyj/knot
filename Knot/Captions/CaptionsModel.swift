@@ -30,7 +30,7 @@ enum CaptionDirection: String, CaseIterable {
     var label: String { self == .enToZh ? "EN → 中" : "中 → EN" }
 }
 
-/// 会议字幕显示的内容：最近的字幕行（原文 + 译文，标明是谁说的），加上每个人还在说的半句
+/// 双语字幕显示的内容：最近的字幕行（原文 + 译文，标明是谁说的），加上每个人还在说的半句
 @MainActor
 final class CaptionsModel: ObservableObject {
     /// 对方：电脑里播放的声音；我：麦克风（第一版没开放「翻译我说的」，留着以后用）

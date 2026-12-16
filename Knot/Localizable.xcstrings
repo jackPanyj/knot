@@ -1645,38 +1645,6 @@
         }
       }
     },
-    "会议字幕": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Meeting Captions"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "会议字幕"
-          }
-        }
-      }
-    },
-    "会议字幕需要 macOS 26 或更新": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Meeting captions need macOS 26 or later"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "会议字幕需要 macOS 26 或更新"
-          }
-        }
-      }
-    },
     "体积": {
       "localizations": {
         "en": {
@@ -2061,22 +2029,6 @@
         }
       }
     },
-    "关闭会议字幕": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Turn off meeting captions"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "关闭会议字幕"
-          }
-        }
-      }
-    },
     "关闭全部钉图": {
       "localizations": {
         "en": {
@@ -2089,6 +2041,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "关闭全部钉图"
+          }
+        }
+      }
+    },
+    "关闭双语字幕": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn off bilingual captions"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭双语字幕"
           }
         }
       }
@@ -2585,6 +2553,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "去系统设置关掉"
+          }
+        }
+      }
+    },
+    "双语字幕": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bilingual Captions"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "双语字幕"
+          }
+        }
+      }
+    },
+    "双语字幕需要 macOS 26 或更新": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bilingual captions need macOS 26 or later"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "双语字幕需要 macOS 26 或更新"
           }
         }
       }
@@ -4961,22 +4961,6 @@
         }
       }
     },
-    "把电脑里播放的英文实时转成中英字幕；开着时再选一次就关": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Live English and Chinese captions for English playing on your Mac. Choose again to turn off"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "把电脑里播放的英文实时转成中英字幕；开着时再选一次就关"
-          }
-        }
-      }
-    },
     "把电脑里播放的英文或中文实时转成中英双语字幕": {
       "localizations": {
         "en": {
@@ -4989,6 +4973,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "把电脑里播放的英文或中文实时转成中英双语字幕"
+          }
+        }
+      }
+    },
+    "把电脑里播放的英文或中文实时转成中英字幕；开着时再选一次就关": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Live English and Chinese captions for English or Chinese playing on your Mac. Choose again to turn off"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把电脑里播放的英文或中文实时转成中英字幕；开着时再选一次就关"
           }
         }
       }

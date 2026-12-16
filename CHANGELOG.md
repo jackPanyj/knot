@@ -10,15 +10,16 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 
 ### 改进 · Improved
 
+- 「会议字幕」改名为「双语字幕」：它不只用于开会，看视频、听播客也行。启动器里搜旧名字照样能找到 · “Meeting Captions” is now “Bilingual Captions”, since it works for videos and podcasts too; searching the old name in the launcher still finds it
 - Knot 菜单精简：拿掉了「剪贴板贴到屏幕」和「隐藏 / 显示全部钉图」两项，功能还在，用快捷键（默认 ⌃⌘V、⌃⌘H） · The Knot menu is shorter: “Pin Clipboard to Screen” and “Hide / Show All Pins” are gone from it, but both still work from their shortcuts (⌃⌘V, ⌃⌘H by default)
-- Knot 菜单里加了「会议字幕」，和「保持唤醒」放在一起，点一下打开或关闭，开着时打勾 · The Knot menu now has “Meeting Captions” next to Keep Awake: click to turn it on or off, with a checkmark while it runs
-- 会议字幕正在说的那句不再贴着字幕条底边，下面留出一段空白，停在偏中间的位置，看起来不费眼 · The caption in progress no longer hugs the bottom edge of the bar; it rests nearer the middle with space below, easier on the eyes
+- Knot 菜单里加了「双语字幕」，和「保持唤醒」放在一起，点一下打开或关闭，开着时打勾 · The Knot menu now has “Bilingual Captions” next to Keep Awake: click to turn it on or off, with a checkmark while it runs
+- 双语字幕正在说的那句不再贴着字幕条底边，下面留出一段空白，停在偏中间的位置，看起来不费眼 · The caption in progress no longer hugs the bottom edge of the bar; it rests nearer the middle with space below, easier on the eyes
 
 ### 修复 · Fixed
 
 - Knot 菜单开着时按截图快捷键，遮罩出来了却框选不了：现在先定格画面再关掉菜单，菜单照样留在截图里，可以正常框选 · Pressing the screenshot shortcut with the Knot menu open showed the overlay but you couldn’t select anything: the screen is now frozen first and the menu closed, so the menu stays in the shot and selection works
-- 会议字幕缺翻译语言包时，不再每句下面挂一个「…」：字幕条上直接给「点这里下载」按钮，没下好之前只显示原文，下好后已经出来的句子自动补上翻译 · When the translation language is missing, meeting captions no longer leave a “…” under every line: the bar offers a download button, shows the original meanwhile, and fills in translations once the download finishes
-- 会议字幕的英文行开头不再出现「...」「....」（断句后识别器加的，翻译也跟着带上） · English meeting captions no longer start with “...” left by the recognizer after a break, which also carried into the translation
+- 双语字幕缺翻译语言包时，不再每句下面挂一个「…」：字幕条上直接给「点这里下载」按钮，没下好之前只显示原文，下好后已经出来的句子自动补上翻译 · When the translation language is missing, bilingual captions no longer leave a “…” under every line: the bar offers a download button, shows the original meanwhile, and fills in translations once the download finishes
+- 双语字幕的英文行开头不再出现「...」「....」（断句后识别器加的，翻译也跟着带上） · English bilingual captions no longer start with “...” left by the recognizer after a break, which also carried into the translation
 
 ## 0.5.0 · 2026-12-16
 

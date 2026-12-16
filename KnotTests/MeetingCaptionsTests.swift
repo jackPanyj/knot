@@ -40,7 +40,7 @@ struct MeetingCaptionsModelTests {
     }
 
     @Test func launcherFindsCommand() {
-        for q in ["会议字幕", "字幕", "captions", "同传"] {
+        for q in ["双语字幕", "会议字幕", "字幕", "captions", "同传"] {   // 旧名「会议字幕」也能搜到
             #expect(ToolCommands.all.contains { $0.id == ToolCommands.meetingCaptions.id && AppEntry.bestScore(query: q, keys: $0.keys) != nil }, "\(q)")
         }
     }

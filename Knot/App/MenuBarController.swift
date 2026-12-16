@@ -20,7 +20,7 @@ struct MenuActions {
     /// 保持唤醒：参数是时长（秒），nil = 一直
     var keepAwake: (TimeInterval?) -> Void = { _ in }
     var stopKeepAwake: () -> Void = {}
-    /// 会议字幕开 / 关
+    /// 双语字幕开 / 关
     var toggleCaptions: () -> Void = {}
 }
 
@@ -184,6 +184,7 @@ final class MenuBarController: NSObject {
 
     private func buildMenu() {
         let menu = NSMenu()
+        menu.delegate = self
         let warn = NSMenuItem(title: String(localized: "快捷键有冲突，去设置里查看…"), action: #selector(openHotkeySettings), keyEquivalent: "")
         warn.target = self
         warn.image = NSImage(systemSymbolName: "exclamationmark.triangle", accessibilityDescription: nil)
@@ -240,13 +241,17 @@ final class MenuBarController: NSObject {
     /// 截图开始时关掉 Knot 的菜单：菜单开着时鼠标归菜单管，遮罩上没法框选。画面已经定格，菜单还留在截图里
     func closeMenu() {
         closeRequestsForTesting += 1
+        knotLog("capture: closing Knot menu (open=\(isMenuOpen))")
         menu?.cancelTrackingWithoutAnimation()
     }
 
-    // MARK: 会议字幕
+    /// 菜单是不是开着（诊断截图时菜单挡鼠标用）
+    private(set) var isMenuOpen = false
+
+    // MARK: 双语字幕
 
     private func addCaptions(to menu: NSMenu) {
-        let item = NSMenuItem(title: String(localized: "会议字幕"), action: #selector(toggleCaptions), keyEquivalent: "")
+        let item = NSMenuItem(title: String(localized: "双语字幕"), action: #selector(toggleCaptions), keyEquivalent: "")
         item.target = self
         item.toolTip = String(localized: "把电脑里播放的英文或中文实时转成中英双语字幕")
         menu.addItem(item)
@@ -310,4 +315,9 @@ final class MenuBarController: NSObject {
     @objc private func openHotkeySettings() { actions.hotkeySettings() }
     @objc private func toggleMenuBarItems() { actions.toggleMenuBarItems(false) }
     @objc private func toggleAllMenuBarItems() { actions.toggleMenuBarItems(true) }
+}
+
+extension MenuBarController: NSMenuDelegate {
+    func menuWillOpen(_ menu: NSMenu) { isMenuOpen = true }
+    func menuDidClose(_ menu: NSMenu) { isMenuOpen = false }
 }
