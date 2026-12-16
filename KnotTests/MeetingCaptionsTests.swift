@@ -43,3 +43,27 @@ struct MeetingCaptionsModelTests {
         }
     }
 }
+
+struct SimplifiedOutputTests {
+    /// 系统翻译偶尔繁简混排：目标是简体就统一转成简体
+    @Test func convertsMixedTraditional() {
+        let out = AppleTranslationEngine.normalize("這不是真正的对话。", to: Locale.Language(identifier: "zh-Hans"))
+        #expect(out == "这不是真正的对话。")
+    }
+
+    @Test func leavesTraditionalTargetAlone() {
+        let out = AppleTranslationEngine.normalize("這不是真正的對話。", to: Locale.Language(identifier: "zh-Hant"))
+        #expect(out == "這不是真正的對話。")
+    }
+}
+
+@MainActor
+struct CaptionsHistoryTests {
+    /// 默认留得够多，能往回翻
+    @Test func keepsLongHistoryByDefault() {
+        let m = CaptionsModel()
+        for i in 0..<40 { m.apply("Line \(i).", isFinal: true) }
+        #expect(m.lines.count >= 30)
+        #expect(m.lines.last?.english == "Line 39.")
+    }
+}

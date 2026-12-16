@@ -16,7 +16,7 @@ final class CaptionsModel: ObservableObject {
     @Published var status: String?
     private let maxLines: Int
 
-    init(maxLines: Int = 2) { self.maxLines = maxLines }
+    init(maxLines: Int = 50) { self.maxLines = maxLines }
 
     /// 识别结果进来：说完一句返回它的 id，好把译文对上
     @discardableResult

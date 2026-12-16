@@ -22,7 +22,13 @@ struct AppleTranslationEngine: TranslationEngine {
             default: throw TranslationError.unsupportedLanguage
             }
             let session = TranslationSession(installedSource: source, target: to)
-            return try await session.translate(text).targetText
+            return Self.normalize(try await session.translate(text).targetText, to: to)
         }
+    }
+
+    /// 系统翻译偶尔把几个字翻成繁体（「這不是真正的对话」）：目标是简体就整句转成简体
+    static func normalize(_ text: String, to: Locale.Language) -> String {
+        guard to.languageCode == .chinese, to.script == .hanSimplified else { return text }
+        return text.applyingTransform(StringTransform("Hant-Hans"), reverse: false) ?? text
     }
 }

@@ -12,9 +12,11 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 
 ### 改进 · Improved
 
+- 会议字幕的字幕条更大：默认显示更多句，旧的不会马上消失，可以往上滚动回看；拖边缘能调大小，位置和大小会记住 · The meeting captions bar is bigger: more lines on screen, older lines stay and can be scrolled back, and you can drag its edges to resize it; position and size are remembered
 - 会议字幕换了新样子：毛玻璃深色字幕条，顶部有录制红点和「EN → 中」标签，最新一句放大加粗、旧的变淡，正在说的半句单独一行 · Meeting captions got a new look: a frosted dark bar with a live dot and an “EN → 中” tag, the latest line larger and brighter, older lines faded, and the sentence in progress on its own line
 ### 修复 · Fixed
 
+- 系统翻译成简体中文时偶尔夹着几个繁体字，现在统一转成简体 · System translation into Simplified Chinese no longer mixes in a few Traditional characters
 ## 0.4.1 · 2026-12-15
 
 ### 修复 · Fixed

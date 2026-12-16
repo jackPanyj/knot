@@ -161,10 +161,13 @@ private final class SystemAudioTap: NSObject, SCStreamOutput, @unchecked Sendabl
     }
 }
 
-/// 屏幕下方的字幕条：不抢焦点，所有桌面都在，可以拖动
+/// 屏幕下方的字幕条：不抢焦点，所有桌面都在；可以拖动、拖边缘调大小，位置和大小会记住
 final class CaptionsPanel: NSPanel {
+    static let autosaveName = "KnotMeetingCaptions"
+
     init(model: CaptionsModel, close: @escaping () -> Void) {
-        super.init(contentRect: NSRect(origin: .zero, size: CaptionsView.size), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        super.init(contentRect: NSRect(origin: .zero, size: CaptionsView.defaultSize),
+                   styleMask: [.borderless, .nonactivatingPanel, .resizable], backing: .buffered, defer: false)
         level = .statusBar
         isOpaque = false
         backgroundColor = .clear
@@ -173,17 +176,21 @@ final class CaptionsPanel: NSPanel {
         hidesOnDeactivate = false
         isReleasedWhenClosed = false
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
+        minSize = CaptionsView.minSize
         contentView = NSHostingView(rootView: CaptionsView(model: model, close: close))
     }
 
     override var canBecomeKey: Bool { false }
 
     func showAtBottom() {
-        let mouse = NSEvent.mouseLocation
-        let screen = NSScreen.screens.first { $0.frame.contains(mouse) } ?? NSScreen.main
-        if let vf = screen?.visibleFrame {
-            setFrameOrigin(NSPoint(x: vf.midX - frame.width / 2, y: vf.minY + 60))
+        if !setFrameUsingName(Self.autosaveName) {
+            let mouse = NSEvent.mouseLocation
+            let screen = NSScreen.screens.first { $0.frame.contains(mouse) } ?? NSScreen.main
+            if let vf = screen?.visibleFrame {
+                setFrameOrigin(NSPoint(x: vf.midX - frame.width / 2, y: vf.minY + 60))
+            }
         }
+        setFrameAutosaveName(Self.autosaveName)
         orderFrontRegardless()
     }
 }
@@ -194,29 +201,27 @@ struct CaptionsView: View {
     @State private var hover = false
     @State private var pulse = false
 
-    static let size = CGSize(width: 720, height: 196)
+    static let defaultSize = CGSize(width: 760, height: 300)
+    static let minSize = CGSize(width: 420, height: 160)
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: 10) {
             header
-            Spacer(minLength: 6)
             content
         }
-        .padding(.horizontal, 22).padding(.top, 14).padding(.bottom, 18)
-        .frame(width: Self.size.width, height: Self.size.height, alignment: .topLeading)
+        .padding(.horizontal, 22).padding(.top, 14).padding(.bottom, 16)
+        .frame(minWidth: Self.minSize.width, maxWidth: .infinity, minHeight: Self.minSize.height, maxHeight: .infinity, alignment: .topLeading)
         .background {
             ZStack {
                 RoundedRectangle(cornerRadius: 20, style: .continuous).fill(.ultraThinMaterial)
                 RoundedRectangle(cornerRadius: 20, style: .continuous)
-                    .fill(LinearGradient(colors: [Color(white: 0.08).opacity(0.78), Color(white: 0.02).opacity(0.86)], startPoint: .top, endPoint: .bottom))
+                    .fill(LinearGradient(colors: [Color(white: 0.08).opacity(0.80), Color(white: 0.02).opacity(0.88)], startPoint: .top, endPoint: .bottom))
                 RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(.white.opacity(0.10), lineWidth: 1)
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
         .environment(\.colorScheme, .dark)
         .onHover { hover = $0 }
-        .animation(.easeOut(duration: 0.25), value: model.lines)
-        .animation(.easeOut(duration: 0.15), value: model.partial)
     }
 
     private var header: some View {
@@ -230,6 +235,10 @@ struct CaptionsView: View {
                 .foregroundStyle(.white.opacity(0.6))
                 .padding(.horizontal, 7).padding(.vertical, 2)
                 .background(Capsule().fill(.white.opacity(0.10)))
+            if let status = model.status, !model.lines.isEmpty {
+                Label(status, systemImage: "exclamationmark.triangle.fill")
+                    .font(.system(size: 11)).foregroundStyle(.orange).lineLimit(1)
+            }
             Spacer()
             Button(action: close) {
                 Image(systemName: "xmark").font(.system(size: 10, weight: .bold))
@@ -253,35 +262,55 @@ struct CaptionsView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         } else {
-            VStack(alignment: .leading, spacing: 12) {
-                ForEach(Array(model.lines.enumerated()), id: \.element.id) { i, line in
-                    let latest = i == model.lines.count - 1 && model.partial.isEmpty
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(line.english)
-                            .font(.system(size: latest ? 13.5 : 12.5))
-                            .foregroundStyle(.white.opacity(latest ? 0.6 : 0.38))
-                            .lineLimit(1).truncationMode(.head)
-                        Text(line.chinese ?? "…")
-                            .font(.system(size: latest ? 22 : 17, weight: latest ? .semibold : .medium))
-                            .foregroundStyle(.white.opacity(latest ? 1 : 0.55))
-                            .lineLimit(latest ? 2 : 1).truncationMode(.head)
+            ScrollViewReader { proxy in
+                ScrollView(.vertical, showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: 14) {
+                        ForEach(model.lines) { line in
+                            CaptionLineView(line: line, latest: line.id == model.lines.last?.id && model.partial.isEmpty)
+                                .id(line.id)
+                        }
+                        if !model.partial.isEmpty {
+                            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                Capsule().fill(Color.accentColor).frame(width: 3, height: 15)
+                                Text(model.partial).font(.system(size: 16, weight: .medium))
+                                    .foregroundStyle(.white.opacity(0.9))
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                        Color.clear.frame(height: 1).id(Self.bottomID)
                     }
-                    .transition(.asymmetric(insertion: .move(edge: .bottom).combined(with: .opacity), removal: .opacity))
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                if !model.partial.isEmpty {
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Capsule().fill(Color.accentColor).frame(width: 3, height: 14)
-                        Text(model.partial).font(.system(size: 15, weight: .medium))
-                            .foregroundStyle(.white.opacity(0.9))
-                            .lineLimit(2).truncationMode(.head)
-                    }
-                }
-                if let status = model.status, !model.lines.isEmpty {
-                    Label(status, systemImage: "exclamationmark.triangle.fill")
-                        .font(.system(size: 11.5)).foregroundStyle(.orange)
-                }
+                .defaultScrollAnchor(.bottom)
+                .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.12), .init(color: .black, location: 1)], startPoint: .top, endPoint: .bottom))
+                .onChange(of: model.lines) { scrollToBottom(proxy) }
+                .onChange(of: model.partial) { scrollToBottom(proxy) }
+                .onAppear { proxy.scrollTo(Self.bottomID, anchor: .bottom) }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
         }
+    }
+
+    private static let bottomID = "captions-bottom"
+
+    private func scrollToBottom(_ proxy: ScrollViewProxy) {
+        withAnimation(.easeOut(duration: 0.2)) { proxy.scrollTo(Self.bottomID, anchor: .bottom) }
+    }
+}
+
+private struct CaptionLineView: View {
+    let line: CaptionsModel.Line
+    let latest: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(line.english)
+                .font(.system(size: 13.5))
+                .foregroundStyle(.white.opacity(latest ? 0.62 : 0.45))
+            Text(line.chinese ?? "…")
+                .font(.system(size: latest ? 23 : 19, weight: latest ? .semibold : .medium))
+                .foregroundStyle(.white.opacity(latest ? 1 : 0.78))
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
