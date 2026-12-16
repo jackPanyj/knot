@@ -29,6 +29,26 @@ enum AIQuota {
         case failed(String)
     }
 
+    /// 今天用了多少：总 token、消息条数、按模型分
+    struct TokenStats: Equatable, Sendable {
+        struct Model: Equatable, Sendable { var tokens = 0; var messages = 0 }
+        var tokens = 0
+        var messages = 0
+        var models: [String: Model] = [:]
+        mutating func add(_ n: Int, model: String?) {
+            tokens += n; messages += 1
+            let m = (model?.isEmpty == false) ? model! : "?"
+            models[m, default: Model()].tokens += n
+            models[m, default: Model()].messages += 1
+        }
+        static func + (a: TokenStats, b: TokenStats) -> TokenStats {
+            var r = a
+            r.tokens += b.tokens; r.messages += b.messages
+            for (k, v) in b.models { r.models[k, default: Model()].tokens += v.tokens; r.models[k, default: Model()].messages += v.messages }
+            return r
+        }
+    }
+
     struct Credential: Equatable { var token: String; var expires: Date?; var subscription: String?; var tier: String? }
 
     // MARK: 解析
@@ -83,19 +103,20 @@ enum AIQuota {
 
     /// Claude Code 对话记录：今天的回复把输入、输出、缓存都加上；同一条回复（消息 id＋请求 id）只算一次
     static func claudeTokens(_ text: String, day: Date, calendar: Calendar = .current, seen: inout Set<String>) -> Int {
-        text.split(separator: "\n").reduce(0) { $0 + claudeLineTokens($1, day: day, calendar: calendar, seen: &seen) }
+        text.split(separator: "\n").reduce(0) { $0 + (claudeLine($1, day: day, calendar: calendar, seen: &seen)?.tokens ?? 0) }
     }
 
     /// 整行解析太慢（回复里带着完整对话内容）：只抓时间戳、两个 id 和 usage 那一小段
-    static func claudeLineTokens(_ line: Substring, day: Date, calendar: Calendar, seen: inout Set<String>) -> Int {
+    static func claudeLine(_ line: Substring, day: Date, calendar: Calendar, seen: inout Set<String>) -> (tokens: Int, model: String?)? {
         guard line.contains("\"type\":\"assistant\""),
               let ts = field(line, "\"timestamp\":\""), let date = parseDate(String(ts)), calendar.isDate(date, inSameDayAs: day),
               let usage = object(line, "\"usage\":"),
-              let u = try? JSONSerialization.jsonObject(with: Data(usage.utf8)) as? [String: Any] else { return 0 }
+              let u = try? JSONSerialization.jsonObject(with: Data(usage.utf8)) as? [String: Any] else { return nil }
         let key = "\(field(line, "\"id\":\"msg_").map { String($0) } ?? "")|\(field(line, "\"requestId\":\"").map { String($0) } ?? "")"
-        if key != "|" { guard seen.insert(key).inserted else { return 0 } }
-        return ["input_tokens", "output_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"]
+        if key != "|" { guard seen.insert(key).inserted else { return nil } }
+        let n = ["input_tokens", "output_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"]
             .reduce(0) { $0 + ((u[$1] as? NSNumber)?.intValue ?? 0) }
+        return (n, field(line, "\"model\":\"").map(String.init))
     }
 
     /// "key":"value" 里的 value（找第一个）
@@ -124,22 +145,30 @@ enum AIQuota {
         return acc.today
     }
 
-    struct CodexAcc { var before = 0; var todayMax = 0; var today: Int { todayMax > before ? todayMax - before : 0 } }
+    /// Codex 一个会话文件读到哪：上次的累计数、当前模型、今天的统计
+    struct CodexAcc { var last = 0; var model: String?; var stats = TokenStats(); var today: Int { stats.tokens } }
 
+    /// 累计数每增加一次算一条，增加的部分记到当时的模型上；今天之前的只用来定起点
     static func codexLine(_ line: Substring, day: Date, calendar: Calendar, into acc: inout CodexAcc) {
+        if line.contains("\"turn_context\""), let m = field(line, "\"model\":\"") { acc.model = String(m); return }
         guard line.contains("\"total_token_usage\""),
               let obj = try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any],
               let ts = (obj["timestamp"] as? String).flatMap(parseDate),
               let info = (obj["payload"] as? [String: Any])?["info"] as? [String: Any],
               let total = ((info["total_token_usage"] as? [String: Any])?["total_tokens"] as? NSNumber)?.intValue else { return }
-        if ts < calendar.startOfDay(for: day) { acc.before = max(acc.before, total) }
-        else if calendar.isDate(ts, inSameDayAs: day) { acc.todayMax = max(acc.todayMax, total) }
+        if total > acc.last, calendar.isDate(ts, inSameDayAs: day) { acc.stats.add(total - acc.last, model: acc.model) }
+        acc.last = max(acc.last, total)
     }
 
     /// 1.2 万、2.3 亿
     static func compact(_ n: Int) -> String {
-        if n >= 100_000_000 { return String(format: "%.1f 亿", Double(n) / 100_000_000) }
-        if n >= 10_000 { return String(format: "%.1f 万", Double(n) / 10_000) }
+        func one(_ d: Double, _ unit: String) -> String {
+            var s = d >= 100 ? String(format: "%.0f", d) : String(format: "%.1f", d)
+            if s.hasSuffix(".0") { s.removeLast(2) }
+            return s + " " + unit
+        }
+        if n >= 100_000_000 { return one(Double(n) / 100_000_000, "亿") }
+        if n >= 10_000 { return one(Double(n) / 10_000, "万") }
         return "\(n)"
     }
 
@@ -152,43 +181,58 @@ enum AIQuota {
 
     // MARK: 显示
 
-    /// 每家一页（标题是名字、右上角是套餐，两行是 5 小时和本周）；tokens 是今天用了多少，写在卡片右上角
+    /// 每家一页（标题是名字、右上角是套餐，两行是 5 小时和本周）；tokens 是今天用了多少，总数写在卡片右上角。
+    /// 详情和 Tokens 卡一样：每家三个数字格（5 小时、本周、今日 Tokens）＋按模型的表格
     static func output(claude: Status, codex: Status, now: Date, calendar: Calendar = .current,
-                       tokens: [String: Int] = [:]) -> PluginOutput {
+                       tokens: [String: TokenStats] = [:]) -> PluginOutput {
         var pages: [PluginOutput.Page] = []
         var items: [PluginOutput.DetailItem] = []
         for (name, status) in [("Claude", claude), ("Codex", codex)] {
-            let todayText = tokens[name].map { String(localized: "今 \(compact($0))") }
+            let t = tokens[name]
+            let todayText = t.map { String(localized: "今 \(compact($0.tokens))") }
+            var stats: [PluginOutput.StatCell] = []
+            var plan: String?
+            var updated: Date?
             switch status {
             case .missing: continue
             case .failed(let msg):
-                pages.append(.init(title: name, icon: nil, tint: nil, value: todayText, rows: [.init(label: "", value: "", detail: msg)]))
-                items.append(.init(title: name, warning: msg))
+                pages.append(.init(title: name, icon: nil, tint: nil, value: nil, rows: [.init(label: "", value: "", detail: msg)]))
             case .ok(let u):
-                let rows = u.windows.map { w in
+                plan = u.plan
+                updated = u.updated
+                pages.append(.init(title: name, icon: nil, tint: nil, value: u.plan, rows: u.windows.map { w in
                     PluginOutput.Row(label: windowTitle(w.kind), value: "\(Int(w.remaining.rounded()))%",
                                      detail: w.resetsAt.map { resetText($0, now: now, calendar: calendar) },
                                      progress: w.remaining / 100,
                                      tint: w.remaining < 5 ? "red" : w.remaining < 20 ? "orange" : nil)
-                }
-                pages.append(.init(title: name, icon: nil, tint: nil, value: u.plan, rows: rows))
-                let stats = u.windows.map { w in
+                }))
+                stats = u.windows.map { w in
                     PluginOutput.StatCell(title: windowTitle(w.kind), value: percentText(w), sub: w.resetsAt.map { resetText($0, now: now, calendar: calendar) })
                 }
-                var sub = [u.plan, todayText, u.updated.map { String(localized: "\(timeText($0, now: now, calendar: calendar)) 更新") }].compactMap { $0 }
-                if sub.isEmpty { sub = [] }
-                items.append(.init(title: name, subtitle: sub.joined(separator: " · "), stats: stats,
-                                   note: name == "Codex" ? String(localized: "Codex 的额度来自本机会话记录，用过 codex 之后才会更新") : nil))
             }
+            if let t { stats.append(.init(title: String(localized: "今日 Tokens"), value: compact(t.tokens), sub: String(localized: "\(t.messages) 条消息"))) }
+            let table = t.flatMap { t -> PluginOutput.Table? in
+                let rows = t.models.sorted { $0.value.tokens > $1.value.tokens }.filter { $0.value.tokens > 0 }
+                    .map { [$0.key == "?" ? String(localized: "未知模型") : $0.key, compact($0.value.tokens), "\($0.value.messages)"] }
+                return rows.isEmpty ? nil : .init(columns: [String(localized: "模型"), "Tokens", String(localized: "消息")], rows: rows)
+            }
+            var notes: [String] = []
+            if let updated { notes.append(String(localized: "额度 \(timeText(updated, now: now, calendar: calendar)) 更新")) }
+            if name == "Codex" { notes.append(String(localized: "Codex 的额度来自本机会话记录，用过 codex 之后才会更新")) }
+            notes.append(String(localized: "Tokens 含缓存读写，从本机记录统计"))
+            var warning: String?
+            if case .failed(let msg) = status { warning = msg }
+            items.append(.init(title: name, subtitle: nil, badge: plan, warning: warning, value: todayText,
+                               tint: name == "Claude" ? "#D97857" : "#4094FA", stats: stats.isEmpty ? nil : stats,
+                               table: table, note: notes.joined(separator: " · ")))
         }
         if pages.isEmpty {
             pages = [.init(title: String(localized: "没找到 Claude Code 或 Codex"), icon: nil, tint: nil, value: nil,
                            rows: [.init(label: "", value: "", detail: String(localized: "装好并登录后，这里显示订阅额度还剩多少"))])]
         }
-        let total = tokens.values.reduce(0, +)
         var out = PluginOutput(title: String(localized: "AI 额度"), icon: "gauge.with.needle", pages: pages,
                                detail: items.isEmpty ? nil : .init(items: items))
-        out.trailing = tokens.isEmpty ? nil : String(localized: "今 \(compact(total))")
+        out.trailing = tokens.isEmpty ? nil : String(localized: "今 \(compact(tokens.values.reduce(0) { $0 + $1.tokens }))")
         return out
     }
 
@@ -239,7 +283,7 @@ enum AIQuota {
     }
 
     /// 今天两家各用了多少 token：只看今天改过的记录文件，增量读
-    static func todayTokens(now: Date) -> [String: Int] {
+    static func todayTokens(now: Date) -> [String: TokenStats] {
         let fm = FileManager.default
         let start = Calendar.current.startOfDay(for: now)
         func changedToday(under dir: URL) -> [URL] {
@@ -343,18 +387,18 @@ extension ISO8601DateFormatter {
 final class TodayTokenCounter: @unchecked Sendable {
     static let shared = TodayTokenCounter()
 
-    private struct FileState { var offset: UInt64 = 0; var claude = 0; var codex = AIQuota.CodexAcc() }
+    private struct FileState { var offset: UInt64 = 0; var claude = AIQuota.TokenStats(); var codex = AIQuota.CodexAcc() }
     private let lock = NSLock()
     private var dayStart: Date?
     private var files: [String: FileState] = [:]
     private var seen = Set<String>()
 
-    func count(claude: [URL], codex: [URL], now: Date, calendar: Calendar = .current) -> [String: Int] {
+    func count(claude: [URL], codex: [URL], now: Date, calendar: Calendar = .current) -> [String: AIQuota.TokenStats] {
         lock.lock(); defer { lock.unlock() }
         let start = calendar.startOfDay(for: now)
         if dayStart != start { dayStart = start; files = [:]; seen = [] }
-        let c = claude.reduce(0) { $0 + advance($1, codex: false, now: now, calendar: calendar).claude }
-        let x = codex.reduce(0) { $0 + advance($1, codex: true, now: now, calendar: calendar).codex.today }
+        let c = claude.reduce(AIQuota.TokenStats()) { $0 + advance($1, codex: false, now: now, calendar: calendar).claude }
+        let x = codex.reduce(AIQuota.TokenStats()) { $0 + advance($1, codex: true, now: now, calendar: calendar).codex.stats }
         return ["Claude": c, "Codex": x]
     }
 
@@ -364,8 +408,8 @@ final class TodayTokenCounter: @unchecked Sendable {
     }
 
     /// 含有关键字的那些行
-    static func matchingLines(_ data: Data, containing key: String) -> [Substring] {
-        let needle = [UInt8](key.utf8)
+    static func matchingLines(_ data: Data, containing keys: [String]) -> [Substring] {
+        let needles = keys.map { [UInt8]($0.utf8) }
         var out: [Substring] = []
         data.withUnsafeBytes { (raw: UnsafeRawBufferPointer) -> Void in
             guard let base = raw.baseAddress else { return }
@@ -374,13 +418,15 @@ final class TodayTokenCounter: @unchecked Sendable {
                 let p: UnsafeMutableRawPointer? = memchr(base + start, 0x0A, raw.count - start)
                 let nl: Int = p.map { UnsafeRawPointer($0) - base } ?? raw.count
                 let len = nl - start
-                if len >= needle.count {
-                    let hit: UnsafeMutableRawPointer? = needle.withUnsafeBytes { (n: UnsafeRawBufferPointer) -> UnsafeMutableRawPointer? in
+                let hit = needles.contains { needle -> Bool in
+                    guard len >= needle.count else { return false }
+                    let p: UnsafeMutableRawPointer? = needle.withUnsafeBytes { (n: UnsafeRawBufferPointer) -> UnsafeMutableRawPointer? in
                         memmem(base + start, len, n.baseAddress!, n.count)
                     }
-                    if hit != nil {
-                        out.append(Substring(String(decoding: UnsafeRawBufferPointer(start: base + start, count: len), as: UTF8.self)))
-                    }
+                    return p != nil
+                }
+                if hit {
+                    out.append(Substring(String(decoding: UnsafeRawBufferPointer(start: base + start, count: len), as: UTF8.self)))
                 }
                 start = nl + 1
             }
@@ -402,9 +448,9 @@ final class TodayTokenCounter: @unchecked Sendable {
             guard let lastNL = pending.lastIndex(of: 0x0A) else { continue }
             let complete = pending[pending.startIndex...lastNL]
             // 在字节上找换行和关键字，只把用得上的行转成字符串（几百 MB 的记录整体转字符串太慢）
-            for line in Self.matchingLines(Data(complete), containing: codex ? "\"total_token_usage\"" : "\"type\":\"assistant\"") {
+            for line in Self.matchingLines(Data(complete), containing: codex ? ["\"total_token_usage\"", "\"turn_context\""] : ["\"type\":\"assistant\""]) {
                 if codex { AIQuota.codexLine(line, day: now, calendar: calendar, into: &st.codex) }
-                else { st.claude += AIQuota.claudeLineTokens(line, day: now, calendar: calendar, seen: &seen) }
+                else if let r = AIQuota.claudeLine(line, day: now, calendar: calendar, seen: &seen) { st.claude.add(r.tokens, model: r.model) }
             }
             st.offset += UInt64(complete.count)
             pending = Data(pending[pending.index(after: lastNL)...])

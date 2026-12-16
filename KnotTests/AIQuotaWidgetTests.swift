@@ -154,6 +154,9 @@ struct AIQuotaTokenTests {
         #expect(AIQuota.compact(950) == "950")
         #expect(AIQuota.compact(12_300) == "1.2 万")
         #expect(AIQuota.compact(230_000_000) == "2.3 亿")
+        #expect(AIQuota.compact(10_000_000) == "1000 万")
+        #expect(AIQuota.compact(280_000) == "28 万")
+        #expect(AIQuota.compact(200_000_000) == "2 亿")
     }
 }
 
@@ -163,7 +166,7 @@ struct TodayTokenCounterTests {
     let now = ISO8601DateFormatter().date(from: "2026-12-16T04:00:00Z")!
 
     func claudeLine(_ id: String, _ ts: String = "2026-12-16T01:00:00.000Z") -> String {
-        #"{"type":"assistant","timestamp":"\#(ts)","requestId":"r\#(id)","message":{"id":"m\#(id)","usage":{"input_tokens":1,"output_tokens":9,"cache_creation_input_tokens":0,"cache_read_input_tokens":90}}}"# + "\n"
+        #"{"type":"assistant","timestamp":"\#(ts)","requestId":"r\#(id)","message":{"id":"m\#(id)","model":"claude-opus-5-5","usage":{"input_tokens":1,"output_tokens":9,"cache_creation_input_tokens":0,"cache_read_input_tokens":90}}}"# + "\n"
     }
 
     @Test func readsOnlyAppendedLines() throws {
@@ -174,14 +177,17 @@ struct TodayTokenCounterTests {
         try (claudeLine("1") + claudeLine("1")).write(to: f, atomically: true, encoding: .utf8)   // 同一条重复两次
 
         let counter = TodayTokenCounter()
-        #expect(counter.count(claude: [f], codex: [], now: now, calendar: cal)["Claude"] == 100)
-        #expect(counter.count(claude: [f], codex: [], now: now, calendar: cal)["Claude"] == 100)   // 再读不重复算
+        #expect(counter.count(claude: [f], codex: [], now: now, calendar: cal)["Claude"]?.tokens == 100)
+        #expect(counter.count(claude: [f], codex: [], now: now, calendar: cal)["Claude"]?.tokens == 100)   // 再读不重复算
 
         let h = try FileHandle(forWritingTo: f)
         try h.seekToEnd()
         try h.write(contentsOf: Data((claudeLine("2") + #"{"type":"assistant","timestamp":"2026-12-16T01:00:0"#).utf8))   // 最后半行还没写完
         try h.close()
-        #expect(counter.count(claude: [f], codex: [], now: now, calendar: cal)["Claude"] == 200)
+        #expect(counter.count(claude: [f], codex: [], now: now, calendar: cal)["Claude"]?.tokens == 200)
+        let stats = counter.count(claude: [f], codex: [], now: now, calendar: cal)["Claude"]
+        #expect(stats?.messages == 2)
+        #expect(stats?.models["claude-opus-5-5"]?.tokens == 200)
         #expect(counter.bytesReadForTesting(f) < Int(try FileManager.default.attributesOfItem(atPath: f.path)[.size] as! UInt64))
     }
 
@@ -193,8 +199,57 @@ struct TodayTokenCounterTests {
         let f = dir.appendingPathComponent("a.jsonl")
         try claudeLine("1").write(to: f, atomically: true, encoding: .utf8)
         let counter = TodayTokenCounter()
-        #expect(counter.count(claude: [f], codex: [], now: now, calendar: cal)["Claude"] == 100)
+        #expect(counter.count(claude: [f], codex: [], now: now, calendar: cal)["Claude"]?.tokens == 100)
         let tomorrow = now.addingTimeInterval(86400)
-        #expect(counter.count(claude: [f], codex: [], now: tomorrow, calendar: cal)["Claude"] == 0)
+        #expect(counter.count(claude: [f], codex: [], now: tomorrow, calendar: cal)["Claude"]?.tokens == 0)
+    }
+}
+
+/// Codex 按模型、按条数：每次累计数增加算一条，增加的部分记到当时的模型上
+struct CodexModelTests {
+    var cal: Calendar { var c = Calendar(identifier: .gregorian); c.timeZone = TimeZone(identifier: "Asia/Shanghai")!; return c }
+    let now = ISO8601DateFormatter().date(from: "2026-12-16T04:00:00Z")!
+
+    @Test func attributesToCurrentModel() throws {
+        func ev(_ ts: String, _ total: Int) -> String {
+            #"{"timestamp":"\#(ts)","type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"total_tokens":\#(total)}}}}"#
+        }
+        func ctx(_ ts: String, _ model: String) -> String {
+            #"{"timestamp":"\#(ts)","type":"turn_context","payload":{"model":"\#(model)"}}"#
+        }
+        let log = [ev("2026-12-15T15:00:00.000Z", 500), ctx("2026-12-16T01:00:00.000Z", "gpt-a"), ev("2026-12-16T01:00:01.000Z", 800),
+                   ev("2026-12-16T01:00:02.000Z", 800), ctx("2026-12-16T02:00:00.000Z", "gpt-b"), ev("2026-12-16T02:00:01.000Z", 1000)].joined(separator: "\n") + "\n"
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("knot-codex-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let f = dir.appendingPathComponent("s.jsonl")
+        try log.write(to: f, atomically: true, encoding: .utf8)
+        let s = TodayTokenCounter().count(claude: [], codex: [f], now: now, calendar: cal)["Codex"]
+        #expect(s?.tokens == 500)
+        #expect(s?.messages == 2)
+        #expect(s?.models["gpt-a"]?.tokens == 300)
+        #expect(s?.models["gpt-b"]?.tokens == 200)
+    }
+}
+
+struct AIQuotaDetailTests {
+    let now = Date(timeIntervalSince1970: 1_800_000_000)
+
+    /// 详情：三个数字格（5 小时、本周、今日 Tokens）＋按模型的表格；列表右边是今日用量
+    @Test func detailLikeTokensCard() {
+        let u = AIQuota.Usage(windows: [.init(kind: .fiveHour, usedPercent: 33, resetsAt: now.addingTimeInterval(1800)),
+                                        .init(kind: .weekly, usedPercent: 85, resetsAt: now.addingTimeInterval(86400))], updated: now, plan: "Team 5x")
+        var t = AIQuota.TokenStats()
+        t.tokens = 240_000_000; t.messages = 640
+        t.models = ["claude-opus-5-5": .init(tokens: 230_000_000, messages: 600), "claude-haiku-5-5": .init(tokens: 10_000_000, messages: 40)]
+        let out = AIQuota.output(claude: .ok(u), codex: .missing, now: now, tokens: ["Claude": t])
+        let it = out.detail!.items[0]
+        #expect(it.title == "Claude")
+        #expect(it.badge == "Team 5x")
+        #expect(it.value == "今 2.4 亿")
+        #expect(it.stats?.map(\.title) == ["5 小时", "本周", "今日 Tokens"])
+        #expect(it.stats?[2].sub == "640 条消息")
+        #expect(it.table?.columns == ["模型", "Tokens", "消息"])
+        #expect(it.table?.rows.first == ["claude-opus-5-5", "2.3 亿", "600"])
     }
 }

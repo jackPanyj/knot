@@ -17,17 +17,93 @@ struct AIQuotaCard: View {
         Card(title: BuiltinWidget.aiQuota.title, icon: BuiltinWidget.aiQuota.icon, tint: .indigo,
              trailing: state?.output?.trailing ?? "", error: state?.output == nil ? nil : state?.error) {
             if let out = state?.output {
-                VStack(alignment: .leading, spacing: fit.tall ? 16 : 10) {
-                    ForEach(Array(out.pages.enumerated()), id: \.offset) { _, page in
-                        ProviderBlock(page: page, color: Self.color(for: page.title ?? ""), showReset: fit.wide)
+                if out.pages.count == 1, let page = out.pages.first, (page.rows ?? []).contains(where: { $0.progress != nil }) {
+                    // 只有一家：两个圆环并排，填满整张卡
+                    SingleProvider(page: page, color: Self.color(for: page.title ?? ""), showReset: fit.wide || fit.tall)
+                } else {
+                    VStack(alignment: .leading, spacing: fit.tall ? 16 : 10) {
+                        ForEach(Array(out.pages.enumerated()), id: \.offset) { _, page in
+                            ProviderBlock(page: page, color: Self.color(for: page.title ?? ""), showReset: fit.wide)
+                        }
                     }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             } else {
                 LoadPlaceholder(loading: state?.loading ?? true, error: state?.error)
             }
         }
         .help(String(localized: "点击看明细"))
+    }
+}
+
+/// 只有一家时：标题一行，下面「5 小时」「本周」两个圆环
+private struct SingleProvider: View {
+    let page: PluginOutput.Page
+    let color: Color
+    let showReset: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            ProviderTitle(name: page.title ?? "", plan: page.value, color: color)
+            HStack(spacing: 0) {
+                ForEach(Array((page.rows ?? []).enumerated()), id: \.offset) { _, row in
+                    if let p = row.progress {
+                        QuotaRing(label: row.label, value: row.value, reset: showReset ? row.detail : nil, progress: p,
+                                  color: PluginColor.parse(row.tint) ?? color, warn: row.tint != nil)
+                            .frame(maxWidth: .infinity)
+                    }
+                }
+            }
+            .frame(maxHeight: .infinity)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    }
+}
+
+private struct QuotaRing: View {
+    let label: String
+    let value: String
+    let reset: String?
+    let progress: Double
+    let color: Color
+    let warn: Bool
+
+    var body: some View {
+        VStack(spacing: 4) {
+            ZStack {
+                Circle().stroke(Color.primary.opacity(0.08), lineWidth: UIScale.s(7))
+                Circle().trim(from: 0, to: min(1, max(0.005, progress)))
+                    .stroke(color.gradient, style: StrokeStyle(lineWidth: UIScale.s(7), lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                VStack(spacing: 0) {
+                    Text(value).font(.ks(size: 17, weight: .semibold, design: .rounded)).foregroundStyle(warn ? color : .primary)
+                    Text(label).font(.ks(size: 9.5)).foregroundStyle(.secondary)
+                }
+            }
+            .frame(width: UIScale.s(68), height: UIScale.s(68))
+            if let reset {
+                Text(reset).font(.ks(size: 10)).foregroundStyle(.secondary).lineLimit(1)
+            }
+        }
+    }
+}
+
+private struct ProviderTitle: View {
+    let name: String
+    let plan: String?
+    let color: Color
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Circle().fill(color).frame(width: 7, height: 7)
+            Text(name).font(.ks(size: 12, weight: .semibold))
+            if let plan, !plan.isEmpty {
+                Text(plan).font(.ks(size: 9.5, weight: .semibold)).foregroundStyle(.secondary)
+                    .padding(.horizontal, 5).padding(.vertical, 1)
+                    .background(Capsule().fill(Color.primary.opacity(0.08)))
+            }
+            Spacer(minLength: 0)
+        }
     }
 }
 
@@ -38,16 +114,7 @@ private struct ProviderBlock: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 6) {
-                Circle().fill(color).frame(width: 7, height: 7)
-                Text(page.title ?? "").font(.ks(size: 12, weight: .semibold))
-                if let plan = page.value, !plan.isEmpty {
-                    Text(plan).font(.ks(size: 9.5, weight: .semibold)).foregroundStyle(.secondary)
-                        .padding(.horizontal, 5).padding(.vertical, 1)
-                        .background(Capsule().fill(Color.primary.opacity(0.08)))
-                }
-                Spacer(minLength: 0)
-            }
+            ProviderTitle(name: page.title ?? "", plan: page.value, color: color)
             ForEach(Array((page.rows ?? []).enumerated()), id: \.offset) { _, row in
                 if let p = row.progress {
                     QuotaBar(label: row.label, value: row.value, reset: showReset ? row.detail : nil, progress: p,

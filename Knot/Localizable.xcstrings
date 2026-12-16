@@ -113,22 +113,6 @@
         }
       }
     },
-    "%@ 更新": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Updated %@"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ 更新"
-          }
-        }
-      }
-    },
     "%@ 有两步验证码": {
       "localizations": {
         "en": {
@@ -409,6 +393,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld 条"
+          }
+        }
+      }
+    },
+    "%lld 条消息": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld messages"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 条消息"
           }
         }
       }
@@ -1049,6 +1049,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "OpenAI 兼容"
+          }
+        }
+      }
+    },
+    "Tokens 含缓存读写，从本机记录统计": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tokens include cache reads and writes, counted from local logs"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tokens 含缓存读写，从本机记录统计"
           }
         }
       }
@@ -1721,6 +1737,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "今天没日程"
+          }
+        }
+      }
+    },
+    "今日 Tokens": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tokens Today"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今日 Tokens"
           }
         }
       }
@@ -6001,6 +6033,22 @@
         }
       }
     },
+    "未知模型": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unknown model"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未知模型"
+          }
+        }
+      }
+    },
     "未设置": {
       "localizations": {
         "en": {
@@ -6262,7 +6310,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Models"
+            "value": "Model"
           }
         },
         "zh-Hans": {
@@ -6653,6 +6701,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "海洋"
+          }
+        }
+      }
+    },
+    "消息": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Messages"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "消息"
           }
         }
       }
@@ -9677,6 +9741,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "韩语"
+          }
+        }
+      }
+    },
+    "额度 %@ 更新": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quota updated %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "额度 %@ 更新"
           }
         }
       }
