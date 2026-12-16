@@ -2,6 +2,7 @@ import AppKit
 import AVFoundation
 import ScreenCaptureKit
 import SwiftUI
+import Translation
 
 /// 会议字幕：听电脑里播放的声音（会议软件里对方的声音），实时转文字，整句翻译（英译中或中译英）
 @MainActor
@@ -39,11 +40,23 @@ final class MeetingCaptions {
         model.reset()
         model.status = String(localized: "正在准备…")
         let p = panel ?? CaptionsPanel(model: model, close: { [weak self] in self?.stop() },
-                                       switchDirection: { [weak self] in self?.switchDirection() })
+                                       switchDirection: { [weak self] in self?.switchDirection() },
+                                       downloadPack: { [weak self] in self?.downloadLanguagePack() })
         panel = p
         p.showAtBottom()
         onChange()
         startSession()
+    }
+
+    /// 字幕条上的「下载语言包」：弹系统的下载窗口，下好后把已经出来的句子补上翻译
+    func downloadLanguagePack() {
+        guard #available(macOS 15, *) else { return }   // 会议字幕本来就要 26，这里只为编译
+        let d = model.direction
+        LanguagePackWindow.present(source: d.source, target: d.target) { [weak self] in
+            guard let self else { return }
+            self.model.needsLanguagePack = false
+            if #available(macOS 26, *), let s = self.session as? CaptionsSession { s.retranslateMissing() }
+        }
     }
 
     /// 点字幕条上的方向标签：英译中 ⇄ 中译英，记住，正开着就换一路识别重新开始
@@ -102,6 +115,10 @@ private final class CaptionsSession {
 
     func start() async throws {
         startCutter()
+        // 先看语言包：没装就马上给下载按钮，不用等第一句翻译失败
+        if await LanguageAvailability().status(from: direction.source, to: direction.target) == .supported {
+            model.needsLanguagePack = true
+        }
         let lt = try await makeTranscriber(for: .them)
         let tap = SystemAudioTap { [weak lt] buffer in lt?.append(buffer) }
         self.tap = tap
@@ -122,22 +139,30 @@ private final class CaptionsSession {
     private func receive(_ text: String, isFinal: Bool, speaker: CaptionsModel.Speaker) {
         guard model.direction == direction else { return }   // 已经换了方向，旧的一路晚到的结果不要
         let ids = model.apply(text, isFinal: isFinal, speaker: speaker)
-        guard !ids.isEmpty else { return }
-        let d = speaker.direction(for: direction)
-        let pieces = ids.compactMap { id in model.line(id).map { (id, $0.original) } }
+        guard !ids.isEmpty, !model.needsLanguagePack else { return }   // 缺语言包：先只显示原文，下好再补
+        translate(ids.compactMap { id in model.line(id).map { (id, $0.original, $0.speaker) } })
+    }
+
+    /// 语言包下好了：把还没翻译的句子补上
+    func retranslateMissing() {
+        translate(model.untranslated.map { ($0.id, $0.original, $0.speaker) })
+    }
+
+    private func translate(_ pieces: [(UUID, String, CaptionsModel.Speaker)]) {
+        guard !pieces.isEmpty else { return }
         Task {
             do {
                 // 一句一句翻，前一句先出来
-                for (id, original) in pieces {
-                    let (source, target) = (d.source, d.target)
+                for (id, original, speaker) in pieces {
+                    let d = speaker.direction(for: direction)
                     var last = ""
-                    for try await p in translator.translate(original, from: source, to: target) { last = p }
+                    for try await p in translator.translate(original, from: d.source, to: d.target) { last = p }
                     guard model.direction == direction else { return }
                     model.setTranslation(id, last)
                 }
             } catch {
                 if case TranslationError.languagePackNotInstalled? = error as? TranslationError {
-                    model.status = String(localized: "翻译语言包还没下载：设置 → 翻译 → 系统翻译 里下载")
+                    model.needsLanguagePack = true
                 } else {
                     knotLog("captions translate failed: \(error.localizedDescription)", level: "warn")
                 }
@@ -246,7 +271,7 @@ private final class SystemAudioTap: NSObject, SCStreamOutput, @unchecked Sendabl
 final class CaptionsPanel: NSPanel {
     static let autosaveName = "KnotMeetingCaptions"
 
-    init(model: CaptionsModel, close: @escaping () -> Void, switchDirection: @escaping () -> Void) {
+    init(model: CaptionsModel, close: @escaping () -> Void, switchDirection: @escaping () -> Void, downloadPack: @escaping () -> Void = {}) {
         super.init(contentRect: NSRect(origin: .zero, size: CaptionsView.defaultSize),
                    styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         level = .statusBar
@@ -260,7 +285,7 @@ final class CaptionsPanel: NSPanel {
         minSize = CaptionsView.minSize
         // 边缘一圈换成调大小的光标、可以拖；无边框窗口系统自带的那套几乎看不出来
         let container = NSView(frame: NSRect(origin: .zero, size: CaptionsView.defaultSize))
-        let host = NSHostingView(rootView: CaptionsView(model: model, close: close, switchDirection: switchDirection))
+        let host = NSHostingView(rootView: CaptionsView(model: model, close: close, switchDirection: switchDirection, downloadPack: downloadPack))
         host.frame = container.bounds
         host.autoresizingMask = [.width, .height]
         let handles = ResizeHandlesView(frame: container.bounds)
@@ -291,6 +316,7 @@ struct CaptionsView: View {
     @ObservedObject var model: CaptionsModel
     var close: () -> Void
     var switchDirection: () -> Void = {}
+    var downloadPack: () -> Void = {}
     @State private var hover = false
     @State private var pulse = false
 
@@ -343,6 +369,18 @@ struct CaptionsView: View {
             }
             .buttonStyle(.plain)
             .help(String(localized: "切换翻译方向：英译中 / 中译英"))
+            if model.needsLanguagePack {
+                Button(action: downloadPack) {
+                    Label("缺翻译语言包，点这里下载", systemImage: "arrow.down.circle.fill")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(.orange)
+                        .padding(.horizontal, 8).padding(.vertical, 3)
+                        .background(Capsule().fill(Color.orange.opacity(0.15)))
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .help(String(localized: "系统翻译要先下载这个方向的语言包（离线用，只下一次）。下好后已经出来的句子会自动补上翻译"))
+            }
             if let status = model.status, !model.lines.isEmpty {
                 Label(status, systemImage: "exclamationmark.triangle.fill")
                     .font(.system(size: 11)).foregroundStyle(.orange).lineLimit(1)
@@ -375,7 +413,8 @@ struct CaptionsView: View {
                 ScrollView(.vertical, showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 0) {
                         ForEach(Array(model.lines.enumerated()), id: \.element.id) { i, line in
-                            CaptionBlock(original: line.original, translated: line.translated, emphasis: emphasis(at: i))
+                            CaptionBlock(original: line.original, translated: line.translated, emphasis: emphasis(at: i),
+                                         waiting: !model.needsLanguagePack)
                                 .padding(.top, i == 0 ? 0 : 10)
                                 .id(line.id)
                         }
@@ -417,18 +456,28 @@ private struct CaptionBlock: View {
     let original: String
     let translated: String?
     let emphasis: Double
+    /// 译文还在路上（显示「…」）；缺语言包时是 false：没有译文就只把原文当主字幕显示
+    var waiting = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(original)
-                .font(.system(size: 14))
-                .foregroundStyle(.white.opacity(0.38 + 0.3 * emphasis))
-            Text(translated ?? "…")
-                .font(.system(size: emphasis >= 1 ? 22 : 19, weight: emphasis >= 1 ? .semibold : .medium))
-                .foregroundStyle(.white.opacity(emphasis >= 1 ? 1 : emphasis))
+            if translated == nil && !waiting {
+                main(original)
+            } else {
+                Text(original)
+                    .font(.system(size: 14))
+                    .foregroundStyle(.white.opacity(0.38 + 0.3 * emphasis))
+                main(translated ?? "…")
+            }
         }
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func main(_ text: String) -> some View {
+        Text(text)
+            .font(.system(size: emphasis >= 1 ? 22 : 19, weight: emphasis >= 1 ? .semibold : .medium))
+            .foregroundStyle(.white.opacity(emphasis >= 1 ? 1 : emphasis))
     }
 }
 

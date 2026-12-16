@@ -57,9 +57,13 @@ final class CaptionsModel: ObservableObject {
     @Published private var streams: [Speaker: Stream] = [:]
     /// 出错或状态提示（比如还没听到声音）
     @Published var status: String?
+    /// 这个方向的系统翻译语言包还没下载：字幕条上给下载按钮，句子只显示原文
+    @Published var needsLanguagePack = false
+    /// 还没翻译的句子（语言包下好后补翻）
+    var untranslated: [Line] { lines.filter { $0.translated == nil } }
     /// 换方向就清掉旧字幕
     @Published var direction: CaptionDirection = .enToZh {
-        didSet { if direction != oldValue { lines = []; streams = [:] } }
+        didSet { if direction != oldValue { lines = []; streams = [:]; needsLanguagePack = false } }
     }
     private let maxLines: Int
 
@@ -115,6 +119,7 @@ final class CaptionsModel: ObservableObject {
         lines = []
         streams = [:]
         status = nil
+        needsLanguagePack = false
     }
 }
 

@@ -7281,6 +7281,22 @@
         }
       }
     },
+    "系统翻译要先下载这个方向的语言包（离线用，只下一次）。下好后已经出来的句子会自动补上翻译": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System Translation needs this language downloaded first (works offline, one-time). Lines already shown get translated once it finishes"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统翻译要先下载这个方向的语言包（离线用，只下一次）。下好后已经出来的句子会自动补上翻译"
+          }
+        }
+      }
+    },
     "系统翻译语言包未下载（%@）：系统设置 → 通用 → 语言与地区 → 翻译语言": {
       "localizations": {
         "en": {
@@ -7457,6 +7473,22 @@
         }
       }
     },
+    "缺翻译语言包，点这里下载": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Translation language missing, click to download"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "缺翻译语言包，点这里下载"
+          }
+        }
+      }
+    },
     "网站给的一串字母数字，或 otpauth:// 链接": {
       "localizations": {
         "en": {
@@ -7565,22 +7597,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "翻译服务"
-          }
-        }
-      }
-    },
-    "翻译语言包还没下载：设置 → 翻译 → 系统翻译 里下载": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The translation language isn’t downloaded yet: download it in Settings → Translation → System Translation"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "翻译语言包还没下载：设置 → 翻译 → 系统翻译 里下载"
           }
         }
       }

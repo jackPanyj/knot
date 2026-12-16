@@ -376,3 +376,27 @@ struct LeadingEllipsisTests {
         #expect(CaptionSplitter.split("you just wait and...", maxLength: 160) == ["you just wait and..."])
     }
 }
+
+@MainActor
+struct LanguagePackStateTests {
+    /// 缺语言包：标记出来；还没翻译的句子列出来，下载好后补翻
+    @Test func tracksMissingPackAndUntranslatedLines() {
+        let m = CaptionsModel()
+        let a = m.apply("Hello there.", isFinal: true)[0]
+        let b = m.apply("Second line.", isFinal: true)[0]
+        m.setTranslation(a, "你好。")
+        #expect(!m.needsLanguagePack)
+        m.needsLanguagePack = true
+        #expect(m.untranslated.map(\.id) == [b])
+        m.reset()
+        #expect(!m.needsLanguagePack)
+    }
+
+    /// 换方向后要的是另一个语言包：标记清掉，重新判断
+    @Test func switchingDirectionClearsFlag() {
+        let m = CaptionsModel()
+        m.needsLanguagePack = true
+        m.direction = .zhToEn
+        #expect(!m.needsLanguagePack)
+    }
+}
