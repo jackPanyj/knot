@@ -10,6 +10,12 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 
 ### 改进 · Improved
 
+### 修复 · Fixed
+
+## 0.5.1 · 2026-12-16
+
+### 改进 · Improved
+
 - 「会议字幕」改名为「双语字幕」：它不只用于开会，看视频、听播客也行。启动器里搜旧名字照样能找到 · “Meeting Captions” is now “Bilingual Captions”, since it works for videos and podcasts too; searching the old name in the launcher still finds it
 - Knot 菜单精简：拿掉了「剪贴板贴到屏幕」和「隐藏 / 显示全部钉图」两项，功能还在，用快捷键（默认 ⌃⌘V、⌃⌘H） · The Knot menu is shorter: “Pin Clipboard to Screen” and “Hide / Show All Pins” are gone from it, but both still work from their shortcuts (⌃⌘V, ⌃⌘H by default)
 - Knot 菜单里加了「双语字幕」，和「保持唤醒」放在一起，点一下打开或关闭，开着时打勾 · The Knot menu now has “Bilingual Captions” next to Keep Awake: click to turn it on or off, with a checkmark while it runs
