@@ -8,15 +8,11 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 
 ### 新功能 · New
 
+- 内置小组件「AI 额度」：首页直接看 Claude Code、Codex 订阅的 5 小时和本周额度还剩多少、什么时候重置，快用完时变色；右上角是今天一共用了多少 token；只装了其中一个时显示成两个圆环；点开能看今日按模型的 token 和消息数。装了这两个工具的会自动出现，只读本机登录和记录，不上传 · New built-in widget “AI Quota”: see how much of your Claude Code and Codex 5-hour and weekly limits is left and when they reset, with a warning color when low, plus today’s total tokens in the corner; with only one tool it shows two rings, and the details list today’s tokens and messages by model. It appears automatically if you use either tool, reading only local sign-ins and logs
+
 ### 改进 · Improved
 
 ### 修复 · Fixed
-
-## 0.5.2 · 2026-12-16
-
-### 新功能 · New
-
-- 内置小组件「AI 额度」：首页直接看 Claude Code、Codex 订阅的 5 小时和本周额度还剩多少、什么时候重置，快用完时变色；右上角是今天一共用了多少 token；只装了其中一个时显示成两个圆环；点开能看今日按模型的 token 和消息数。装了这两个工具的会自动出现，只读本机登录和记录，不上传 · New built-in widget “AI Quota”: see how much of your Claude Code and Codex 5-hour and weekly limits is left and when they reset, with a warning color when low, plus today’s total tokens in the corner; with only one tool it shows two rings, and the details list today’s tokens and messages by model. It appears automatically if you use either tool, reading only local sign-ins and logs
 
 ## 0.5.1 · 2026-12-16
 
