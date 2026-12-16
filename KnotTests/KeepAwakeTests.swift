@@ -1,5 +1,6 @@
 import Testing
 import Foundation
+import AppKit
 @testable import Knot
 
 /// 保持唤醒：用系统的电源断言不让 Mac 休眠、不熄屏（和 caffeinate -d 一样）
@@ -131,5 +132,31 @@ struct MenuBarWarningTests {
         #expect(m.warningItemVisibleForTesting == true)
         m.setWarning(false)
         #expect(m.warningItemVisibleForTesting == false)
+    }
+}
+
+@MainActor
+struct MenuBarCaptionsTests {
+    /// 菜单里有「会议字幕」：点一下开关，开着时打勾
+    @Test func captionsItemTogglesAndShowsState() {
+        let name = "knot.test.captions.\(UUID().uuidString)"
+        let d = UserDefaults(suiteName: name)!
+        defer { d.removePersistentDomain(forName: name) }
+        var toggled = 0
+        var actions = MenuActions()
+        actions.toggleCaptions = { toggled += 1 }
+        let m = MenuBarController(actions: actions, defaults: d)
+        #expect(m.captionsItemForTesting?.title == "会议字幕")
+        #expect(m.captionsItemForTesting?.state == .off)
+        m.captionsItemForTesting?.performAction()
+        #expect(toggled == 1)
+        m.setCaptions(active: true)
+        #expect(m.captionsItemForTesting?.state == .on)
+    }
+}
+
+private extension NSMenuItem {
+    func performAction() {
+        if let action, let target { _ = (target as AnyObject).perform(action, with: self) }
     }
 }

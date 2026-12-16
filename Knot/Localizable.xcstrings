@@ -4977,6 +4977,22 @@
         }
       }
     },
+    "把电脑里播放的英文或中文实时转成中英双语字幕": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Live bilingual captions for English or Chinese playing on your Mac"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把电脑里播放的英文或中文实时转成中英双语字幕"
+          }
+        }
+      }
+    },
     "拖边缘可以调大小": {
       "localizations": {
         "en": {

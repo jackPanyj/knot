@@ -22,6 +22,8 @@ struct MenuActions {
     /// 保持唤醒：参数是时长（秒），nil = 一直
     var keepAwake: (TimeInterval?) -> Void = { _ in }
     var stopKeepAwake: () -> Void = {}
+    /// 会议字幕开 / 关
+    var toggleCaptions: () -> Void = {}
 }
 
 /// 菜单栏图标和菜单
@@ -39,6 +41,8 @@ final class MenuBarController: NSObject {
     private var keepAwakeItem: NSMenuItem?
     private var keepAwakeState: (active: Bool, endsAt: Date?) = (false, nil)
     var keepAwakeTitleForTesting: String? { keepAwakeItem?.title }
+    private var captionsItem: NSMenuItem?
+    var captionsItemForTesting: NSMenuItem? { captionsItem }
     var warningItemVisibleForTesting: Bool { warningItem.map { !$0.isHidden } ?? false }
     var iconIsLogoForTesting: Bool { statusItem.button?.image?.name() == "MenuBarIcon" }
     private var warningItem: NSMenuItem?
@@ -207,7 +211,11 @@ final class MenuBarController: NSObject {
                                      #selector(togglePause), #selector(settings)]
         for (index, selector) in selectors.enumerated() {
             if index == Self.pauseIndex || index == Self.settingsIndex { menu.addItem(.separator()) }
-            if index == Self.settingsIndex { addKeepAwake(to: menu); menu.addItem(.separator()) }
+            if index == Self.settingsIndex {
+                addCaptions(to: menu)
+                addKeepAwake(to: menu)
+                menu.addItem(.separator())
+            }
             let item = NSMenuItem(title: Self.entryTitles[index], action: selector, keyEquivalent: index == Self.settingsIndex ? "," : "")
             item.target = self
             menu.addItem(item)
@@ -229,6 +237,20 @@ final class MenuBarController: NSObject {
         statusItem.menu = menu
         self.menu = menu
     }
+
+    // MARK: 会议字幕
+
+    private func addCaptions(to menu: NSMenu) {
+        let item = NSMenuItem(title: String(localized: "会议字幕"), action: #selector(toggleCaptions), keyEquivalent: "")
+        item.target = self
+        item.toolTip = String(localized: "把电脑里播放的英文或中文实时转成中英双语字幕")
+        menu.addItem(item)
+        captionsItem = item
+    }
+
+    func setCaptions(active: Bool) { captionsItem?.state = active ? .on : .off }
+
+    @objc private func toggleCaptions() { actions.toggleCaptions() }
 
     // MARK: 保持唤醒
 

@@ -80,6 +80,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             MemoryWatch.shared.note("keepAwake")
             self?.keepAwake.start(for: d)
         }
+        actions.toggleCaptions = { [weak self] in
+            MemoryWatch.shared.note("captions")
+            self?.captions.toggle()
+        }
         actions.stopKeepAwake = { [weak self] in self?.keepAwake.stop() }
         actions.toggleMenuBarItems = { [weak self] all in
             MemoryWatch.shared.note(HotkeyAction.toggleMenuBarItems.rawValue)
@@ -161,6 +165,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }.store(in: &observers)
         hider.start()
         menuBarHider = hider
+        captions.onChange = { [weak self] in
+            guard let self else { return }
+            self.menuBar?.setCaptions(active: self.captions.isRunning)
+        }
         keepAwake.onChange = { [weak self] in
             guard let self else { return }
             self.menuBar?.setKeepAwake(active: self.keepAwake.isActive, endsAt: self.keepAwake.endsAt)

@@ -10,6 +10,7 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 
 ### 改进 · Improved
 
+- Knot 菜单里加了「会议字幕」，和「保持唤醒」放在一起，点一下打开或关闭，开着时打勾 · The Knot menu now has “Meeting Captions” next to Keep Awake: click to turn it on or off, with a checkmark while it runs
 - 会议字幕正在说的那句不再贴着字幕条底边，下面留出一段空白，停在偏中间的位置，看起来不费眼 · The caption in progress no longer hugs the bottom edge of the bar; it rests nearer the middle with space below, easier on the eyes
 
 ### 修复 · Fixed
