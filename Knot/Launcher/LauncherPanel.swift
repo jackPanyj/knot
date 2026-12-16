@@ -69,8 +69,6 @@ struct LauncherView<Home: View, Detail: View>: View {
     @ObservedObject var model: LauncherViewModel
     var onCommand: (Selector) -> Bool
     var activate: (LauncherItem) -> Void
-    /// 点左下角的 logo：弹出 Knot 的菜单
-    var onLogo: () -> Void = {}
     @ViewBuilder var home: () -> Home
     @ViewBuilder var detail: (LauncherRoute, Binding<Int>) -> Detail
     /// 离屏渲染检查时关掉毛玻璃（NSVisualEffectView 渲染不出来）
@@ -310,11 +308,7 @@ struct LauncherView<Home: View, Detail: View>: View {
 
     private var footer: some View {
         HStack(spacing: 8) {
-            Button(action: onLogo) {
-                Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: UIScale.s(20), height: UIScale.s(20))
-            }
-            .buttonStyle(.plain)
-            .help(String(localized: "Knot 菜单"))
+            Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: UIScale.s(20), height: UIScale.s(20))
             Text(footerTitle).font(.ks(size: 12)).foregroundStyle(.secondary).lineLimit(1)
             Spacer()
             if let notice = model.notice {
@@ -393,8 +387,6 @@ final class LauncherController<Home: View, Detail: View> {
     var onTranslate: ((String) -> Void)?
     /// 执行 Knot 自己的功能（ToolCommand.id）
     var onToolCommand: ((String) -> Void)?
-    /// 点左下角 logo：在这个位置弹出菜单栏的那份菜单；hide 在选中某项、执行之前调用
-    var onLogoMenu: ((NSPoint, NSView, @escaping @MainActor () -> Void) -> Void)?
     private let rateStore = CurrencyRateStore()
     var onShow: (() -> Void)?
     var onHide: (() -> Void)?
@@ -426,13 +418,6 @@ final class LauncherController<Home: View, Detail: View> {
     }
 
     func close() { panel?.close() }
-
-    /// 左下角 logo：在鼠标处弹出 Knot 的菜单；选了某项就先收起启动器再执行
-    private func showLogoMenu() {
-        guard let view = panel?.contentView else { return }
-        let inWindow = NSApp.currentEvent?.locationInWindow ?? NSPoint(x: 20, y: 20)
-        onLogoMenu?(view.convert(inWindow, from: nil), view) { [weak self] in self?.panel?.close() }
-    }
 
     /// 命令 id → 当前快捷键（显示在搜索结果右侧）
     var commandHotkey: (String) -> String? = { _ in nil }
@@ -476,7 +461,6 @@ final class LauncherController<Home: View, Detail: View> {
         p.onCancel = { [weak self] in self?.goBack() ?? false }
         p.contentView = NSHostingView(rootView: LauncherView(model: model, onCommand: { [weak self] in self?.command($0) ?? false },
                                                              activate: { [weak self] in self?.activate($0) },
-                                                             onLogo: { [weak self] in self?.showLogoMenu() },
                                                              home: home, detail: detail))
         p.onClose = { [weak self] in
             self?.removeKeys()
