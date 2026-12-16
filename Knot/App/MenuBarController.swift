@@ -245,8 +245,9 @@ final class MenuBarController: NSObject {
         menu?.cancelTrackingWithoutAnimation()
     }
 
-    /// 菜单是不是开着（诊断截图时菜单挡鼠标用）
+    /// 菜单是不是开着
     private(set) var isMenuOpen = false
+    private let menuKeyTap = MenuKeyTap()
 
     // MARK: 双语字幕
 
@@ -318,6 +319,13 @@ final class MenuBarController: NSObject {
 }
 
 extension MenuBarController: NSMenuDelegate {
-    func menuWillOpen(_ menu: NSMenu) { isMenuOpen = true }
-    func menuDidClose(_ menu: NSMenu) { isMenuOpen = false }
+    func menuWillOpen(_ menu: NSMenu) {
+        isMenuOpen = true
+        menuKeyTap.start()   // 菜单开着时也能按截图快捷键
+    }
+
+    func menuDidClose(_ menu: NSMenu) {
+        isMenuOpen = false
+        menuKeyTap.stop()
+    }
 }

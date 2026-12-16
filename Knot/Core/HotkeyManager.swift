@@ -9,6 +9,7 @@ final class HotkeyManager {
     private(set) var failed: Set<HotkeyAction> = []
     private var refs: [UInt32: EventHotKeyRef] = [:]
     private var handlers: [UInt32: () -> Void] = [:]
+    private var combos: [UInt32: KeyCombo] = [:]
     private var nextID: UInt32 = 1
 
     // Carbon 的事件回调是全局的，按 hotkey id 分发到对应的 manager
@@ -51,6 +52,7 @@ final class HotkeyManager {
         Self.log.info("hotkey \(combo.display, privacy: .public) registered for \(label, privacy: .public)")
         refs[id] = ref
         handlers[id] = handler
+        combos[id] = combo
         Self.registry[id] = self
         return true
     }
@@ -62,11 +64,22 @@ final class HotkeyManager {
         }
         refs.removeAll()
         handlers.removeAll()
+        combos.removeAll()
         failed.removeAll()
     }
 
     fileprivate func fire(_ id: UInt32) {
         handlers[id]?()
+    }
+
+    /// 菜单开着时 Carbon 快捷键收不到（按键都交给了菜单）：MenuKeyTap 截到按键后用这个按组合找到快捷键并触发
+    static func fireMatching(keyCode: UInt32, modifiers: UInt32) -> Bool {
+        for (id, mgr) in registry {
+            guard let c = mgr.combos[id], c.keyCode == keyCode, c.modifiers == modifiers else { continue }
+            mgr.fire(id)
+            return true
+        }
+        return false
     }
 
     private static func installHandlerIfNeeded() {
