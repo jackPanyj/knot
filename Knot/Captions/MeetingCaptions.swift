@@ -12,6 +12,18 @@ final class MeetingCaptions {
     init(settings: AppSettings) {
         self.settings = settings
         model.direction = settings.captionDirection
+        model.aiCorrect = settings.captionAICorrect
+    }
+
+    /// 字幕条上的「AI 纠错」：用你配的 AI 改掉认错的字、给出更好的译文
+    func toggleAI() {
+        guard CaptionCorrector.pick(settings: settings) != nil else {
+            model.status = String(localized: "还没配 AI：设置 → AI 里添加一个服务")
+            return
+        }
+        model.aiCorrect.toggle()
+        settings.captionAICorrect = model.aiCorrect
+        knotLog("captions ai correct \(model.aiCorrect ? "on" : "off")")
     }
     private(set) var isRunning = false
     var onChange: () -> Void = {}
@@ -40,7 +52,8 @@ final class MeetingCaptions {
         model.status = String(localized: "正在准备…")
         let p = panel ?? CaptionsPanel(model: model, close: { [weak self] in self?.stop() },
                                        switchDirection: { [weak self] in self?.switchDirection() },
-                                       toggleMic: { [weak self] in self?.toggleMic() })
+                                       toggleMic: { [weak self] in self?.toggleMic() },
+                                       toggleAI: { [weak self] in self?.toggleAI() })
         panel = p
         p.showAtBottom()
         onChange()
@@ -99,7 +112,9 @@ final class MeetingCaptions {
         guard #available(macOS 26, *) else { return }
         model.status = String(localized: "正在准备…")
         knotLog("captions start \(model.direction.rawValue)")
-        let s = CaptionsSession(model: model, direction: model.direction)
+        model.aiName = CaptionCorrector.pick(settings: settings).map { "\($0.provider.name) · \($0.model)" }
+        if model.aiName == nil { model.aiCorrect = false }
+        let s = CaptionsSession(model: model, direction: model.direction, ai: CaptionCorrector.pick(settings: settings))
         session = s
         let withMic = model.micOn
         Task {
@@ -137,9 +152,12 @@ private final class CaptionsSession {
     private var tap: SystemAudioTap?
     private var mic: MicTap?
 
-    init(model: CaptionsModel, direction: CaptionDirection) {
+    private let ai: (provider: AIProvider, model: String)?
+
+    init(model: CaptionsModel, direction: CaptionDirection, ai: (provider: AIProvider, model: String)?) {
         self.model = model
         self.direction = direction
+        self.ai = ai
     }
 
     func start() async throws {
@@ -184,6 +202,7 @@ private final class CaptionsSession {
         guard !ids.isEmpty else { return }
         let d = speaker.direction(for: direction)
         let pieces = ids.compactMap { id in model.line(id).map { (id, $0.original) } }
+        if model.aiCorrect, ai != nil { aiQueue[speaker, default: []] += ids; runAI() }
         Task {
             do {
                 // 一句一句翻，前一句先出来
@@ -202,6 +221,58 @@ private final class CaptionsSession {
                 }
             }
         }
+    }
+
+    /// AI 纠错：同一时间只发一批（claude 命令行每次启动要一两秒），处理中说完的句子攒到下一批
+    private var aiQueue: [CaptionsModel.Speaker: [UUID]] = [:]
+    private var aiBusy = false
+    private var aiFailed = false
+
+    private func runAI() {
+        guard !aiBusy, let ai, model.aiCorrect,
+              let speaker = aiQueue.first(where: { !$0.value.isEmpty })?.key else { return }
+        let ids = Array(aiQueue[speaker, default: []].suffix(6))   // 积压太多只纠最近的
+        aiQueue[speaker] = []
+        let lines = ids.compactMap { model.line($0)?.original }
+        guard lines.count == ids.count, !lines.isEmpty else { runAI(); return }
+        let firstIndex = model.lines.firstIndex { $0.id == ids[0] } ?? 0
+        let context = model.lines[..<firstIndex].suffix(4).map(\.original)
+        let d = speaker.direction(for: direction)
+        let system = CaptionCorrector.system(direction: d)
+        let prompt = CaptionCorrector.prompt(context: Array(context), lines: lines, direction: d)
+        aiBusy = true
+        Task { [weak self] in
+            let reply = await Self.ask(ai.provider, model: ai.model, system: system, text: prompt)
+            guard let self else { return }
+            self.aiBusy = false
+            if let reply {
+                let fixes = CaptionCorrector.parse(reply, count: ids.count)
+                for (i, f) in fixes { self.model.applyCorrection(ids[i], fixed: f.fixed, translation: f.translation) }
+                if fixes.isEmpty { knotLog("captions ai: reply had no usable lines", level: "warn") }
+            } else if !self.aiFailed {
+                self.aiFailed = true
+                self.model.status = String(localized: "AI 纠错没成功，先用系统翻译")
+            }
+            self.runAI()
+        }
+    }
+
+    /// 调一次 AI，最多等 40 秒
+    private static func ask(_ p: AIProvider, model: String, system: String, text: String) async -> String? {
+        let work = Task { () -> String? in
+            var last: String?
+            do {
+                for try await partial in AIClient.stream(provider: p, model: model, system: system, text: text) { last = partial }
+            } catch {
+                knotLog("captions ai failed: \(error.localizedDescription)", level: "warn")
+                return nil
+            }
+            return last
+        }
+        let timer = Task { try? await Task.sleep(for: .seconds(40)); work.cancel() }
+        let r = await work.value
+        timer.cancel()
+        return r
     }
 
     /// 外放时麦克风会把对方的话也收进来：和对方最近几秒说的大部分重合的「我」，删掉不翻
@@ -370,7 +441,8 @@ private final class SystemAudioTap: NSObject, SCStreamOutput, @unchecked Sendabl
 final class CaptionsPanel: NSPanel {
     static let autosaveName = "KnotMeetingCaptions"
 
-    init(model: CaptionsModel, close: @escaping () -> Void, switchDirection: @escaping () -> Void, toggleMic: @escaping () -> Void = {}) {
+    init(model: CaptionsModel, close: @escaping () -> Void, switchDirection: @escaping () -> Void, toggleMic: @escaping () -> Void = {},
+         toggleAI: @escaping () -> Void = {}) {
         super.init(contentRect: NSRect(origin: .zero, size: CaptionsView.defaultSize),
                    styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         level = .statusBar
@@ -384,7 +456,7 @@ final class CaptionsPanel: NSPanel {
         minSize = CaptionsView.minSize
         // 边缘一圈换成调大小的光标、可以拖；无边框窗口系统自带的那套几乎看不出来
         let container = NSView(frame: NSRect(origin: .zero, size: CaptionsView.defaultSize))
-        let host = NSHostingView(rootView: CaptionsView(model: model, close: close, switchDirection: switchDirection, toggleMic: toggleMic))
+        let host = NSHostingView(rootView: CaptionsView(model: model, close: close, switchDirection: switchDirection, toggleMic: toggleMic, toggleAI: toggleAI))
         host.frame = container.bounds
         host.autoresizingMask = [.width, .height]
         let handles = ResizeHandlesView(frame: container.bounds)
@@ -416,6 +488,7 @@ struct CaptionsView: View {
     var close: () -> Void
     var switchDirection: () -> Void = {}
     var toggleMic: () -> Void = {}
+    var toggleAI: () -> Void = {}
     @State private var hover = false
     @State private var pulse = false
 
@@ -468,6 +541,21 @@ struct CaptionsView: View {
             }
             .buttonStyle(.plain)
             .help(String(localized: "切换翻译方向：英译中 / 中译英"))
+            Button(action: toggleAI) {
+                HStack(spacing: 4) {
+                    Image(systemName: "sparkles")
+                    Text("AI 纠错")
+                }
+                .font(.system(size: 10.5, weight: .semibold, design: .rounded))
+                .foregroundStyle(model.aiCorrect ? Self.aiColor : .white.opacity(hover ? 0.9 : 0.6))
+                .padding(.horizontal, 8).padding(.vertical, 3)
+                .background(Capsule().fill(model.aiCorrect ? Self.aiColor.opacity(0.2) : .white.opacity(hover ? 0.18 : 0.10)))
+                .overlay(Capsule().strokeBorder(model.aiCorrect ? Self.aiColor.opacity(0.5) : .clear, lineWidth: 1))
+                .contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
+            .help(model.aiName.map { String(localized: "用 \($0) 改掉认错的字（多是专业词、人名），并给出更好的译文；每句晚一两秒，会用 AI 额度") }
+                  ?? String(localized: "还没配 AI：设置 → AI 里添加一个服务"))
             Button(action: toggleMic) {
                 HStack(spacing: 4) {
                     Image(systemName: model.micOn ? "mic.fill" : "mic")
@@ -515,7 +603,7 @@ struct CaptionsView: View {
                         ForEach(Array(model.lines.enumerated()), id: \.element.id) { i, line in
                             let newSpeaker = i == 0 || model.lines[i - 1].speaker != line.speaker
                             CaptionBlock(speaker: line.speaker, original: line.original, translated: line.translated,
-                                         emphasis: emphasis(at: i), label: showSpeakers && newSpeaker)
+                                         emphasis: emphasis(at: i), label: showSpeakers && newSpeaker, aiFixed: line.aiFixed)
                                 .padding(.top, i == 0 ? 0 : (newSpeaker ? 18 : 10))
                                 .id(line.id)
                         }
@@ -548,6 +636,7 @@ struct CaptionsView: View {
 
     private static let bottomID = "captions-bottom"
     static let meColor = Color(red: 0.55, green: 0.80, blue: 1.0)
+    static let aiColor = Color(red: 0.80, green: 0.68, blue: 1.0)
     /// 开过麦克风才标「我 / 对方」
     private var showSpeakers: Bool { model.micOn || model.lines.contains { $0.speaker == .me } }
 
@@ -563,6 +652,7 @@ private struct CaptionBlock: View {
     let translated: String?
     let emphasis: Double
     let label: Bool
+    var aiFixed = false
 
     private var tint: Color { speaker == .me ? CaptionsView.meColor : .white }
 
@@ -572,9 +662,9 @@ private struct CaptionBlock: View {
             Text(original)
                 .font(.system(size: 14))
                 .foregroundStyle(.white.opacity(0.38 + 0.3 * emphasis))
-            Text(translated ?? "…")
+            (Text(translated ?? "…").foregroundColor(tint.opacity(emphasis >= 1 ? 1 : emphasis))
+             + Text(aiFixed ? "  ✦" : "").font(.system(size: 12)).foregroundColor(CaptionsView.aiColor.opacity(0.8)))
                 .font(.system(size: emphasis >= 1 ? 22 : 19, weight: emphasis >= 1 ? .semibold : .medium))
-                .foregroundStyle(tint.opacity(emphasis >= 1 ? 1 : emphasis))
         }
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading)

@@ -621,6 +621,38 @@
         }
       }
     },
+    "AI 纠错": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI Fix"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 纠错"
+          }
+        }
+      }
+    },
+    "AI 纠错没成功，先用系统翻译": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI fix didn’t work, using System Translation for now"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 纠错没成功，先用系统翻译"
+          }
+        }
+      }
+    },
     "AI 翻译": {
       "localizations": {
         "en": {
@@ -6897,6 +6929,22 @@
         }
       }
     },
+    "用 %@ 改掉认错的字（多是专业词、人名），并给出更好的译文；每句晚一两秒，会用 AI 额度": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use %@ to fix misheard words (mostly technical terms and names) and give a better translation; each line arrives a bit later and uses your AI quota"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用 %@ 改掉认错的字（多是专业词、人名），并给出更好的译文；每句晚一两秒，会用 AI 额度"
+          }
+        }
+      }
+    },
     "用 JavaScript 给任意 App 设快捷键、摆放窗口，类似 Hammerspoon。保存后自动重新加载；写法见脚本开头的说明。": {
       "localizations": {
         "en": {
@@ -8653,6 +8701,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "还没有配置 AI：在 设置 → AI 里添加（Claude Code、OpenAI、DeepSeek 等）"
+          }
+        }
+      }
+    },
+    "还没配 AI：设置 → AI 里添加一个服务": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No AI set up: add a service in Settings → AI"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没配 AI：设置 → AI 里添加一个服务"
           }
         }
       }
