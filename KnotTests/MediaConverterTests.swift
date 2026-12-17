@@ -256,6 +256,12 @@ struct ConvertModelTests {
         #expect(m.startDirectory(last: URL(fileURLWithPath: "/Users/u/Pictures"), home: home).path == "/Users/u/Desktop")
     }
 
+    /// 底部的「共省下」：只算变小的；变大的不倒扣
+    @Test func savedBytes() {
+        #expect(ConvertModel.saved([(1000, 300), (500, 800), (200, nil)]) == 700)
+        #expect(ConvertModel.saved([]) == 0)
+    }
+
     /// 转完显示体积变化：变小绿色、变大橙色；差不多不显示
     @Test func sizeChange() {
         #expect(ConvertRow.change(from: 1000, to: 380) == "-62%")
@@ -301,6 +307,7 @@ struct ConvertModelTests {
         if case .failed = m.items[1].state {} else { Issue.record("\(m.items[1].state)") }
         #expect(!m.running)
         #expect(m.outputs.count == 1)
+        #expect(m.finished == 2, "成功和失败都算处理完")
     }
 }
 

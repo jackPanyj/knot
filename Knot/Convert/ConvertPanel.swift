@@ -1,6 +1,7 @@
 import AppKit
 import SwiftUI
 import UniformTypeIdentifiers
+import QuickLookThumbnailing
 
 /// 转换窗口的数据：拖进来的文件、选项、每个文件的进度
 @MainActor
@@ -35,6 +36,13 @@ final class ConvertModel: ObservableObject {
     var hasVideos: Bool { items.contains { $0.kind == .video } }
     var outputs: [URL] { items.compactMap { $0.state == .done ? $0.output : nil } }
     var pending: Bool { items.contains { $0.state == .waiting } }
+    /// 已经处理完的（成功、没变小、失败都算）
+    var finished: Int { items.filter { if case .waiting = $0.state { false } else if case .working = $0.state { false } else { true } }.count }
+    var savedBytes: Int64 { Self.saved(items.filter { $0.state == .done }.map { ($0.size ?? 0, $0.outputSize) }) }
+
+    static func saved(_ pairs: [(Int64, Int64?)]) -> Int64 {
+        pairs.reduce(0) { sum, p in sum + max(0, p.0 - (p.1 ?? p.0)) }
+    }
 
     func add(_ urls: [URL]) {
         var skip = 0
@@ -108,10 +116,13 @@ final class ConvertPanel {
     }
 
     private func make() -> FloatingPanel {
-        let p = FloatingPanel(contentRect: NSRect(x: 0, y: 0, width: 480, height: 440), closesOnResignKey: false)
-        p.minSize = NSSize(width: 400, height: 340)
-        p.contentView = NSHostingView(rootView: ConvertView(model: model, choose: { [weak self] in self?.choose() },
-                                                            close: { [weak self] in self?.panel?.close() }))
+        let p = FloatingPanel(contentRect: NSRect(x: 0, y: 0, width: ConvertView.width, height: 360), closesOnResignKey: false)
+        // 高度跟着内容走（文件多了列表变高），不让手动拉
+        p.styleMask.remove(.resizable)
+        let host = NSHostingView(rootView: ConvertView(model: model, choose: { [weak self] in self?.choose() },
+                                                       close: { [weak self] in self?.panel?.close() }))
+        host.sizingOptions = [.intrinsicContentSize]
+        p.contentView = host
         return p
     }
 
@@ -156,24 +167,25 @@ enum FinderSelection {
 }
 
 struct ConvertView: View {
+    static let width: CGFloat = 440
+    static let rowHeight: CGFloat = 50
     @ObservedObject var model: ConvertModel
     var choose: () -> Void
     var close: () -> Void
     @State private var dropping = false
 
     var body: some View {
-        VStack(spacing: 10) {
-            HStack {
-                Label("格式转换", systemImage: "arrow.triangle.2.circlepath").font(.system(size: 12, weight: .medium)).foregroundStyle(.secondary)
-                Spacer()
-                Button(action: close) { Image(systemName: "xmark") }.buttonStyle(.borderless).keyboardShortcut(.cancelAction)
-            }
-            fileList
+        VStack(spacing: 12) {
+            header
+            if model.items.isEmpty { dropZone } else { list }
             if model.hasImages || model.hasVideos { options }
-            footer
+            if !model.items.isEmpty { footer }
         }
-        .padding(.horizontal, 14).padding(.bottom, 14).padding(.top, 26)
+        .padding(14)
+        .frame(width: Self.width)
+        .fixedSize(horizontal: false, vertical: true)
         .background(.regularMaterial)
+        .ignoresSafeArea()
         .onDrop(of: [.fileURL], isTargeted: $dropping) { providers in
             for p in providers {
                 _ = p.loadObject(ofClass: URL.self) { url, _ in
@@ -185,98 +197,143 @@ struct ConvertView: View {
         }
     }
 
-    @ViewBuilder private var fileList: some View {
-        if model.items.isEmpty {
-            VStack(spacing: 8) {
-                Image(systemName: "square.and.arrow.down.on.square").font(.system(size: 28, weight: .light)).foregroundStyle(.secondary)
-                Text("把图片或视频拖到这里").font(.system(size: 13))
-                Text("HEIC、PNG 转 JPG，压缩、缩小图片；MOV 转 MP4，压缩视频，转 GIF").font(.system(size: 11)).foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                Button("选择文件…", action: choose).padding(.top, 4)
+    private var header: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "arrow.triangle.2.circlepath").font(.system(size: 12, weight: .semibold)).foregroundStyle(.secondary)
+            Text("格式转换").font(.system(size: 13, weight: .semibold))
+            if !model.items.isEmpty {
+                Text("\(model.items.count) 个文件").font(.system(size: 12)).foregroundStyle(.secondary)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(RoundedRectangle(cornerRadius: 10).strokeBorder(style: StrokeStyle(lineWidth: 1.2, dash: [5, 4]))
-                .foregroundStyle(dropping ? Color.accentColor : Color.secondary.opacity(0.4)))
-        } else {
-            ScrollView {
-                VStack(spacing: 2) {
-                    ForEach(model.items) { ConvertRow(item: $0, remove: { model.remove($0) }) }
-                }
+            Spacer()
+            if !model.items.isEmpty {
+                headerButton("plus", String(localized: "添加文件"), action: choose)
+                headerButton("trash", String(localized: "清空列表")) { model.clear() }
             }
-            .frame(maxHeight: .infinity)
-            .background(RoundedRectangle(cornerRadius: 10).fill(Color.primary.opacity(dropping ? 0.08 : 0.04)))
+            headerButton("xmark", String(localized: "关闭"), action: close).keyboardShortcut(.cancelAction)
         }
     }
 
+    private func headerButton(_ icon: String, _ help: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: icon).font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
+                .frame(width: 24, height: 22).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).help(help)
+        .disabled(model.running && icon != "xmark")
+    }
+
+    private var dropZone: some View {
+        VStack(spacing: 10) {
+            Image(systemName: "arrow.down.doc").font(.system(size: 30, weight: .light)).foregroundStyle(dropping ? Color.accentColor : .secondary)
+            VStack(spacing: 4) {
+                Text("把图片或视频拖到这里").font(.system(size: 13, weight: .medium))
+                Text("图片转 JPG、PNG、HEIC，压缩缩小\n视频压缩、转 MP4、转 GIF").font(.system(size: 11.5)).foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center).lineSpacing(2)
+            }
+            Button("选择文件…", action: choose).controlSize(.regular)
+        }
+        .frame(maxWidth: .infinity).frame(height: 220)
+        .background(RoundedRectangle(cornerRadius: 12).fill(Color.primary.opacity(dropping ? 0.08 : 0.035)))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(style: StrokeStyle(lineWidth: 1.2, dash: [5, 4]))
+            .foregroundStyle(dropping ? Color.accentColor : Color.secondary.opacity(0.35)))
+    }
+
+    private var list: some View {
+        let visible = CGFloat(min(model.items.count, 5))
+        return ScrollView {
+            VStack(spacing: 0) {
+                ForEach(model.items) { ConvertRow(item: $0, remove: { model.remove($0) }) }
+            }
+            .padding(4)
+        }
+        .scrollIndicators(model.items.count > 5 ? .automatic : .never)
+        .frame(height: visible * Self.rowHeight + 8)
+        .background(RoundedRectangle(cornerRadius: 12).fill(Color.primary.opacity(0.035)))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(dropping ? Color.accentColor : Color.primary.opacity(0.06), lineWidth: dropping ? 1.5 : 1))
+    }
+
     private var options: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 10) {
             if model.hasImages {
-                HStack(spacing: 8) {
-                    Text("图片").font(.system(size: 12, weight: .medium)).frame(width: 34, alignment: .leading)
+                optionRow("图片") {
                     Picker("", selection: $model.imageFormat) {
                         Text("原格式").tag(MediaConverter.ImageFormat?.none)
                         ForEach(MediaConverter.ImageFormat.allCases) { Text($0.title).tag(Optional($0)) }
                     }
-                    .labelsHidden().pickerStyle(.segmented).frame(width: 220)
+                    .labelsHidden().pickerStyle(.segmented).frame(width: 200)
                     Picker("", selection: $model.maxEdge) {
                         Text("原尺寸").tag(Int?.none)
                         ForEach(ConvertModel.edges, id: \.self) { Text("最长 \($0)").tag(Optional($0)) }
                     }
-                    .labelsHidden().frame(width: 110)
+                    .labelsHidden().frame(width: 112)
                 }
                 if model.imageFormat?.lossy ?? true {
-                    HStack(spacing: 8) {
-                        Text("质量").font(.system(size: 12)).foregroundStyle(.secondary).frame(width: 34, alignment: .leading)
-                        Slider(value: $model.quality, in: 0.3...1).frame(width: 220)
-                        Text("\(Int(model.quality * 100))%").font(.system(size: 11).monospacedDigit()).foregroundStyle(.secondary)
+                    optionRow("质量") {
+                        Slider(value: $model.quality, in: 0.3...1).controlSize(.small).frame(width: 200)
+                        Text("\(Int(model.quality * 100))%").font(.system(size: 11.5).monospacedDigit()).foregroundStyle(.secondary)
                     }
                 }
             }
+            if model.hasImages && model.hasVideos { Divider().opacity(0.6) }
             if model.hasVideos {
-                HStack(spacing: 8) {
-                    Text("视频").font(.system(size: 12, weight: .medium)).frame(width: 34, alignment: .leading)
+                optionRow("视频") {
                     Picker("", selection: $model.videoTarget) {
                         ForEach(MediaConverter.VideoTarget.allCases) { Text($0.title).tag($0) }
                     }
                     .labelsHidden().fixedSize()
                 }
                 if model.videoTarget == .gif {
-                    HStack(spacing: 8) {
-                        Text("GIF").font(.system(size: 12)).foregroundStyle(.secondary).frame(width: 34, alignment: .leading)
+                    optionRow("GIF") {
                         Picker("", selection: $model.gif.fps) {
                             ForEach(MediaConverter.GIFOptions.fpsChoices, id: \.self) { Text("\($0) 帧/秒").tag($0) }
                         }
-                        .labelsHidden().frame(width: 106)
+                        .labelsHidden().fixedSize()
                         Picker("", selection: $model.gif.maxEdge) {
                             ForEach(MediaConverter.GIFOptions.edgeChoices, id: \.self) { Text("最长 \($0)").tag($0) }
                         }
-                        .labelsHidden().frame(width: 106)
+                        .labelsHidden().fixedSize()
                     }
                 }
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
+        .frame(width: Self.width - 28, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 12).fill(Color.primary.opacity(0.035)))
         .disabled(model.running)
     }
 
+    private func optionRow<C: View>(_ title: LocalizedStringKey, @ViewBuilder _ content: () -> C) -> some View {
+        HStack(spacing: 8) {
+            Text(title).font(.system(size: 12)).foregroundStyle(.secondary).frame(width: 36, alignment: .leading)
+            content()
+        }
+    }
+
     private var footer: some View {
-        HStack {
-            if model.skipped > 0 {
-                Text("跳过 \(model.skipped) 个不支持的文件").font(.system(size: 11)).foregroundStyle(.secondary)
-            } else if !model.items.isEmpty {
-                Text("存在原文件旁边，不覆盖原文件").font(.system(size: 11)).foregroundStyle(.secondary)
-            }
-            Spacer()
-            if !model.items.isEmpty {
-                Button("清空") { model.clear() }.disabled(model.running)
-                Button("添加…", action: choose).disabled(model.running)
-            }
+        HStack(spacing: 8) {
+            summary.font(.system(size: 11.5)).lineLimit(1)
+            Spacer(minLength: 8)
             if !model.outputs.isEmpty && !model.running && !model.pending {
                 Button("在 Finder 中显示") { NSWorkspace.shared.activateFileViewerSelecting(model.outputs) }
             }
-            Button(model.running ? String(localized: "转换中…") : String(localized: "开始转换")) { Task { await model.run() } }
-                .keyboardShortcut(.defaultAction)
-                .disabled(model.items.isEmpty || model.running)
+            Button { Task { await model.run() } } label: {
+                Text(model.running ? String(localized: "转换中…") : String(localized: "开始转换")).frame(minWidth: 64)
+            }
+            .keyboardShortcut(.defaultAction)
+            .disabled(model.items.isEmpty || model.running)
+        }
+        .controlSize(.regular)
+    }
+
+    @ViewBuilder private var summary: some View {
+        if model.running {
+            Text("正在转换 \(model.finished + 1)/\(model.items.count)").foregroundStyle(.secondary)
+        } else if !model.items.isEmpty && !model.pending && model.savedBytes > 0 {
+            Text("共省下 \(ConvertRow.size(model.savedBytes))").foregroundStyle(.green)
+        } else if model.skipped > 0 {
+            Text("跳过 \(model.skipped) 个不支持的文件").foregroundStyle(.secondary)
+        } else if !model.items.isEmpty {
+            Text("保存在原文件旁边").foregroundStyle(.secondary)
         }
     }
 }
@@ -284,45 +341,60 @@ struct ConvertView: View {
 struct ConvertRow: View {
     let item: ConvertModel.Item
     var remove: (ConvertModel.Item.ID) -> Void
+    @State private var hover = false
 
     var body: some View {
-        HStack(spacing: 8) {
-            Image(nsImage: NSWorkspace.shared.icon(forFile: item.url.path)).resizable().frame(width: 22, height: 22)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(item.url.lastPathComponent).font(.system(size: 12)).lineLimit(1).truncationMode(.middle)
-                status.font(.system(size: 10.5)).lineLimit(1)
+        HStack(spacing: 10) {
+            ConvertThumbnail(url: item.url)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(item.url.lastPathComponent).font(.system(size: 12.5, weight: .medium)).lineLimit(1).truncationMode(.middle)
+                status.font(.system(size: 11)).lineLimit(1)
             }
-            Spacer(minLength: 4)
-            switch item.state {
-            case .working: ProgressView().controlSize(.small)
-            case .done:
-                Button { if let o = item.output { NSWorkspace.shared.activateFileViewerSelecting([o]) } } label: {
-                    Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
-                }.buttonStyle(.borderless).help(String(localized: "在 Finder 中显示"))
-            case .failed: Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
-            case .skipped: Image(systemName: "equal.circle").foregroundStyle(.secondary).help(String(localized: "原文件已经够小，没有生成新文件"))
-            case .waiting:
-                Button { remove(item.id) } label: { Image(systemName: "minus.circle").foregroundStyle(.secondary) }.buttonStyle(.borderless)
-            }
+            Spacer(minLength: 6)
+            accessory
         }
-        .padding(.horizontal, 8).padding(.vertical, 5)
+        .padding(.horizontal, 8)
+        .frame(height: ConvertView.rowHeight)
+        .background(RoundedRectangle(cornerRadius: 8).fill(Color.primary.opacity(hover && item.output != nil ? 0.06 : 0)))
+        .contentShape(Rectangle())
+        .onHover { hover = $0 }
+        .onTapGesture { if let o = item.output { NSWorkspace.shared.activateFileViewerSelecting([o]) } }
+        .help(item.output.map { String(localized: "已存为 \($0.lastPathComponent)，点一下在 Finder 中显示") } ?? "")
     }
 
     @ViewBuilder private var status: some View {
         switch item.state {
-        case .done:
-            if let o = item.output {
-                HStack(spacing: 6) {
-                    Text("→ \(o.lastPathComponent)  \(ConvertRow.size(item.size)) → \(ConvertRow.size(item.outputSize))").foregroundStyle(.secondary)
-                    if let c = ConvertRow.change(from: item.size, to: item.outputSize) {
-                        Text(c).foregroundStyle(c.hasPrefix("+") ? Color.orange : Color.green)
-                    }
-                }
-            }
+        case .done: Text("\(Self.size(item.size)) → \(Self.size(item.outputSize))").foregroundStyle(.secondary)
+        case .working: Text("转换中…").foregroundStyle(.secondary)
         case .failed(let m): Text(m).foregroundStyle(.orange)
         case .skipped(let m): Text(m).foregroundStyle(.secondary)
-        default: Text(ConvertRow.size(item.size)).foregroundStyle(.secondary)
+        case .waiting: Text(Self.size(item.size)).foregroundStyle(.secondary)
         }
+    }
+
+    @ViewBuilder private var accessory: some View {
+        switch item.state {
+        case .working: ProgressView().controlSize(.small)
+        case .done:
+            if let c = Self.change(from: item.size, to: item.outputSize) {
+                badge(c, c.hasPrefix("+") ? .orange : .green)
+            } else {
+                Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+            }
+        case .skipped: badge(String(localized: "已够小"), .secondary)
+        case .failed(let m): Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange).help(m)
+        case .waiting:
+            Button { remove(item.id) } label: {
+                Image(systemName: "xmark.circle.fill").font(.system(size: 13)).foregroundStyle(.tertiary)
+            }
+            .buttonStyle(.plain).opacity(hover ? 1 : 0).help(String(localized: "移出列表"))
+        }
+    }
+
+    private func badge(_ text: String, _ color: Color) -> some View {
+        Text(text).font(.system(size: 11.5, weight: .semibold).monospacedDigit()).foregroundStyle(color)
+            .padding(.horizontal, 7).padding(.vertical, 2.5)
+            .background(Capsule().fill(color.opacity(0.15)))
     }
 
     /// 体积变化：-62% / +130%；差不多（±1% 以内）就不显示
@@ -335,6 +407,29 @@ struct ConvertRow: View {
 
     static func size(_ bytes: Int64?) -> String {
         bytes.map { ByteCountFormatter.string(fromByteCount: $0, countStyle: .file) } ?? "—"
+    }
+}
+
+/// 列表里的缩略图：QuickLook 生成，生成不了就用文件图标
+private struct ConvertThumbnail: View {
+    let url: URL
+    @State private var image: NSImage?
+
+    var body: some View {
+        Group {
+            if let image {
+                Image(nsImage: image).resizable().scaledToFill()
+            } else {
+                Image(nsImage: NSWorkspace.shared.icon(forFile: url.path)).resizable().scaledToFit().padding(2)
+            }
+        }
+        .frame(width: 34, height: 34)
+        .clipShape(RoundedRectangle(cornerRadius: 6))
+        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Color.primary.opacity(image == nil ? 0 : 0.1)))
+        .task(id: url) {
+            let req = QLThumbnailGenerator.Request(fileAt: url, size: CGSize(width: 68, height: 68), scale: 2, representationTypes: .thumbnail)
+            if let rep = try? await QLThumbnailGenerator.shared.generateBestRepresentation(for: req) { image = rep.nsImage }
+        }
     }
 }
 

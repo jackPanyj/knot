@@ -273,6 +273,22 @@
         }
       }
     },
+    "%lld 个文件": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld files"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 个文件"
+          }
+        }
+      }
+    },
     "%lld 个账号": {
       "localizations": {
         "en": {
@@ -937,22 +953,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "GitHub 返回 %lld"
-          }
-        }
-      }
-    },
-    "HEIC、PNG 转 JPG，压缩、缩小图片；MOV 转 MP4，压缩视频，转 GIF": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "HEIC/PNG to JPG, shrink images; MOV to MP4, compress videos, make GIFs"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "HEIC、PNG 转 JPG，压缩、缩小图片；MOV 转 MP4，压缩视频，转 GIF"
           }
         }
       }
@@ -1965,6 +1965,22 @@
         }
       }
     },
+    "保存在原文件旁边": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved next to the originals"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存在原文件旁边"
+          }
+        }
+      }
+    },
     "保存失败：%@": {
       "localizations": {
         "en": {
@@ -2265,6 +2281,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "全选"
+          }
+        }
+      }
+    },
+    "共省下 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved %@ in total"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共省下 %@"
           }
         }
       }
@@ -2925,22 +2957,6 @@
         }
       }
     },
-    "原文件已经够小，没有生成新文件": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The original is already small; no new file was made"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "原文件已经够小，没有生成新文件"
-          }
-        }
-      }
-    },
     "原格式": {
       "localizations": {
         "en": {
@@ -3581,6 +3597,22 @@
         }
       }
     },
+    "图片转 JPG、PNG、HEIC，压缩缩小\n视频压缩、转 MP4、转 GIF": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Images to JPG, PNG, HEIC, compress or shrink\nVideos: compress, to MP4, to GIF"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "图片转 JPG、PNG、HEIC，压缩缩小\n视频压缩、转 MP4、转 GIF"
+          }
+        }
+      }
+    },
     "在 Finder 中显示": {
       "localizations": {
         "en": {
@@ -4029,22 +4061,6 @@
         }
       }
     },
-    "存在原文件旁边，不覆盖原文件": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Saved next to the originals, never overwritten"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "存在原文件旁边，不覆盖原文件"
-          }
-        }
-      }
-    },
     "完成": {
       "localizations": {
         "en": {
@@ -4325,6 +4341,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "已复制到剪贴板"
+          }
+        }
+      }
+    },
+    "已够小": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Already small"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已够小"
+          }
+        }
+      }
+    },
+    "已存为 %@，点一下在 Finder 中显示": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved as %@; click to show in Finder"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已存为 %@，点一下在 Finder 中显示"
           }
         }
       }
@@ -6721,6 +6769,22 @@
         }
       }
     },
+    "正在转换 %lld/%lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Converting %lld/%lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在转换 %lld/%lld"
+          }
+        }
+      }
+    },
     "正常": {
       "localizations": {
         "en": {
@@ -7041,22 +7105,6 @@
         }
       }
     },
-    "添加…": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add…"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "添加…"
-          }
-        }
-      }
-    },
     "添加小组件": {
       "localizations": {
         "en": {
@@ -7069,6 +7117,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "添加小组件"
+          }
+        }
+      }
+    },
+    "添加文件": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add Files"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加文件"
           }
         }
       }
@@ -7133,6 +7197,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "清空全部剪贴板历史？钉住的也会删掉，不能恢复。"
+          }
+        }
+      }
+    },
+    "清空列表": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear List"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清空列表"
           }
         }
       }
@@ -7789,6 +7869,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "离线、免费。每一对语言第一次用之前，要先下载语言包。"
+          }
+        }
+      }
+    },
+    "移出列表": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove from List"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移出列表"
           }
         }
       }
