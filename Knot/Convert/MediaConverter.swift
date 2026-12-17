@@ -209,7 +209,8 @@ enum MediaConverter {
 
     /// 压缩视频：AVAssetReader 解码（顺带按 preferredTransform 转正）→ 硬件 HEVC 按质量编码，声音转 AAC。
     /// 预设（AVAssetExportSession）对录屏几乎压不动，所以自己编码。
-    static func compressVideo(_ url: URL, box: Int?, requireSmaller: Bool, minimumSaving: Double = defaultMinimumSaving) async throws -> URL {
+    static func compressVideo(_ url: URL, box: Int?, requireSmaller: Bool, minimumSaving: Double = defaultMinimumSaving,
+                              quality: Double = compressQuality) async throws -> URL {
         let asset = AVURLAsset(url: url)
         guard let video = try await asset.loadTracks(withMediaType: .video).first else { throw ConvertError.unreadable }
         let (natural, transform, fps, range) = try await video.load(.naturalSize, .preferredTransform, .nominalFrameRate, .timeRange)
@@ -233,7 +234,7 @@ enum MediaConverter {
         let writer: AVAssetWriter
         do { writer = try AVAssetWriter(outputURL: out, fileType: .mp4) } catch { throw ConvertError.cannotWrite }
         writer.shouldOptimizeForNetworkUse = true
-        var props: [String: Any] = [AVVideoQualityKey: compressQuality, AVVideoMaxKeyFrameIntervalDurationKey: 4]
+        var props: [String: Any] = [AVVideoQualityKey: min(max(quality, 0.05), 1), AVVideoMaxKeyFrameIntervalDurationKey: 4]
         if fps > 0 { props[AVVideoExpectedSourceFrameRateKey] = fps }
         let vIn = AVAssetWriterInput(mediaType: .video, outputSettings: [
             AVVideoCodecKey: AVVideoCodecType.hevc,
@@ -278,6 +279,18 @@ enum MediaConverter {
             }
         }
         return out
+    }
+
+    /// 体积变化：-62% / +130%；差不多（±1% 以内）就不显示
+    static func sizeChange(from a: Int64?, to b: Int64?) -> String? {
+        guard let a, let b, a > 0 else { return nil }
+        let pct = Int((Double(b - a) / Double(a) * 100).rounded())
+        guard abs(pct) >= 1 else { return nil }
+        return pct > 0 ? "+\(pct)%" : "\(pct)%"
+    }
+
+    static func sizeText(_ bytes: Int64?) -> String {
+        bytes.map { ByteCountFormatter.string(fromByteCount: $0, countStyle: .file) } ?? "—"
     }
 
     /// 删掉不要的结果，连同写文件时系统留下的「名字.sb-xxxx」临时副本

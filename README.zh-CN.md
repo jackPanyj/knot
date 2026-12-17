@@ -147,6 +147,24 @@ knot.hotkey(["ctrl", "alt"], "left", () => knot.moveWindow({ at: "left" }))
 
 Hammerspoon 能做的其他事（执行命令、网络请求、管理桌面、监听 Wi‑Fi 等）Knot 脚本都没有。
 
+## 命令行和 AI
+
+在 设置 → 通用 → 命令行工具 点「安装」，终端里就有 `knot` 命令（装在 `/opt/homebrew/bin` 或 `/usr/local/bin`，需要时会请求管理员密码）。结果存在原文件旁边，不覆盖原文件；加 `--json` 输出 JSON，方便脚本和 AI 读取。
+
+```sh
+knot compress 录屏.mov                    # 压缩视频（硬件 HEVC），录屏通常小八成
+knot compress *.png --max 1920            # 压缩、缩小图片，保持原格式
+knot convert IMG_2041.HEIC --to jpg       # 转格式：jpg / png / heic / mp4 / gif
+knot gif demo.mov --fps 12 --size 960     # 转 GIF
+knot ocr 截图.png                          # 识别图片里的文字
+knot capture                              # 让正在运行的 Knot 截图（还有 record、captions、launcher）
+knot help                                 # 全部命令和选项
+```
+
+**AI 技能**：设置里点「装到 Claude Code」（或运行 `knot skill install`），会把 [`skill/SKILL.md`](skill/SKILL.md) 装到 `~/.claude/skills/knot`，之后可以直接对 Claude Code 说「把这个录屏压一下」「识别这张图里的字」。其他 AI 工具也可以读这份说明。
+
+截图、录屏等动作也能用网址触发：`open "knot://capture"`（还有 `record`、`capture-translate`、`translate`、`launcher`、`captions`、`convert?file=<路径>`）。两步验证码和剪贴板历史不对外开放。
+
 ## 反馈问题
 
 菜单栏点「反馈问题…」：Knot 会在桌面生成一个 zip，里面有你的描述、系统信息、Knot 自己的日志（`~/Library/Logs/Knot/knot.log`）和最近的崩溃报告，并复制到剪贴板，可以直接粘贴到聊天里发出去。路径里的用户名会换成 `~`，日志里没有剪贴板内容和你输入的文字。Knot 崩溃后，下次启动会问你要不要生成这个文件。

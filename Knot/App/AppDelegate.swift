@@ -567,6 +567,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         setHandler(.launcher) { launcher.toggle() }
     }
 
+    /// knot:// 网址（命令行 `knot capture` 等也走这里）
+    func application(_ application: NSApplication, open urls: [URL]) {
+        for url in urls {
+            guard let action = KnotURL.action(url) else { knotLog("url: unknown \(url.host ?? "")"); continue }
+            knotLog("url: \(url.host ?? "")")
+            switch action {
+            case .hotkey(let a): handlers[a]?()
+            case .captions: captions.toggle()
+            case .convert(let files): ConvertPanel.shared.show(files: files)
+            }
+        }
+    }
+
     func setHandler(_ action: HotkeyAction, _ handler: @escaping () -> Void) {
         handlers[action] = {
             MemoryWatch.shared.note(action.rawValue)

@@ -147,6 +147,24 @@ knot.hotkey(["ctrl", "alt"], "left", () => knot.moveWindow({ at: "left" }))
 
 Everything else Hammerspoon can do (running commands, network requests, managing desktops, watching Wi‑Fi and so on) is not available in Knot scripts.
 
+## Command line and AI
+
+Click Install in Settings → General → Command line tool to get a `knot` command in Terminal (it goes into `/opt/homebrew/bin` or `/usr/local/bin`, asking for an admin password if needed). Results are saved next to the originals and never overwrite them; add `--json` for output that scripts and AI tools can read.
+
+```sh
+knot compress recording.mov               # compress a video (hardware HEVC); screen recordings usually shrink ~80%
+knot compress *.png --max 1920            # compress and shrink images, keeping their format
+knot convert IMG_2041.HEIC --to jpg       # convert: jpg / png / heic / mp4 / gif
+knot gif demo.mov --fps 12 --size 960     # make a GIF
+knot ocr screenshot.png                   # print the text in an image
+knot capture                              # ask the running Knot to take a screenshot (also record, captions, launcher)
+knot help                                 # every command and option
+```
+
+**AI skill**: click Install for Claude Code in Settings (or run `knot skill install`) to put [`skill/SKILL.md`](skill/SKILL.md) in `~/.claude/skills/knot`. Then just tell Claude Code “compress this recording” or “read the text in this image”. Other AI tools can use the same file.
+
+Screenshots, recordings and more can also be triggered by URL: `open "knot://capture"` (also `record`, `capture-translate`, `translate`, `launcher`, `captions`, `convert?file=<path>`). Two-factor codes and clipboard history are never exposed.
+
 ## Reporting problems
 
 Use **Report a Problem…** in the menu bar. Knot creates a zip on your Desktop with your description, system info, its own log (`~/Library/Logs/Knot/knot.log`) and the latest crash reports, and copies the file so you can paste it into a chat. Your username in paths is replaced with `~`, and the log never contains clipboard contents or text you typed. If Knot crashed, it asks on the next launch whether to create this file.

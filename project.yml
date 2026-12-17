@@ -31,6 +31,9 @@ targets:
       # 更新记录拷进 App，更新后在「更新内容」里显示这一版的说明
       - path: CHANGELOG.md
         buildPhase: resources
+      # 给 AI 用的技能说明，`knot skill install` 和设置里的按钮从 App 里拷出去
+      - path: skill/SKILL.md
+        buildPhase: resources
     settings:
       base:
         PRODUCT_NAME: Knot

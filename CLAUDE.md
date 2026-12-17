@@ -21,6 +21,7 @@ macOS 原生菜单栏工具：启动器 + 小组件、截图、录屏、翻译�
 | `Knot/Settings` | 设置窗口各页 |
 | `Knot/OCR` | 文字识别 |
 | `Knot/Convert` | 格式转换：图片（ImageIO）、视频转 MP4 / 压缩 / GIF（AVFoundation），读访达选中的文件 |
+| `Knot/CLI` | 命令行 `knot`（同一个可执行文件带命令参数时不开界面）、`knot://` 网址、安装命令行脚本和 AI 技能（`skill/SKILL.md`） |
 | `Knot/Captions` | 双语字幕：抓系统声音、离线语音识别（macOS 26 的 SpeechTranscriber）、停顿处断句、说完一句再系统翻译、底部字幕条 |
 | `KnotTests` | Swift Testing 单元测试 |
 | `examples/widgets` | 小组件插件示例 |
@@ -56,6 +57,7 @@ scripts/release.sh 0.3.0  # 发版（见下）
 - **截图冻结的屏幕画面在显卡内存里**，基本不计入 Knot 的内存。
 - **双语字幕的识别**：`SpeechTranscriber` 不认 `AnalysisContext.contextualStrings`（专业词提示只对 `DictationTranscriber` 有效，苹果论坛确认过），加词表没用。中文模型听英文能出字但拼错多，英文模型听中文是乱码，所以方向要用户选。识别器自己要等明显停顿才定句，连着说就一直攒，靠 `CutPolicy` 在停顿处调 `finalize(through:)` 主动断句；`.fastResults` 加 `prepareToAnalyze` 让第一个词约 1 秒出来。
 - **格式转换压视频别用导出预设**：`AVAssetExportSession` 的预设对录屏几乎压不动（实测 HEVC 只小 25%，「原画质」和「1080p」对 H.264 文件是原样拷贝）。压缩改成 `AVAssetReader` + `AVAssetWriter`，硬件 HEVC 用 `AVVideoQualityKey` 0.5 按质量编码（同 Clop 的 `hevc_videotoolbox -q:v`），录屏小八成、文字看不出差别；本来就压得很狠的视频会变大，所以没变小就丢掉结果。写文件中途删掉的话还要删同目录下的「名字.sb-xxxx」临时副本。
+- **命令行 `knot` 和 App 是同一个可执行文件**：`main.swift` 里第一个参数不是 `-` 开头（或环境变量 `KNOT_CLI=1`）就走 `KnotCLI`，跑完 `exit`，不建 NSApplication；系统启动 App 只会带 `-NSxxx` 这类参数。装到 PATH 的是一个 `exec` 完整路径的小脚本，不是软链接：软链接启动时 `Bundle.main` 认不出 App，读不到资源和设置。命令行里别调界面类型的方法（SwiftUI View 默认在主线程上）。
 - **经 claude 命令行调 AI 很慢**：haiku 做「按上下文改错字」这类活会先思考上千个 token，`--effort low`、提示里要求直接答都压不下来，一批 6～13 秒，所以双语字幕没做 AI 纠错。
 - **启动器是不激活 App 的浮窗**（像 Spotlight）：从浮窗里打开别的窗口要先打开再关浮窗，并 `orderFrontRegardless()`，否则新窗口可能开在别的 App 后面或别的桌面上。
 - **App 级的 `NSEvent` 本地监听会影响所有窗口**：只该在某个视图里生效的监听（比如小组件的滚轮翻页）要自己判断鼠标位置，不在范围内就放行。

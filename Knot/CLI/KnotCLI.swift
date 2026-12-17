@@ -1,0 +1,346 @@
+import Foundation
+import ImageIO
+
+/// 命令行 `knot`：和 App 是同一个可执行文件。带命令参数运行时不开界面，做完就退出。
+/// 压缩、转格式、转 GIF、识别文字直接在这个进程里做；截图、录屏这些要界面的动作转给正在运行的 Knot（knot:// 网址）。
+/// 两步验证码、剪贴板历史不开放。
+enum KnotCLI {
+    enum Command: String, CaseIterable, Sendable {
+        case compress, convert, gif, ocr
+        case capture, record, captions, launcher
+        case skill, help, version
+        /// 要界面的动作 → knot:// 网址
+        var uiURL: URL? {
+            switch self {
+            case .capture, .record, .captions, .launcher: URL(string: "knot://\(rawValue)")
+            default: nil
+            }
+        }
+    }
+
+    struct Invocation: Equatable, Sendable {
+        var command: Command
+        var files: [URL] = []
+        var to: String?
+        var quality: Int?
+        var max: Int?
+        var size: Int?
+        var fps: Int?
+        var output: URL?
+        var json = false
+        var force = false
+        var install = false
+        var dir: URL?
+    }
+
+    struct UsageError: Error, Equatable { let message: String }
+
+    static let convertTargets = ["jpg", "png", "heic", "mp4", "gif"]
+
+    /// 安装的 knot 脚本启动的（KNOT_CLI=1），或者第一个参数不是选项（打错的命令也算，报错退出，不能开出第二个 Knot）。
+    /// 系统启动 App 只会带 -NSxxx、-psn_ 这类参数
+    static func isCLI(_ args: [String], env: [String: String]) -> Bool {
+        if env["KNOT_CLI"] == "1" { return true }
+        guard let first = args.first else { return false }
+        return !first.hasPrefix("-") || ["--help", "-h", "--version", "-v"].contains(first)
+    }
+
+    static func resolve(_ path: String, cwd: URL) -> URL {
+        if path == "~" { return URL(fileURLWithPath: NSHomeDirectory()) }
+        if path.hasPrefix("~/") { return URL(fileURLWithPath: NSHomeDirectory() + String(path.dropFirst(1))) }
+        if path.hasPrefix("/") { return URL(fileURLWithPath: path) }
+        return cwd.appendingPathComponent(path).standardizedFileURL
+    }
+
+    static func parse(_ args: [String], cwd: URL) throws -> Invocation {
+        guard let first = args.first else { return Invocation(command: .help) }
+        let cmd: Command
+        switch first {
+        case "--help", "-h": cmd = .help
+        case "--version", "-v": cmd = .version
+        default:
+            guard let c = Command(rawValue: first) else { throw UsageError(message: String(localized: "不认识的命令：\(first)。输入 knot help 查看全部命令")) }
+            cmd = c
+        }
+        var inv = Invocation(command: cmd)
+        var rest = Array(args.dropFirst())
+        func value(_ name: String) throws -> String {
+            guard !rest.isEmpty else { throw UsageError(message: String(localized: "\(name) 后面要跟一个值")) }
+            return rest.removeFirst()
+        }
+        func number(_ name: String, _ range: ClosedRange<Int>) throws -> Int {
+            let v = try value(name)
+            guard let n = Int(v), range.contains(n) else {
+                throw UsageError(message: String(localized: "\(name) 要填 \(range.lowerBound)～\(range.upperBound) 的整数，收到的是 \(v)"))
+            }
+            return n
+        }
+        while !rest.isEmpty {
+            let a = rest.removeFirst()
+            switch a {
+            case "--to": inv.to = try value(a).lowercased().replacingOccurrences(of: "jpeg", with: "jpg")
+            case "--quality", "-q": inv.quality = try number(a, 1...100)
+            case "--max": inv.max = try number(a, 16...20000)
+            case "--size": inv.size = try number(a, 16...8000)
+            case "--fps": inv.fps = try number(a, 1...50)
+            case "-o", "--output": inv.output = resolve(try value(a), cwd: cwd)
+            case "--dir": inv.dir = resolve(try value(a), cwd: cwd)
+            case "--json": inv.json = true
+            case "--force", "-f": inv.force = true
+            case "install" where cmd == .skill: inv.install = true
+            default:
+                if a.hasPrefix("-") && a.count > 1 { throw UsageError(message: String(localized: "不认识的选项：\(a)")) }
+                inv.files.append(resolve(a, cwd: cwd))
+            }
+        }
+        switch cmd {
+        case .compress, .convert, .gif, .ocr:
+            if inv.files.isEmpty { throw UsageError(message: String(localized: "要给至少一个文件，比如 knot \(cmd.rawValue) 录屏.mov")) }
+            if inv.output != nil && inv.files.count > 1 { throw UsageError(message: String(localized: "-o 只能用在一个文件上")) }
+        default: break
+        }
+        if cmd == .convert {
+            guard let to = inv.to else { throw UsageError(message: String(localized: "convert 要用 --to 指定目标格式：\(convertTargets.joined(separator: "、"))")) }
+            guard convertTargets.contains(to) else {
+                throw UsageError(message: String(localized: "不支持转成 \(to)，可以是：\(convertTargets.joined(separator: "、"))"))
+            }
+        }
+        return inv
+    }
+
+    // MARK: - 运行
+
+    /// 进程入口：打印到终端，返回退出码（0 成功，1 有文件失败，2 用法错误）
+    static func main(_ args: [String]) async -> Int32 {
+        let cwd = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
+        return await run(args, cwd: cwd,
+                         out: { FileHandle.standardOutput.write(Data(($0 + "\n").utf8)) },
+                         err: { FileHandle.standardError.write(Data(($0 + "\n").utf8)) },
+                         open: openInApp)
+    }
+
+    struct FileResult {
+        enum Status: String { case done, skipped, failed }
+        let input: URL
+        var output: URL?
+        var status: Status
+        var before: Int64?
+        var after: Int64?
+        var message: String?
+        var text: String?
+    }
+
+    static func run(_ args: [String], cwd: URL, out: (String) -> Void, err: (String) -> Void, open: (URL) -> Bool) async -> Int32 {
+        let inv: Invocation
+        do { inv = try parse(args, cwd: cwd) } catch let e as UsageError {
+            err("knot: " + e.message)
+            return 2
+        } catch { return 2 }
+
+        switch inv.command {
+        case .help:
+            out(help)
+            return 0
+        case .version:
+            out(UpdateChecker.currentVersion)
+            return 0
+        case .skill:
+            if inv.install {
+                do {
+                    let file = try CLIInstaller.installSkill(into: inv.dir ?? CLIInstaller.claudeSkillsDirectory)
+                    out(String(localized: "已安装：\(file.path)"))
+                    return 0
+                } catch {
+                    err("knot: " + error.localizedDescription)
+                    return 1
+                }
+            }
+            guard let text = CLIInstaller.skillText else { err("knot: SKILL.md missing"); return 1 }
+            out(text)
+            return 0
+        case .capture, .record, .captions, .launcher:
+            guard let url = inv.command.uiURL, open(url) else {
+                err(String(localized: "knot: 没能打开 Knot"))
+                return 1
+            }
+            return 0
+        case .compress, .convert, .gif, .ocr:
+            var results: [FileResult] = []
+            for file in inv.files {
+                let r = await process(file, inv)
+                results.append(r)
+                if !inv.json { report(r, ocr: inv.command == .ocr, many: inv.files.count > 1, out: out, err: err) }
+            }
+            if inv.json { out(json(results, ocr: inv.command == .ocr)) }
+            return results.contains { $0.status == .failed } ? 1 : 0
+        }
+    }
+
+    private static func size(_ url: URL) -> Int64? {
+        (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize).map(Int64.init)
+    }
+
+    private static func process(_ file: URL, _ inv: Invocation) async -> FileResult {
+        var r = FileResult(input: file, status: .failed, before: size(file))
+        guard FileManager.default.fileExists(atPath: file.path) else {
+            r.message = String(localized: "文件不存在")
+            return r
+        }
+        let kind = MediaConverter.kind(of: file)
+        do {
+            var produced: URL
+            let quality = inv.quality.map { Double($0) / 100 }
+            switch (inv.command, kind) {
+            case (.ocr, .image):
+                guard let src = CGImageSourceCreateWithURL(file as CFURL, nil), let image = CGImageSourceCreateImageAtIndex(src, 0, nil) else {
+                    throw MediaConverter.ConvertError.unreadable
+                }
+                r.text = try await TextRecognizer.recognize(image)
+                r.status = .done
+                return r
+            case (.compress, .image):
+                produced = try MediaConverter.convertImage(file, options: .init(format: nil, quality: quality ?? 0.8, maxEdge: inv.max))
+                if !inv.force, !MediaConverter.worthKeeping(original: r.before ?? 0, output: size(produced) ?? 0) {
+                    MediaConverter.discard(produced)
+                    throw MediaConverter.ConvertError.notSmaller
+                }
+            case (.compress, .video):
+                produced = try await MediaConverter.compressVideo(file, box: inv.size, requireSmaller: !inv.force,
+                                                                  quality: quality ?? MediaConverter.compressQuality)
+            case (.convert, .image) where ["jpg", "png", "heic"].contains(inv.to ?? ""):
+                let format: MediaConverter.ImageFormat = inv.to == "png" ? .png : inv.to == "heic" ? .heic : .jpeg
+                produced = try MediaConverter.convertImage(file, options: .init(format: format, quality: quality ?? 0.8, maxEdge: inv.max))
+            case (.convert, .video) where inv.to == "mp4":
+                produced = try await MediaConverter.convertVideo(file, target: .mp4)
+            case (.convert, .video) where inv.to == "gif", (.gif, .video):
+                produced = try await MediaConverter.makeGIF(file, options: .init(fps: inv.fps ?? 10, maxEdge: inv.size ?? inv.max ?? 720))
+            default:
+                r.message = kind == nil ? String(localized: "不支持这种文件") : String(localized: "这种文件不能这样转")
+                return r
+            }
+            if let dest = inv.output { produced = try move(produced, to: dest) }
+            r.output = produced
+            r.after = size(produced)
+            r.status = .done
+        } catch MediaConverter.ConvertError.notSmaller {
+            r.status = .skipped
+            r.message = MediaConverter.ConvertError.notSmaller.localizedDescription
+        } catch {
+            r.message = error.localizedDescription
+        }
+        return r
+    }
+
+    /// -o：是文件夹就放进去；是文件路径就用这个名字，已有的替换掉（用户自己点名的）
+    private static func move(_ produced: URL, to dest: URL) throws -> URL {
+        let fm = FileManager.default
+        var isDir: ObjCBool = false
+        var target = dest
+        if fm.fileExists(atPath: dest.path, isDirectory: &isDir), isDir.boolValue {
+            target = dest.appendingPathComponent(produced.lastPathComponent)
+        }
+        if target.standardizedFileURL == produced.standardizedFileURL { return produced }
+        try fm.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
+        if fm.fileExists(atPath: target.path) { try fm.removeItem(at: target) }
+        try fm.moveItem(at: produced, to: target)
+        return target
+    }
+
+    private static func report(_ r: FileResult, ocr: Bool, many: Bool, out: (String) -> Void, err: (String) -> Void) {
+        switch r.status {
+        case .done:
+            if ocr {
+                if many { out("==> \(r.input.path) <==") }
+                out(r.text ?? "")
+            } else if let o = r.output {
+                let change = MediaConverter.sizeChange(from: r.before, to: r.after).map { " (\($0))" } ?? ""
+                out("\(r.input.path) → \(o.path)  \(MediaConverter.sizeText(r.before)) → \(MediaConverter.sizeText(r.after))\(change)")
+            }
+        case .skipped: out("\(r.input.path): \(r.message ?? "")")
+        case .failed: err("knot: \(r.input.path): \(r.message ?? "")")
+        }
+    }
+
+    private static func json(_ results: [FileResult], ocr: Bool) -> String {
+        let items: [[String: Any]] = results.map { r in
+            var d: [String: Any] = ["input": r.input.path, "status": r.status.rawValue]
+            if let o = r.output { d["output"] = o.path }
+            if let b = r.before { d["before"] = b }
+            if let a = r.after { d["after"] = a }
+            if let m = r.message { d["message"] = m }
+            if ocr, let t = r.text { d["text"] = t }
+            return d
+        }
+        let data = (try? JSONSerialization.data(withJSONObject: items, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])) ?? Data("[]".utf8)
+        return String(decoding: data, as: UTF8.self)
+    }
+
+    /// 交给这份 Knot.app 处理 knot:// 网址（没开着会先启动）
+    private static func openInApp(_ url: URL) -> Bool {
+        var app = Bundle.main.bundleURL
+        if app.pathExtension != "app" { app = URL(fileURLWithPath: "/Applications/Knot.app") }
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/usr/bin/open")
+        p.arguments = ["-a", app.path, url.absoluteString]
+        do { try p.run() } catch { return false }
+        p.waitUntilExit()
+        return p.terminationStatus == 0
+    }
+
+    static var help: String {
+        String(localized: """
+        knot：Knot 的命令行（macOS 菜单栏工具 Knot 自带）
+
+        处理文件（结果存在原文件旁边，不覆盖原文件）：
+          knot compress <文件…>               压缩视频（硬件 HEVC）或图片（保持原格式）；没明显变小就不留结果
+              --size 1080|720                视频缩到 1080p / 720p
+              --quality 1-100                质量，图片默认 80，视频默认 50
+              --max <像素>                    图片最长边
+              --force                        没变小也保留结果
+          knot convert <文件…> --to jpg|png|heic|mp4|gif
+              --quality、--max 同上；转 gif 时可用 --fps、--size
+          knot gif <视频…> [--fps 10] [--size 720]   转 GIF，--size 是最长边
+          knot ocr <图片…>                    识别图片里的文字，打印出来
+
+        通用选项：
+          -o, --output <路径>                 只有一个文件时，指定结果放哪（可以是文件夹）
+          --json                             输出 JSON，方便脚本和 AI 读取
+
+        让正在运行的 Knot 做事：
+          knot capture | record | captions | launcher
+
+        其他：
+          knot skill                         打印给 AI 用的说明（SKILL.md）
+          knot skill install [--dir <目录>]   装到 Claude Code（默认 ~/.claude/skills/knot）
+          knot --version
+
+        退出码：0 成功（没变小也算成功），1 有文件失败，2 用法错误
+        """)
+    }
+}
+
+/// knot:// 网址：给命令行、快捷指令、网页链接用。只开放会弹界面、要用户自己操作的动作
+enum KnotURL {
+    enum Action: Equatable {
+        case hotkey(HotkeyAction)
+        case captions
+        case convert([URL])
+    }
+
+    static func action(_ url: URL) -> Action? {
+        guard url.scheme?.lowercased() == "knot", let host = url.host?.lowercased() else { return nil }
+        switch host {
+        case "capture": return .hotkey(.capture)
+        case "record": return .hotkey(.record)
+        case "capture-translate": return .hotkey(.captureTranslate)
+        case "translate": return .hotkey(.inputTranslate)
+        case "launcher": return .hotkey(.launcher)
+        case "captions": return .captions
+        case "convert":
+            let files = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?
+                .filter { $0.name == "file" }.compactMap(\.value).map { URL(fileURLWithPath: $0) } ?? []
+            return .convert(files)
+        default: return nil
+        }
+    }
+}

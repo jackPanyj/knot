@@ -43,7 +43,42 @@ struct GeneralTab: View {
                     Text(s == .standard ? String(localized: "标准（和 Raycast 默认一样）") : s.title).tag(s)
                 }
             }
+            Section {
+                LabeledContent("命令行工具") {
+                    HStack {
+                        if let p = cliPath { Text(p).font(.system(size: 11.5).monospaced()).foregroundStyle(.secondary) }
+                        Button(cliPath == nil ? String(localized: "安装") : String(localized: "重新安装")) { installCLI() }
+                    }
+                }
+                LabeledContent("AI 技能") {
+                    HStack {
+                        if skillInstalled { Text("已装到 Claude Code").foregroundStyle(.secondary) }
+                        Button(skillInstalled ? String(localized: "更新") : String(localized: "装到 Claude Code")) { installSkill() }
+                    }
+                }
+            } footer: {
+                Text("在终端里用 knot compress、knot gif、knot ocr 等命令压缩视频、转格式、识别文字，输入 knot help 看全部。装了 AI 技能后，可以直接让 Claude Code 帮你调用。")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
         }
         .formStyle(.grouped)
+        .onAppear {
+            cliPath = CLIInstaller.installed()?.path
+            skillInstalled = CLIInstaller.skillInstalled()
+        }
+    }
+
+    @State private var cliPath: String?
+    @State private var skillInstalled = false
+
+    private func installCLI() {
+        guard let exe = Bundle.main.executableURL else { return }
+        let dest = CLIInstaller.install(executable: exe) ?? CLIInstaller.installWithAdmin(executable: exe)
+        cliPath = dest?.path
+        knotLog("cli install: \(dest?.path ?? "failed")")
+    }
+
+    private func installSkill() {
+        skillInstalled = (try? CLIInstaller.installSkill(into: CLIInstaller.claudeSkillsDirectory)) != nil
     }
 }

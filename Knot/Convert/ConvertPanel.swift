@@ -420,17 +420,8 @@ struct ConvertRow: View {
             .background(Capsule().fill(color.opacity(0.15)))
     }
 
-    /// 体积变化：-62% / +130%；差不多（±1% 以内）就不显示
-    static func change(from a: Int64?, to b: Int64?) -> String? {
-        guard let a, let b, a > 0 else { return nil }
-        let pct = Int((Double(b - a) / Double(a) * 100).rounded())
-        guard abs(pct) >= 1 else { return nil }
-        return pct > 0 ? "+\(pct)%" : "\(pct)%"
-    }
-
-    static func size(_ bytes: Int64?) -> String {
-        bytes.map { ByteCountFormatter.string(fromByteCount: $0, countStyle: .file) } ?? "—"
-    }
+    static func change(from a: Int64?, to b: Int64?) -> String? { MediaConverter.sizeChange(from: a, to: b) }
+    static func size(_ bytes: Int64?) -> String { MediaConverter.sizeText(bytes) }
 }
 
 /// 列表里的缩略图：QuickLook 生成，生成不了就用文件图标

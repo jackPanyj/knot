@@ -6,6 +6,18 @@
 	<key>CFBundleAllowMixedLocalizations</key>
 	<true/>
 	<!-- 录屏时可选录麦克风 -->
+	<!-- knot:// 网址：命令行、快捷指令、链接触发截图、录屏等（见 KnotURL） -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.jack.knot</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>knot</string>
+			</array>
+		</dict>
+	</array>
 	<key>NSAppleEventsUsageDescription</key>
 	<string>格式转换时读取访达里选中的文件。</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
