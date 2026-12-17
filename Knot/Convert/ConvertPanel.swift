@@ -43,6 +43,11 @@ final class ConvertModel: ObservableObject {
         skipped = skip
     }
 
+    /// 「选择文件…」从哪开始：已有文件所在的文件夹 → 上次选的文件夹 → 下载
+    func startDirectory(last: URL?, home: URL = FileManager.default.homeDirectoryForCurrentUser) -> URL {
+        items.first?.url.deletingLastPathComponent() ?? last ?? home.appendingPathComponent("Downloads")
+    }
+
     func remove(_ id: Item.ID) { items.removeAll { $0.id == id && $0.state != .working } }
 
     func clear() {
@@ -109,9 +114,13 @@ final class ConvertPanel {
         open.allowsMultipleSelection = true
         open.canChooseDirectories = false
         open.allowedContentTypes = [.image, .movie]
+        // 不指定的话系统会从 App 所在的文件夹开始
+        let lastKey = "convertLastDirectory"
+        open.directoryURL = model.startDirectory(last: UserDefaults.standard.url(forKey: lastKey))
         NSApp.activate(ignoringOtherApps: true)
         open.begin { [weak self] r in
             guard r == .OK else { return }
+            if let dir = open.urls.first?.deletingLastPathComponent() { UserDefaults.standard.set(dir, forKey: lastKey) }
             self?.model.add(open.urls)
             self?.panel?.makeKeyAndOrderFront(nil)
         }

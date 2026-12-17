@@ -202,6 +202,16 @@ struct ConvertModelTests {
         #expect(m.items.isEmpty && !m.hasImages && !m.hasVideos)
     }
 
+    /// 「选择文件…」从哪个文件夹开始：已有文件所在的文件夹 → 上次选的 → 下载
+    @Test func chooserStartDirectory() {
+        let home = URL(fileURLWithPath: "/Users/u")
+        let m = ConvertModel()
+        #expect(m.startDirectory(last: nil, home: home).path == "/Users/u/Downloads")
+        #expect(m.startDirectory(last: URL(fileURLWithPath: "/Users/u/Pictures"), home: home).path == "/Users/u/Pictures")
+        m.add([URL(fileURLWithPath: "/Users/u/Desktop/a.png")])
+        #expect(m.startDirectory(last: URL(fileURLWithPath: "/Users/u/Pictures"), home: home).path == "/Users/u/Desktop")
+    }
+
     /// 转完显示体积变化：变小绿色、变大橙色；差不多不显示
     @Test func sizeChange() {
         #expect(ConvertRow.change(from: 1000, to: 380) == "-62%")
