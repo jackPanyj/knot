@@ -39,22 +39,30 @@ enum AIQuota {
         case failed(String)
     }
 
-    /// 今天用了多少：总 token、消息条数、按模型分
+    /// 今天用了多少：总 token、消息条数、按模型分；cost 是按官方 API 标价估算的美元，unpriced 是没有价格、没算进去的条数
     struct TokenStats: Equatable, Sendable {
-        struct Model: Equatable, Sendable { var tokens = 0; var messages = 0 }
+        struct Model: Equatable, Sendable { var tokens = 0; var messages = 0; var cost = 0.0 }
         var tokens = 0
         var messages = 0
+        var cost = 0.0
+        var unpriced = 0
         var models: [String: Model] = [:]
-        mutating func add(_ n: Int, model: String?) {
+        mutating func add(_ n: Int, model: String?, cost c: Double? = nil) {
             tokens += n; messages += 1
+            if let c { cost += c } else { unpriced += 1 }
             let m = (model?.isEmpty == false) ? model! : "?"
             models[m, default: Model()].tokens += n
             models[m, default: Model()].messages += 1
+            models[m, default: Model()].cost += c ?? 0
         }
         static func + (a: TokenStats, b: TokenStats) -> TokenStats {
             var r = a
-            r.tokens += b.tokens; r.messages += b.messages
-            for (k, v) in b.models { r.models[k, default: Model()].tokens += v.tokens; r.models[k, default: Model()].messages += v.messages }
+            r.tokens += b.tokens; r.messages += b.messages; r.cost += b.cost; r.unpriced += b.unpriced
+            for (k, v) in b.models {
+                r.models[k, default: Model()].tokens += v.tokens
+                r.models[k, default: Model()].messages += v.messages
+                r.models[k, default: Model()].cost += v.cost
+            }
             return r
         }
     }
@@ -140,16 +148,21 @@ enum AIQuota {
     }
 
     /// 整行解析太慢（回复里带着完整对话内容）：只抓时间戳、两个 id 和 usage 那一小段
-    static func claudeLine(_ line: Substring, day: Date, calendar: Calendar, seen: inout Set<String>) -> (tokens: Int, model: String?)? {
+    static func claudeLine(_ line: Substring, day: Date, calendar: Calendar, seen: inout Set<String>) -> (tokens: Int, model: String?, cost: Double?)? {
         guard line.contains("\"type\":\"assistant\""),
               let ts = field(line, "\"timestamp\":\""), let date = parseDate(String(ts)), calendar.isDate(date, inSameDayAs: day),
               let usage = object(line, "\"usage\":"),
               let u = try? JSONSerialization.jsonObject(with: Data(usage.utf8)) as? [String: Any] else { return nil }
         let key = "\(field(line, "\"id\":\"msg_").map { String($0) } ?? "")|\(field(line, "\"requestId\":\"").map { String($0) } ?? "")"
         if key != "|" { guard seen.insert(key).inserted else { return nil } }
-        let n = ["input_tokens", "output_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"]
-            .reduce(0) { $0 + ((u[$1] as? NSNumber)?.intValue ?? 0) }
-        return (n, field(line, "\"model\":\"").map(String.init))
+        func int(_ d: [String: Any]?, _ k: String) -> Int { (d?[k] as? NSNumber)?.intValue ?? 0 }
+        let write = int(u, "cache_creation_input_tokens")
+        // 写缓存分 5 分钟和 1 小时两档，价格不同；没有分档的按 5 分钟
+        let write1h = min(write, int(u["cache_creation"] as? [String: Any], "ephemeral_1h_input_tokens"))
+        let used = TokenPricing.Usage(input: int(u, "input_tokens"), output: int(u, "output_tokens"),
+                                      write5m: write - write1h, write1h: write1h, read: int(u, "cache_read_input_tokens"))
+        let model = field(line, "\"model\":\"").map(String.init)
+        return (used.prompt + used.output, model, model.flatMap { TokenPricing.cost(used, model: $0) })
     }
 
     /// "key":"value" 里的 value（找第一个）
@@ -178,8 +191,15 @@ enum AIQuota {
         return acc.today
     }
 
-    /// Codex 一个会话文件读到哪：上次的累计数、当前模型、今天的统计
-    struct CodexAcc { var last = 0; var model: String?; var stats = TokenStats(); var today: Int { stats.tokens } }
+    /// Codex 一个会话文件读到哪：上次的累计数（总数和各项）、当前模型、今天的统计
+    struct CodexAcc {
+        var last = 0
+        /// 累计的输入（含缓存）、读缓存、写缓存、输出
+        var parts = [0, 0, 0, 0]
+        var model: String?
+        var stats = TokenStats()
+        var today: Int { stats.tokens }
+    }
 
     /// 累计数每增加一次算一条，增加的部分记到当时的模型上；今天之前的只用来定起点
     static func codexLine(_ line: Substring, day: Date, calendar: Calendar, into acc: inout CodexAcc) {
@@ -188,9 +208,18 @@ enum AIQuota {
               let obj = try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any],
               let ts = (obj["timestamp"] as? String).flatMap(parseDate),
               let info = (obj["payload"] as? [String: Any])?["info"] as? [String: Any],
-              let total = ((info["total_token_usage"] as? [String: Any])?["total_tokens"] as? NSNumber)?.intValue else { return }
-        if total > acc.last, calendar.isDate(ts, inSameDayAs: day) { acc.stats.add(total - acc.last, model: acc.model) }
+              let usage = info["total_token_usage"] as? [String: Any],
+              let total = (usage["total_tokens"] as? NSNumber)?.intValue else { return }
+        let parts = ["input_tokens", "cached_input_tokens", "cache_write_input_tokens", "output_tokens"]
+            .map { (usage[$0] as? NSNumber)?.intValue ?? 0 }
+        if total > acc.last, calendar.isDate(ts, inSameDayAs: day) {
+            let d = zip(parts, acc.parts).map { max(0, $0 - $1) }
+            // OpenAI 的 input 含读写缓存，扣出来才是没走缓存的部分
+            let u = TokenPricing.Usage(input: max(0, d[0] - d[1] - d[2]), output: d[3], write5m: d[2], read: d[1])
+            acc.stats.add(total - acc.last, model: acc.model, cost: acc.model.flatMap { TokenPricing.cost(u, model: $0) })
+        }
         acc.last = max(acc.last, total)
+        acc.parts = zip(parts, acc.parts).map { max($0, $1) }
     }
 
     /// 1.2 万、2.3 亿
@@ -248,15 +277,27 @@ enum AIQuota {
                 }
             }
             if let t { stats.append(.init(title: String(localized: "今日 Tokens"), value: compact(t.tokens), sub: String(localized: "\(t.messages) 条消息"))) }
+            let priced = (t?.cost ?? 0) > 0
+            if let t, priced {
+                stats.append(.init(title: String(localized: "相当于 API"), value: TokenPricing.text(t.cost),
+                                   sub: t.unpriced > 0 ? String(localized: "\(t.unpriced) 条没有价格，未算入") : String(localized: "按官方标价估算")))
+            }
             let table = t.flatMap { t -> PluginOutput.Table? in
                 let rows = t.models.sorted { $0.value.tokens > $1.value.tokens }.filter { $0.value.tokens > 0 }
-                    .map { [$0.key == "?" ? String(localized: "未知模型") : $0.key, compact($0.value.tokens), "\($0.value.messages)"] }
-                return rows.isEmpty ? nil : .init(columns: [String(localized: "模型"), "Tokens", String(localized: "消息")], rows: rows)
+                    .map { m -> [String] in
+                        var row = [m.key == "?" ? String(localized: "未知模型") : m.key, compact(m.value.tokens), "\(m.value.messages)"]
+                        if priced { row.append(TokenPricing.rate(for: m.key) == nil ? "—" : TokenPricing.text(m.value.cost)) }
+                        return row
+                    }
+                var columns = [String(localized: "模型"), "Tokens", String(localized: "消息")]
+                if priced { columns.append(String(localized: "API 价格")) }
+                return rows.isEmpty ? nil : .init(columns: columns, rows: rows)
             }
             var notes: [String] = []
             if let updated { notes.append(String(localized: "额度 \(timeText(updated, now: now, calendar: calendar)) 更新")) }
             if name == "Codex" { notes.append(String(localized: "Codex 的额度来自本机会话记录，用过 codex 之后才会更新")) }
             notes.append(String(localized: "Tokens 含缓存读写，从本机记录统计"))
+            if priced { notes.append(String(localized: "API 价格按 Anthropic、OpenAI 官方标价估算，订阅不按这个收费")) }
             var warning: String?
             if case .failed(let msg) = status { warning = msg }
             items.append(.init(title: name, subtitle: nil, badge: plan, warning: warning, value: todayText,
@@ -269,7 +310,9 @@ enum AIQuota {
         }
         var out = PluginOutput(title: String(localized: "AI 额度"), icon: "gauge.with.needle", pages: pages,
                                detail: items.isEmpty ? nil : .init(items: items))
+        let cost = tokens.values.reduce(0) { $0 + $1.cost }
         out.trailing = tokens.isEmpty ? nil : String(localized: "今 \(compact(tokens.values.reduce(0) { $0 + $1.tokens }))")
+            + (cost > 0 ? " · " + TokenPricing.text(cost) : "")
         return out
     }
 
@@ -488,7 +531,7 @@ final class TodayTokenCounter: @unchecked Sendable {
             // 在字节上找换行和关键字，只把用得上的行转成字符串（几百 MB 的记录整体转字符串太慢）
             for line in Self.matchingLines(Data(complete), containing: codex ? ["\"total_token_usage\"", "\"turn_context\""] : ["\"type\":\"assistant\""]) {
                 if codex { AIQuota.codexLine(line, day: now, calendar: calendar, into: &st.codex) }
-                else if let r = AIQuota.claudeLine(line, day: now, calendar: calendar, seen: &seen) { st.claude.add(r.tokens, model: r.model) }
+                else if let r = AIQuota.claudeLine(line, day: now, calendar: calendar, seen: &seen) { st.claude.add(r.tokens, model: r.model, cost: r.cost) }
             }
             st.offset += UInt64(complete.count)
             pending = Data(pending[pending.index(after: lastNL)...])

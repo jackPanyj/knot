@@ -477,6 +477,22 @@
         }
       }
     },
+    "%lld 条没有价格，未算入": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld without a price, not included"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 条没有价格，未算入"
+          }
+        }
+      }
+    },
     "%lld 条消息": {
       "localizations": {
         "en": {
@@ -857,6 +873,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "API key（存在钥匙串）"
+          }
+        }
+      }
+    },
+    "API 价格": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API price"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API 价格"
+          }
+        }
+      }
+    },
+    "API 价格按 Anthropic、OpenAI 官方标价估算，订阅不按这个收费": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API prices are estimated from Anthropic's and OpenAI's list prices; your subscription isn't billed this way"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API 价格按 Anthropic、OpenAI 官方标价估算，订阅不按这个收费"
           }
         }
       }
@@ -5921,6 +5969,22 @@
         }
       }
     },
+    "按官方标价估算": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At list prices"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按官方标价估算"
+          }
+        }
+      }
+    },
     "换行": {
       "localizations": {
         "en": {
@@ -8077,6 +8141,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "直线"
+          }
+        }
+      }
+    },
+    "相当于 API": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API value"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "相当于 API"
           }
         }
       }
