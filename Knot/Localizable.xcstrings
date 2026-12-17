@@ -909,6 +909,22 @@
         }
       }
     },
+    "HEIC、PNG 转 JPG，压缩、缩小图片；MOV 转 MP4，压缩视频，转 GIF": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HEIC/PNG to JPG, shrink images; MOV to MP4, compress videos, make GIFs"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HEIC、PNG 转 JPG，压缩、缩小图片；MOV 转 MP4，压缩视频，转 GIF"
+          }
+        }
+      }
+    },
     "Hyper 键": {
       "localizations": {
         "en": {
@@ -1033,6 +1049,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Knot：快捷键有冲突，点开菜单查看"
+          }
+        }
+      }
+    },
+    "MP4 · HEVC（体积更小）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MP4 · HEVC (smaller)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MP4 · HEVC（体积更小）"
+          }
+        }
+      }
+    },
+    "MP4 · 原画质": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MP4 · Original quality"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MP4 · 原画质"
           }
         }
       }
@@ -2317,6 +2365,22 @@
         }
       }
     },
+    "写不了这个格式": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can't write this format"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写不了这个格式"
+          }
+        }
+      }
+    },
     "出错：%@": {
       "localizations": {
         "en": {
@@ -2745,6 +2809,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "原始大小"
+          }
+        }
+      }
+    },
+    "原尺寸": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Original size"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "原尺寸"
+          }
+        }
+      }
+    },
+    "原格式": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Same format"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "原格式"
           }
         }
       }
@@ -3357,6 +3453,22 @@
         }
       }
     },
+    "图片转 JPG / PNG / HEIC、压缩缩小；视频转 MP4、压缩、转 GIF；会带上访达里选中的文件": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Images to JPG / PNG / HEIC, compress or resize; videos to MP4, compress, GIF; picks up files selected in Finder"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "图片转 JPG / PNG / HEIC、压缩缩小；视频转 MP4、压缩、转 GIF；会带上访达里选中的文件"
+          }
+        }
+      }
+    },
     "在 Finder 中显示": {
       "localizations": {
         "en": {
@@ -3801,6 +3913,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "字段类型不对：%@"
+          }
+        }
+      }
+    },
+    "存在原文件旁边，不覆盖原文件": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved next to the originals, never overwritten"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "存在原文件旁边，不覆盖原文件"
           }
         }
       }
@@ -4349,6 +4477,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "开始"
+          }
+        }
+      }
+    },
+    "开始转换": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Convert"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开始转换"
           }
         }
       }
@@ -5201,6 +5345,22 @@
         }
       }
     },
+    "把图片或视频拖到这里": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drop images or videos here"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把图片或视频拖到这里"
+          }
+        }
+      }
+    },
     "把电脑里播放的英文或中文实时转成中英双语字幕": {
       "localizations": {
         "en": {
@@ -5985,6 +6145,22 @@
         }
       }
     },
+    "最长 %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Max %lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最长 %lld"
+          }
+        }
+      }
+    },
     "最高": {
       "localizations": {
         "en": {
@@ -6189,6 +6365,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "标准（和 Raycast 默认一样）"
+          }
+        }
+      }
+    },
+    "格式转换": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Convert"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "格式转换"
           }
         }
       }
@@ -6529,22 +6721,6 @@
         }
       }
     },
-    "没找到 ffmpeg（brew install ffmpeg）": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ffmpeg not found (brew install ffmpeg)"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "没找到 ffmpeg（brew install ffmpeg）"
-          }
-        }
-      }
-    },
     "没找到要录的窗口或屏幕，换个区域再试一次。": {
       "localizations": {
         "en": {
@@ -6717,6 +6893,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "消息"
+          }
+        }
+      }
+    },
+    "添加…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加…"
           }
         }
       }
@@ -8369,6 +8561,22 @@
         }
       }
     },
+    "视频": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "视频"
+          }
+        }
+      }
+    },
     "计算器": {
       "localizations": {
         "en": {
@@ -8497,6 +8705,22 @@
         }
       }
     },
+    "读不出这个文件": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can't read this file"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "读不出这个文件"
+          }
+        }
+      }
+    },
     "账号": {
       "localizations": {
         "en": {
@@ -8525,6 +8749,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "货币换算"
+          }
+        }
+      }
+    },
+    "质量": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quality"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "质量"
           }
         }
       }
@@ -8593,6 +8833,22 @@
         }
       }
     },
+    "跳过 %lld 个不支持的文件": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skipped %lld unsupported file(s)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跳过 %lld 个不支持的文件"
+          }
+        }
+      }
+    },
     "跳过这个版本": {
       "localizations": {
         "en": {
@@ -8637,6 +8893,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "转换中…"
+          }
+        }
+      }
+    },
+    "转换失败：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conversion failed: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "转换失败：%@"
           }
         }
       }
@@ -9101,6 +9373,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "选择…"
+          }
+        }
+      }
+    },
+    "选择文件…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose Files…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择文件…"
           }
         }
       }
@@ -9661,22 +9949,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "雾蓝"
-          }
-        }
-      }
-    },
-    "需要 ffmpeg：brew install ffmpeg": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Requires ffmpeg: brew install ffmpeg"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "需要 ffmpeg：brew install ffmpeg"
           }
         }
       }

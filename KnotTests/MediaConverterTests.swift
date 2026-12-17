@@ -1,0 +1,236 @@
+import Testing
+import Foundation
+import AVFoundation
+import ImageIO
+import UniformTypeIdentifiers
+@testable import Knot
+
+/// 格式转换：图片、视频都用系统自带的 ImageIO / AVFoundation，不碰 ffmpeg
+struct MediaConverterTests {
+    private func tempDir() throws -> URL {
+        let d = FileManager.default.temporaryDirectory.appendingPathComponent("knot-convert-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
+        return d
+    }
+
+    /// 画一张 w×h 的图：左半边红、右半边透明（测 JPG 白底用）
+    private func makePNG(_ url: URL, w: Int, h: Int, transparentRight: Bool = false) throws {
+        let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0,
+                            space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        ctx.setFillColor(CGColor(red: 1, green: 0, blue: 0, alpha: 1))
+        ctx.fill(CGRect(x: 0, y: 0, width: transparentRight ? w / 2 : w, height: h))
+        let dest = CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil)!
+        CGImageDestinationAddImage(dest, ctx.makeImage()!, nil)
+        #expect(CGImageDestinationFinalize(dest))
+    }
+
+    private func imageInfo(_ url: URL) -> (type: String, w: Int, h: Int)? {
+        guard let src = CGImageSourceCreateWithURL(url as CFURL, nil), let type = CGImageSourceGetType(src),
+              let p = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any],
+              let w = p[kCGImagePropertyPixelWidth] as? Int, let h = p[kCGImagePropertyPixelHeight] as? Int else { return nil }
+        return (type as String, w, h)
+    }
+
+    /// 生成一段 w×h、frames 帧（30fps）的 H.264 视频
+    static func makeVideo(_ url: URL, w: Int, h: Int, frames: Int) async throws {
+        let writer = try AVAssetWriter(outputURL: url, fileType: .mov)
+        let input = AVAssetWriterInput(mediaType: .video, outputSettings: [AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: w, AVVideoHeightKey: h])
+        let adaptor = AVAssetWriterInputPixelBufferAdaptor(assetWriterInput: input, sourcePixelBufferAttributes: [
+            kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA, kCVPixelBufferWidthKey as String: w, kCVPixelBufferHeightKey as String: h])
+        writer.add(input)
+        writer.startWriting()
+        writer.startSession(atSourceTime: .zero)
+        for i in 0..<frames {
+            while !input.isReadyForMoreMediaData { try await Task.sleep(for: .milliseconds(5)) }
+            var pb: CVPixelBuffer?
+            CVPixelBufferPoolCreatePixelBuffer(nil, adaptor.pixelBufferPool!, &pb)
+            CVPixelBufferLockBaseAddress(pb!, [])
+            memset(CVPixelBufferGetBaseAddress(pb!), Int32(i * 8 % 255), CVPixelBufferGetDataSize(pb!))
+            CVPixelBufferUnlockBaseAddress(pb!, [])
+            adaptor.append(pb!, withPresentationTime: CMTime(value: CMTimeValue(i), timescale: 30))
+        }
+        input.markAsFinished()
+        await writer.finishWriting()
+        #expect(writer.status == .completed)
+    }
+
+    // MARK: - 识别文件
+
+    @Test func kinds() {
+        #expect(MediaConverter.kind(of: URL(fileURLWithPath: "/a/IMG_1.HEIC")) == .image)
+        #expect(MediaConverter.kind(of: URL(fileURLWithPath: "/a/b.png")) == .image)
+        #expect(MediaConverter.kind(of: URL(fileURLWithPath: "/a/b.mov")) == .video)
+        #expect(MediaConverter.kind(of: URL(fileURLWithPath: "/a/b.mp4")) == .video)
+        #expect(MediaConverter.kind(of: URL(fileURLWithPath: "/a/b.pdf")) == nil)
+        #expect(MediaConverter.kind(of: URL(fileURLWithPath: "/a/b.txt")) == nil)
+    }
+
+    // MARK: - 输出文件名：放在原文件旁边，绝不覆盖
+
+    @Test func outputNameNeverOverwrites() throws {
+        let d = try tempDir()
+        let src = d.appendingPathComponent("photo.png")
+        try Data().write(to: src)
+        #expect(MediaConverter.outputURL(for: src, ext: "jpg").lastPathComponent == "photo.jpg")
+        // 同格式压缩会撞上原文件 → photo 2.png
+        #expect(MediaConverter.outputURL(for: src, ext: "png").lastPathComponent == "photo 2.png")
+        try Data().write(to: d.appendingPathComponent("photo 2.png"))
+        #expect(MediaConverter.outputURL(for: src, ext: "png").lastPathComponent == "photo 3.png")
+    }
+
+    // MARK: - 图片
+
+    @Test func pngToJPEGWithResize() throws {
+        let d = try tempDir()
+        let src = d.appendingPathComponent("big.png")
+        try makePNG(src, w: 4000, h: 2000)
+        let out = try MediaConverter.convertImage(src, options: .init(format: .jpeg, quality: 0.7, maxEdge: 1920))
+        #expect(out.lastPathComponent == "big.jpg")
+        let info = try #require(imageInfo(out))
+        #expect(info.type == UTType.jpeg.identifier)
+        #expect(info.w == 1920 && info.h == 960)
+        #expect(FileManager.default.fileExists(atPath: src.path), "原文件要留着")
+    }
+
+    /// 不比原图大：原图更小就保持原尺寸
+    @Test func neverUpscales() throws {
+        let d = try tempDir()
+        let src = d.appendingPathComponent("small.png")
+        try makePNG(src, w: 300, h: 200)
+        let out = try MediaConverter.convertImage(src, options: .init(format: .heic, quality: 0.8, maxEdge: 1920))
+        let info = try #require(imageInfo(out))
+        #expect(info.type == UTType.heic.identifier)
+        #expect(info.w == 300 && info.h == 200)
+        #expect(out.pathExtension == "heic")
+    }
+
+    /// 保持原格式：只压缩、改尺寸，扩展名不变
+    @Test func keepFormat() throws {
+        let d = try tempDir()
+        let src = d.appendingPathComponent("shot.png")
+        try makePNG(src, w: 1000, h: 1000)
+        let out = try MediaConverter.convertImage(src, options: .init(format: nil, quality: 0.8, maxEdge: 500))
+        #expect(out.lastPathComponent == "shot 2.png")
+        let info = try #require(imageInfo(out))
+        #expect(info.type == UTType.png.identifier && info.w == 500)
+    }
+
+    /// 透明 PNG 转 JPG：透明的地方变白，不是黑
+    @Test func jpegFlattensTransparencyToWhite() throws {
+        let d = try tempDir()
+        let src = d.appendingPathComponent("alpha.png")
+        try makePNG(src, w: 100, h: 100, transparentRight: true)
+        let out = try MediaConverter.convertImage(src, options: .init(format: .jpeg, quality: 0.9, maxEdge: nil))
+        let img = try #require(CGImageSourceCreateWithURL(out as CFURL, nil).flatMap { CGImageSourceCreateImageAtIndex($0, 0, nil) })
+        var px = [UInt8](repeating: 0, count: 4)
+        let ctx = CGContext(data: &px, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+                            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        // 取右半边的一个点
+        ctx.draw(img, in: CGRect(x: -90, y: -50, width: 100, height: 100))
+        #expect(px[0] > 240 && px[1] > 240 && px[2] > 240, "\(px)")
+    }
+
+    @Test func unreadableImageThrows() throws {
+        let d = try tempDir()
+        let src = d.appendingPathComponent("broken.png")
+        try Data("not an image".utf8).write(to: src)
+        #expect(throws: (any Error).self) { try MediaConverter.convertImage(src, options: .init(format: .jpeg, quality: 0.8, maxEdge: nil)) }
+    }
+
+    // MARK: - 视频
+
+    @Test func movToMP4At720p() async throws {
+        let d = try tempDir()
+        let src = d.appendingPathComponent("clip.mov")
+        try await Self.makeVideo(src, w: 1920, h: 1080, frames: 20)
+        let out = try await MediaConverter.convertVideo(src, target: .mp4720)
+        #expect(out.lastPathComponent == "clip.mp4")
+        let track = try #require(try await AVURLAsset(url: out).loadTracks(withMediaType: .video).first)
+        let size = try await track.load(.naturalSize)
+        #expect(max(size.width, size.height) <= 1280)
+        #expect(try await AVURLAsset(url: out).load(.duration).seconds > 0.5)
+    }
+
+    @Test func hevcKeepsSize() async throws {
+        let d = try tempDir()
+        let src = d.appendingPathComponent("rec.mp4")
+        try await Self.makeVideo(src, w: 640, h: 360, frames: 20)
+        let out = try await MediaConverter.convertVideo(src, target: .hevc)
+        #expect(out.lastPathComponent == "rec 2.mp4")
+        let track = try #require(try await AVURLAsset(url: out).loadTracks(withMediaType: .video).first)
+        let fmt = try #require(try await track.load(.formatDescriptions).first)
+        #expect(CMFormatDescriptionGetMediaSubType(fmt) == kCMVideoCodecType_HEVC)
+        #expect(try await track.load(.naturalSize) == CGSize(width: 640, height: 360))
+    }
+
+    /// 视频转 GIF：多帧、循环播放、不超过最长边
+    @Test func videoToGIF() async throws {
+        let d = try tempDir()
+        let src = d.appendingPathComponent("demo.mov")
+        try await Self.makeVideo(src, w: 1280, h: 720, frames: 30)
+        let out = try await MediaConverter.convertVideo(src, target: .gif)
+        #expect(out.lastPathComponent == "demo.gif")
+        let s = try #require(CGImageSourceCreateWithURL(out as CFURL, nil))
+        #expect(CGImageSourceGetType(s) as String? == UTType.gif.identifier)
+        #expect(CGImageSourceGetCount(s) >= 8)
+        let p = try #require(CGImageSourceCopyPropertiesAtIndex(s, 0, nil) as? [CFString: Any])
+        #expect((p[kCGImagePropertyPixelWidth] as? Int ?? 0) <= MediaConverter.gifMaxEdge)
+        let gif = (CGImageSourceCopyProperties(s, nil) as? [CFString: Any])?[kCGImagePropertyGIFDictionary] as? [CFString: Any]
+        #expect(gif?[kCGImagePropertyGIFLoopCount] as? Int == 0)
+    }
+
+    /// GIF 的抽帧时间：按帧率均匀取，不超过视频长度
+    @Test func gifFrameTimes() {
+        let t = MediaConverter.gifFrameTimes(duration: 1.0, fps: 10)
+        #expect(t.count == 10)
+        #expect(t.first == 0)
+        #expect(t.allSatisfy { $0 < 1.0 })
+        #expect(MediaConverter.gifFrameTimes(duration: 0, fps: 10) == [0])
+    }
+}
+
+/// 转换窗口的模型：拖进来的文件分类、去重，按类型显示对应的选项
+@MainActor
+struct ConvertModelTests {
+    @Test func addFiltersAndDedupes() {
+        let m = ConvertModel()
+        m.add([URL(fileURLWithPath: "/a/1.png"), URL(fileURLWithPath: "/a/2.mov"), URL(fileURLWithPath: "/a/3.pdf"), URL(fileURLWithPath: "/a/1.png")])
+        #expect(m.items.map(\.url.lastPathComponent) == ["1.png", "2.mov"])
+        #expect(m.hasImages && m.hasVideos)
+        #expect(m.skipped == 1)
+        m.clear()
+        #expect(m.items.isEmpty && !m.hasImages && !m.hasVideos)
+    }
+
+    /// 转完显示体积变化：变小绿色、变大橙色；差不多不显示
+    @Test func sizeChange() {
+        #expect(ConvertRow.change(from: 1000, to: 380) == "-62%")
+        #expect(ConvertRow.change(from: 1000, to: 2300) == "+130%")
+        #expect(ConvertRow.change(from: 1000, to: 1004) == nil)
+        #expect(ConvertRow.change(from: nil, to: 10) == nil)
+        #expect(ConvertRow.change(from: 0, to: 10) == nil)
+    }
+
+    @Test func runConvertsAndReportsSizes() async throws {
+        let d = FileManager.default.temporaryDirectory.appendingPathComponent("knot-convert-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
+        let png = d.appendingPathComponent("a.png")
+        let ctx = CGContext(data: nil, width: 200, height: 100, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+                            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        let dest = CGImageDestinationCreateWithURL(png as CFURL, UTType.png.identifier as CFString, 1, nil)!
+        CGImageDestinationAddImage(dest, ctx.makeImage()!, nil)
+        CGImageDestinationFinalize(dest)
+        let broken = d.appendingPathComponent("b.jpg")
+        try Data("x".utf8).write(to: broken)
+
+        let m = ConvertModel()
+        m.add([png, broken])
+        m.imageFormat = .jpeg
+        await m.run()
+        #expect(m.items[0].output?.lastPathComponent == "a.jpg")
+        if case .done = m.items[0].state {} else { Issue.record("\(m.items[0].state)") }
+        if case .failed = m.items[1].state {} else { Issue.record("\(m.items[1].state)") }
+        #expect(!m.running)
+        #expect(m.outputs.count == 1)
+    }
+}

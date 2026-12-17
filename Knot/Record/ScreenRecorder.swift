@@ -151,7 +151,7 @@ final class ScreenRecorder {
     }
 }
 
-/// mp4 → GIF（用本机的 ffmpeg：调色板两步法，体积小、颜色不糊）
+/// mp4 → GIF：装了 ffmpeg 就用它（调色板两步法，体积小、颜色不糊），没装就用系统自带的方式转
 enum GIFExporter {
     static func arguments(input: URL, output: URL) -> [String] {
         ["-y", "-i", input.path,
@@ -166,7 +166,7 @@ enum GIFExporter {
     }
 
     static func export(_ input: URL) async throws -> URL {
-        guard let ffmpeg = ffmpegPath else { throw TranslationError.service(String(localized: "没找到 ffmpeg（brew install ffmpeg）")) }
+        guard let ffmpeg = ffmpegPath else { return try await MediaConverter.makeGIF(input) }
         let out = input.deletingPathExtension().appendingPathExtension("gif")
         let p = Process()
         p.executableURL = URL(fileURLWithPath: ffmpeg)

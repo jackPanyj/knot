@@ -6,6 +6,8 @@
 	<key>CFBundleAllowMixedLocalizations</key>
 	<true/>
 	<!-- 录屏时可选录麦克风 -->
+	<key>NSAppleEventsUsageDescription</key>
+	<string>格式转换时读取访达里选中的文件。</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>在启动器的日历小组件里显示今天的日程（设置里加了日历卡才会用）。</string>
 	<key>NSCameraUsageDescription</key>

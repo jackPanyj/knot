@@ -2,7 +2,7 @@
 
 **English** · [简体中文](README.zh-CN.md)
 
-A small native macOS menu bar app that replaces a handful of tools: a launcher with widgets, screenshots, screen recording, translation, live bilingual captions, clipboard history and two-factor codes, plus Ask AI. Written in Swift (AppKit + SwiftUI) with no third-party libraries: about 16 MB installed, a 5 MB download.
+A small native macOS menu bar app that replaces a handful of tools: a launcher with widgets, screenshots, screen recording, translation, live bilingual captions, file conversion, clipboard history and two-factor codes, plus Ask AI. Written in Swift (AppKit + SwiftUI) with no third-party libraries: about 16 MB installed, a 5 MB download.
 
 ![Knot demo](docs/media/demo.gif)
 
@@ -27,6 +27,7 @@ Get the latest `Knot-x.y.z.dmg` from [Releases](https://github.com/jackPanyj/kno
 | **Bilingual captions** | Turns English played on your Mac, in a call or a video, into live English and Chinese captions at the bottom of the screen. Click the direction tag to switch between English → Chinese and Chinese → English. The sentence in progress shows up live like YouTube CC and its translation follows when it ends; the bar can be moved, resized and scrolled back. Turn it on or off from the Knot menu or by searching `captions` in the launcher. Recognition and translation run offline on your Mac (macOS 26). |
 | **Screenshots** | Select an area or click a window. Annotate (shapes, arrows, text, mosaic, highlighter, numbered steps), OCR, translate, scrolling capture, background beautify with gradients, pin to screen. |
 | **Recording** | Record an area, a window or a screen to MP4 with countdown, pause/resume, restart, click highlights, optional system audio, microphone and webcam bubble. Trim the ends afterwards or export a GIF. |
+| **Convert** | Turn images into JPG, PNG or HEIC, compress or resize them; turn videos into MP4, compress them (1080p, 720p or HEVC) or make a GIF. Select files in Finder and search `convert`, `compress` or `heic` in the launcher to open it with those files, or drop files onto the window. Results are saved next to the originals and never overwrite them. Uses only what's built into macOS, no ffmpeg needed. |
 | **Clipboard** | Searchable history of text, rich text, images and files. Paste with ↩ or ⌘1–9, keep items on top, or pin any item on screen. |
 | **Two-factor codes** | Google Authenticator-style 6-digit codes generated locally. Import accounts by scanning Google Authenticator's export QR code with the camera; type `2fa` in the launcher to copy a code. See [below](#two-factor-codes). |
 | **Pin to screen** | Pin the clipboard on screen like Snipaste's F3: images as-is, text as a card, color values as swatches. Pins can rotate, flip, go click-through and hide all at once. |

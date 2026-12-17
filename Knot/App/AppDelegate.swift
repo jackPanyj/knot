@@ -527,6 +527,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 self.captions.toggle()
                 return
             }
+            if id == ToolCommands.convert.id {
+                // 启动器不激活 Knot，访达还在最前面，能读到它选中的文件
+                ConvertPanel.shared.show(files: FinderSelection.current())
+                return
+            }
             if id == ToolCommands.keepAwake.id {
                 self.keepAwake.toggle()
                 ScriptAlert.show(self.keepAwake.isActive ? String(localized: "保持唤醒：已打开") : String(localized: "保持唤醒：已关闭"))

@@ -187,8 +187,8 @@ final class RecordingToast {
                             .background(RoundedRectangle(cornerRadius: 6).fill(Color.primary.opacity(0.08)))
                     }
                     .buttonStyle(.plain)
-                    .disabled(gifState != nil || GIFExporter.ffmpegPath == nil)
-                    .help(GIFExporter.ffmpegPath == nil ? String(localized: "需要 ffmpeg：brew install ffmpeg") : String(localized: "转成 GIF，存在同一个目录，并复制到剪贴板"))
+                    .disabled(gifState != nil)
+                    .help(String(localized: "转成 GIF，存在同一个目录，并复制到剪贴板"))
                 }
                 .frame(width: max(videoSize.width, 260))
             }

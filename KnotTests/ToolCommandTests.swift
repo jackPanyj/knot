@@ -31,6 +31,17 @@ struct ToolCommandTests {
         m.query = "jack tools"; #expect(firstCommand(m) == "settings")
     }
 
+    /// 格式转换：中文、拼音、英文、常见格式名都能搜到；不抢「录屏」「gif」原来的位置
+    @Test func convertCommand() {
+        let m = vm()
+        for q in ["格式转换", "geshi", "压缩图片", "压缩视频", "heic", "convert", "compress"] {
+            m.query = q
+            #expect(firstCommand(m) == "convert", "\(q)")
+        }
+        m.query = "录屏"; #expect(firstCommand(m) == "record")
+        m.query = "gif"; #expect(firstCommand(m) == "record")
+    }
+
     /// 命令放在应用前面（和分组显示顺序一致，选中行才对得上）
     @Test func commandsBeforeApps() {
         let app = AppEntry(name: "Screen Recorder Pro", url: URL(fileURLWithPath: "/Applications/Screen Recorder Pro.app"), bundleID: nil,
