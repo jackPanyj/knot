@@ -10,9 +10,13 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 
 ### 改进 · Improved
 
-- 安装包小了一半：只为 Apple 芯片的 Mac 编译 · The download is half the size: Knot is now built for Apple silicon Macs only
-
 ### 修复 · Fixed
+
+## 0.6.1 · 2026-12-17
+
+### 改进 · Improved
+
+- 安装包小了一半：只为 Apple 芯片的 Mac 编译 · The download is half the size: Knot is now built for Apple silicon Macs only
 
 ## 0.6.0 · 2026-12-17
 
