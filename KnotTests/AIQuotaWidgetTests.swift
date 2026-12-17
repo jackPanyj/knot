@@ -74,7 +74,7 @@ struct AIQuotaOutputTests {
         #expect(rows.map(\.label) == ["5 小时", "本周"])
         #expect(rows[0].value == "31%")
         #expect(rows[0].progress == 0.31)
-        #expect(rows[0].detail == "1 小时 0 分后重置")
+        #expect(rows[0].detail == "1 小时 0 分后")
         #expect(rows[1].value == "51%")
         #expect(rows[0].tint == nil)
         // 详情里两个额度分开列，写明「已用」
@@ -132,6 +132,17 @@ struct AIQuotaOutputTests {
         #expect(AIQuota.claudePlan(subscription: "pro", tier: nil) == "Pro")
         #expect(AIQuota.claudePlan(subscription: nil, tier: nil) == nil)
         #expect(AIQuota.parseCodex(#"{"timestamp":"2026-12-16T04:21:33.553Z","payload":{"rate_limits":{"primary":{"used_percent":1,"window_minutes":300,"resets_at":1},"plan_type":"plus"}}}"#)?.plan == "Plus")
+    }
+
+    /// 卡片圆环下面的短写法：不带「重置」两个字
+    @Test func resetShortText() {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "Asia/Shanghai")!
+        #expect(AIQuota.resetShort(now.addingTimeInterval(45 * 60), now: now, calendar: cal) == "45 分钟后")
+        #expect(AIQuota.resetShort(now.addingTimeInterval(4 * 3600 + 53 * 60), now: now, calendar: cal) == "4 小时 53 分后")
+        #expect(AIQuota.resetShort(now.addingTimeInterval(-60), now: now, calendar: cal) == "已重置")
+        let far = AIQuota.resetShort(now.addingTimeInterval(3 * 86400), now: now, calendar: cal)
+        #expect(far.hasPrefix("周") && !far.contains("重置"))
     }
 
     /// 重置时间：一天内说几小时几分后，超过一天说星期几几点
@@ -289,5 +300,32 @@ struct AIQuotaDetailTests {
         #expect(it.stats?[2].sub == "640 条消息")
         #expect(it.table?.columns == ["模型", "Tokens", "消息"])
         #expect(it.table?.rows.first == ["claude-opus-5-5", "2.3 亿", "600"])
+    }
+}
+
+/// 卡片分页：宽卡片一页两家、窄卡片一页一家，多出来的上下滚到下一页；一页只有一家时宽卡片放得下 3 个圆环
+struct AIQuotaCardLayoutTests {
+    @Test func pages() {
+        #expect(AIQuotaCard.pages(count: 1, wide: true) == [[0]])
+        #expect(AIQuotaCard.pages(count: 2, wide: true) == [[0, 1]])
+        #expect(AIQuotaCard.pages(count: 3, wide: true) == [[0, 1], [2]])
+        #expect(AIQuotaCard.pages(count: 2, wide: false) == [[0], [1]])
+        #expect(AIQuotaCard.pages(count: 0, wide: true) == [])
+        // 窄但高的卡片：上下叠两家
+        #expect(AIQuotaCard.pages(count: 3, wide: false, tall: true) == [[0, 1], [2]])
+    }
+
+    /// 窄卡片右上角去掉「今」，免得被截断
+    @Test func narrowTrailing() {
+        #expect(AIQuotaCard.trailing("今 7.5 亿 · $331", wide: false) == "7.5 亿 · $331")
+        #expect(AIQuotaCard.trailing("今 7.5 亿 · $331", wide: true) == "今 7.5 亿 · $331")
+        #expect(AIQuotaCard.trailing("今 7.5 亿", wide: false) == "今 7.5 亿")
+        #expect(AIQuotaCard.trailing(nil, wide: false) == "")
+    }
+
+    @Test func ringsPerColumn() {
+        #expect(AIQuotaCard.maxRings(columns: 1, wide: true) == 3)
+        #expect(AIQuotaCard.maxRings(columns: 2, wide: true) == 2)
+        #expect(AIQuotaCard.maxRings(columns: 1, wide: false) == 2)
     }
 }

@@ -267,7 +267,7 @@ enum AIQuota {
                 pages.append(.init(title: name, icon: nil, tint: nil, value: u.plan, rows: onCard.map { w in
                     let used = w.used(at: now)
                     return PluginOutput.Row(label: w.scope ?? windowTitle(w.kind), value: "\(Int(used.rounded()))%",
-                                            detail: w.resetsAt.map { resetText($0, now: now, calendar: calendar) },
+                                            detail: w.resetsAt.map { resetShort($0, now: now, calendar: calendar) },
                                             progress: used / 100,
                                             tint: used >= u.critical ? "red" : used >= u.warning ? "orange" : nil)
                 }))
@@ -330,6 +330,18 @@ enum AIQuota {
             return String(localized: "\(m / 60) 小时 \(m % 60) 分后重置")
         }
         return String(localized: "\(DayText.weekday(d, calendar)) \(hm(d, calendar)) 重置")
+    }
+
+    /// 卡片圆环下面的短写法：45 分钟后、4 小时 53 分后、周三 11:42、已重置
+    static func resetShort(_ d: Date, now: Date, calendar: Calendar = .current) -> String {
+        let s = d.timeIntervalSince(now)
+        if s <= 0 { return String(localized: "已重置") }
+        if s < 3600 { return String(localized: "\(max(1, Int((s / 60).rounded(.up)))) 分钟后") }
+        if s < 86400 {
+            let m = Int(s / 60)
+            return String(localized: "\(m / 60) 小时 \(m % 60) 分后")
+        }
+        return "\(DayText.weekday(d, calendar)) \(hm(d, calendar))"
     }
 
     private static func timeText(_ d: Date, now: Date, calendar: Calendar) -> String {

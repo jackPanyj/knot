@@ -680,7 +680,7 @@ struct LoadPlaceholder: View {
 }
 
 /// 把卡片的 NSView 交给滚轮监听，用来判断鼠标是不是在这张卡片上
-private struct ScrollPagingAnchor: NSViewRepresentable {
+struct ScrollPagingAnchor: NSViewRepresentable {
     let monitor: ScrollPagingMonitor
     func makeNSView(context: Context) -> NSView {
         let v = NSView()
