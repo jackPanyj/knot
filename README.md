@@ -2,7 +2,7 @@
 
 **English** · [简体中文](README.zh-CN.md)
 
-A small native macOS menu bar app that replaces a handful of tools: a launcher with widgets, screenshots, screen recording, translation, live bilingual captions, file conversion, clipboard history and two-factor codes, plus Ask AI. Written in Swift (AppKit + SwiftUI) with no third-party libraries: about 18 MB installed, a 6 MB download.
+A small native macOS menu bar app that replaces a handful of tools: a launcher with widgets, screenshots, screen recording, translation, live bilingual captions, file conversion, clipboard history and two-factor codes, plus Ask AI. Written in Swift (AppKit + SwiftUI) with no third-party libraries: about 9 MB installed, a 3 MB download.
 
 ![Knot demo](docs/media/demo.gif)
 
