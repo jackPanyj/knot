@@ -119,6 +119,34 @@ struct KnotCLITests {
         #expect(FileManager.default.fileExists(atPath: d.appendingPathComponent("out/a.jpg").path))
     }
 
+    /// -o 是文件夹：用原文件名放进去（原文件旁边重名加的「 2」不能带过去）；文件夹里重名才加编号，不替换
+    @Test func outputFolderUsesOriginalName() async throws {
+        let d = try tempDir()
+        makePNG(d.appendingPathComponent("icon.png"))
+        try FileManager.default.createDirectory(at: d.appendingPathComponent("out"), withIntermediateDirectories: true)
+        let r = await run(["convert", "icon.png", "--to", "png", "-o", "out/"], cwd: d)
+        #expect(r.code == 0, "\(r.err)")
+        #expect(FileManager.default.fileExists(atPath: d.appendingPathComponent("out/icon.png").path), "\(r.out)")
+        let r2 = await run(["convert", "icon.png", "--to", "png", "-o", "out"], cwd: d)
+        #expect(r2.code == 0)
+        #expect(FileManager.default.fileExists(atPath: d.appendingPathComponent("out/icon 2.png").path), "\(r2.out)")
+        #expect(try FileManager.default.contentsOfDirectory(atPath: d.path).sorted() == ["icon.png", "out"], "原文件旁边不留东西")
+    }
+
+    /// 输出的路径统一解开符号链接（/tmp 和 /private/tmp 不混着出现），脚本和 AI 才好比对
+    @Test func pathsAreCanonical() async throws {
+        let d = try tempDir()
+        makePNG(d.appendingPathComponent("a.png"))
+        let link = FileManager.default.temporaryDirectory.appendingPathComponent("knot-link-\(UUID().uuidString)")
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: d)
+        defer { try? FileManager.default.removeItem(at: link) }
+        let r = await run(["convert", "a.png", "--to", "jpg", "--json", "-o", "b.jpg"], cwd: link)
+        let json = try #require(try JSONSerialization.jsonObject(with: Data(r.out.utf8)) as? [[String: Any]])
+        let real = d.resolvingSymlinksInPath().path
+        #expect(json[0]["input"] as? String == real + "/a.png")
+        #expect(json[0]["output"] as? String == real + "/b.jpg")
+    }
+
     /// 一个成功一个失败：退出码 1，错误写到 stderr，成功的照样完成
     @Test func partialFailure() async throws {
         let d = try tempDir()

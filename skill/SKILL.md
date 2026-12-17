@@ -25,12 +25,12 @@ knot capture | record | captions | launcher
   - **Videos:** re-encodes to HEVC MP4 with the hardware encoder. Screen recordings usually shrink by about 80% with no visible loss.
     - `--size 1080` or `--size 720` also downscales.
     - `--quality` defaults to 50.
-  - **Images:** keeps the same format; `--quality` defaults to 80 and `--max` limits the longest edge.
+  - **Images:** keeps the same format; `--quality` defaults to 80 and `--max` limits the longest edge. PNG is lossless, so without `--max` it usually can't get smaller and is reported as `skipped`; to really shrink a PNG, add `--max` or use `knot convert --to jpg` / `--to heic`.
   - If the result is not at least 5% smaller, it is deleted and reported as `skipped` (exit code 0). `--force` keeps it anyway.
 - `knot convert --to …`: images to jpg / png / heic; videos to mp4 (container change only, no re-encode) or gif.
 - `knot gif`: `--fps` 1–50 (default 10), `--size` is the longest edge in pixels (default 720). GIFs get large quickly, so keep clips short.
 - `knot ocr`: prints the recognized text (Chinese, English, Japanese, Korean). With several files each block starts with `==> path <==`.
-- `-o <path>` (only with a single input file): put the result at that path or inside that folder; an existing file there is replaced.
+- `-o <path>` (only with a single input file): put the result at that file path (an existing file there is replaced), or inside that folder under the original name (numbered if the name is taken).
 - `capture`, `record`, `captions` and `launcher` ask the running Knot app to start a screenshot, a screen recording, live bilingual captions, or to open its launcher. The user finishes these interactively.
 
 ## JSON output

@@ -181,7 +181,8 @@ enum KnotCLI {
     }
 
     private static func process(_ file: URL, _ inv: Invocation) async -> FileResult {
-        var r = FileResult(input: file, status: .failed, before: size(file))
+        // 路径统一解开符号链接（/tmp 和 /private/tmp 不混着出现）
+        var r = FileResult(input: file.resolvingSymlinksInPath(), status: .failed, before: size(file))
         guard FileManager.default.fileExists(atPath: file.path) else {
             r.message = String(localized: "文件不存在")
             return r
@@ -218,8 +219,8 @@ enum KnotCLI {
                 r.message = kind == nil ? String(localized: "不支持这种文件") : String(localized: "这种文件不能这样转")
                 return r
             }
-            if let dest = inv.output { produced = try move(produced, to: dest) }
-            r.output = produced
+            if let dest = inv.output { produced = try move(produced, to: dest, input: file) }
+            r.output = produced.resolvingSymlinksInPath()
             r.after = size(produced)
             r.status = .done
         } catch MediaConverter.ConvertError.notSmaller {
@@ -231,13 +232,13 @@ enum KnotCLI {
         return r
     }
 
-    /// -o：是文件夹就放进去；是文件路径就用这个名字，已有的替换掉（用户自己点名的）
-    private static func move(_ produced: URL, to dest: URL) throws -> URL {
+    /// -o：是文件夹就用原文件名放进去（重名加编号，不替换）；是文件路径就用这个名字，已有的替换掉（用户自己点名的）
+    private static func move(_ produced: URL, to dest: URL, input: URL) throws -> URL {
         let fm = FileManager.default
         var isDir: ObjCBool = false
         var target = dest
         if fm.fileExists(atPath: dest.path, isDirectory: &isDir), isDir.boolValue {
-            target = dest.appendingPathComponent(produced.lastPathComponent)
+            target = MediaConverter.outputURL(for: dest.appendingPathComponent(input.lastPathComponent), ext: produced.pathExtension)
         }
         if target.standardizedFileURL == produced.standardizedFileURL { return produced }
         try fm.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
