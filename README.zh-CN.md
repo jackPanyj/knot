@@ -12,7 +12,7 @@
 
 到 [Releases](https://github.com/jackPanyj/knot/releases/latest) 下载最新的 `Knot-x.y.z.dmg`，打开后把 Knot 拖进「应用程序」。
 
-- 需要 **macOS 14（Sonoma）** 或更新的系统。系统翻译要 macOS 26，更早的系统只能用 AI 翻译；录屏时录麦克风、显示鼠标点击要 macOS 15。
+- 需要 **Apple 芯片（M1 或更新）的 Mac**，**macOS 14（Sonoma）** 或更新的系统。Intel Mac 请下载 [0.6.0](https://github.com/jackPanyj/knot/releases/tag/v0.6.0)，那是最后一个支持 Intel 的版本。系统翻译要 macOS 26，更早的系统只能用 AI 翻译；录屏时录麦克风、显示鼠标点击要 macOS 15。
 - 安装包还没经过苹果公证，第一次打开会被系统拦下：到 系统设置 → 隐私与安全性，在页面底部点「仍要打开」；或者在终端运行 `xattr -dr com.apple.quarantine /Applications/Knot.app`。
 - Knot 每天去 GitHub Releases 检查一次新版本，有就提示下载。也可以在菜单栏点「检查更新…」，或者在 设置 → 通用 里关掉自动检查。更新后菜单栏图标会出现小红点，点开「更新内容…」能看这一版改了什么，完整历史见 [CHANGELOG.md](CHANGELOG.md)。
 
@@ -189,7 +189,7 @@ knot help                                 # 全部命令和选项
 scripts/build.sh build    # 生成工程并编译 Debug
 scripts/build.sh test     # 跑全部测试
 scripts/run.sh            # 重启 Debug 版
-scripts/package-dmg.sh    # Release 通用版 → dist/Knot-<版本>.dmg
+scripts/package-dmg.sh    # Release 版（Apple 芯片）→ dist/Knot-<版本>.dmg
 scripts/make-demo.sh      # 重新生成 docs/media/demo.mp4 和 demo.gif
 scripts/release.sh 0.3.0          # 改版本号、跑测试、打 tag、打 DMG、发布 GitHub Release
 ```

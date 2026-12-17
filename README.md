@@ -12,7 +12,7 @@ A small native macOS menu bar app that replaces a handful of tools: a launcher w
 
 Get the latest `Knot-x.y.z.dmg` from [Releases](https://github.com/jackPanyj/knot/releases/latest), open it and drag Knot into Applications.
 
-- Requires **macOS 14 (Sonoma)** or later. Apple Translation needs macOS 26 (earlier systems translate with AI only); recording the microphone and highlighting clicks need macOS 15.
+- Requires a **Mac with Apple silicon (M1 or later)** and **macOS 14 (Sonoma)** or later. On an Intel Mac, download [0.6.0](https://github.com/jackPanyj/knot/releases/tag/v0.6.0), the last version that supports Intel. Apple Translation needs macOS 26 (earlier systems translate with AI only); recording the microphone and highlighting clicks need macOS 15.
 - The app isn't notarized yet, so macOS blocks the first launch. Go to System Settings → Privacy & Security and click **Open Anyway** at the bottom, or run `xattr -dr com.apple.quarantine /Applications/Knot.app`.
 - Knot checks GitHub Releases once a day and offers to download new versions. You can also use **Check for Updates…** in the menu bar, or turn automatic checks off in Settings → General. After an update, a red dot on the menu bar icon leads to **What's New…**, which shows what changed. The full history is in [CHANGELOG.md](CHANGELOG.md).
 
@@ -189,7 +189,7 @@ You need Xcode 26 and XcodeGen (`brew install xcodegen`). The Xcode project is g
 scripts/build.sh build    # generate the project and build Debug
 scripts/build.sh test     # run all tests
 scripts/run.sh            # relaunch the Debug app
-scripts/package-dmg.sh    # Release universal build → dist/Knot-<version>.dmg
+scripts/package-dmg.sh    # Release build (Apple silicon) → dist/Knot-<version>.dmg
 scripts/make-demo.sh      # re-render docs/media/demo.mp4 and demo.gif
 scripts/release.sh 0.3.0          # bump version, test, tag, build the DMG, publish a GitHub Release
 ```

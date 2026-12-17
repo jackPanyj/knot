@@ -6,6 +6,10 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 
 ## 未发布 · Unreleased
 
+### 注意 · Notice
+
+- 从这一版起只支持 Apple 芯片（M1 或更新）的 Mac，安装包小了一半。Intel Mac 请不要更新，继续用 0.6.0 · Starting with this version Knot only runs on Macs with Apple silicon (M1 or later), and the download is half the size. On an Intel Mac, don’t update; keep using 0.6.0
+
 ### 新功能 · New
 
 ### 改进 · Improved
