@@ -48,7 +48,7 @@ scripts/release.sh 0.3.0  # 发版（见下）
 - **CHANGELOG**：每做完一个用户能感知到的改动，就往 `CHANGELOG.md` 的「未发布」里加一行，写成「中文 · English」，按「新功能 / 改进 / 修复」分类。只写用户看得到的变化。
 - **提交**：英文 Conventional Commits（`feat:` / `fix:` / `docs:` / `chore:` …），不加 AI 署名尾注。直接在 `main` 上提交推送。
 - **发版**：只在维护者明确说要发时才跑 `scripts/release.sh <版本>`。脚本用 CHANGELOG「未发布」当 Release 说明，这一节为空会拒绝发版；它会改版本号、跑测试、打 tag、打 DMG、推送、创建 GitHub Release。装了 Knot 的用户一天内会收到更新提示。
-- **只支持 Apple 芯片**：从 0.6.1 起只编 arm64（`project.yml` 的 `ARCHS`），0.6.0 是最后一个 Intel 版。
+- **只支持 Apple 芯片**：只编 arm64（`project.yml` 的 `ARCHS`）。
 - **兼容 macOS 14**：用到 macOS 15 / 26 才有的 API 要加 `#available` 并给出降级方案（参考系统翻译、录麦克风、斜向缩放光标的处理）。
 - **隐私**：仓库公开，代码、文档、示例里不放个人信息、本机路径和密钥。API key 和两步验证密钥只存钥匙串（service `com.jack.knot`）；日志里不记剪贴板内容和用户输入的文字。
 

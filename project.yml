@@ -9,7 +9,7 @@ options:
 settings:
   base:
     SWIFT_VERSION: "6.0"
-    # 只出 Apple 芯片版（0.6.0 是最后一个 Intel + Apple 芯片通用版），体积小一半
+    # 只出 Apple 芯片版，体积小一半
     ARCHS: arm64
     MACOSX_DEPLOYMENT_TARGET: "14.0"
     CODE_SIGN_STYLE: Manual
