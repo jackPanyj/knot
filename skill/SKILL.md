@@ -32,6 +32,8 @@ knot capture | record | captions | launcher
 - `knot ocr`: prints the recognized text (Chinese, English, Japanese, Korean). With several files each block starts with `==> path <==`.
 - `-o <path>` (only with a single input file): put the result at that file path (an existing file there is replaced), or inside that folder under the original name (numbered if the name is taken).
 - `capture`, `record`, `captions` and `launcher` ask the running Knot app to start a screenshot, a screen recording, live bilingual captions, or to open its launcher. The user finishes these interactively.
+  - `capture` and `record` freeze the screen until the user selects an area or presses Esc. Running them again does not cancel.
+  - `captions` and `launcher` toggle: run them again to close.
 
 ## JSON output
 
