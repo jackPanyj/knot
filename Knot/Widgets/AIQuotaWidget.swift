@@ -1,6 +1,6 @@
 import Foundation
 
-/// 内置小组件「AI 额度」：Claude Code 和 Codex 订阅的 5 小时、每周额度还剩多少。
+/// 内置小组件「AI 额度」：Claude Code 和 Codex 订阅的 5 小时、每周额度用了多少（和 claude.ai 一样显示已用）。
 /// Codex 读本机会话记录里的 rate_limits（不联网，用过 codex 才会更新）；
 /// Claude 用 Claude Code 存在钥匙串里的登录去问 Anthropic 的用量接口（接口没公开文档，变了要跟着改）。
 /// 只读，不刷新、不改写任何登录凭证。
@@ -11,7 +11,14 @@ enum AIQuota {
         var kind: Kind
         var usedPercent: Double
         var resetsAt: Date?
-        var remaining: Double { max(0, min(100, 100 - usedPercent)) }
+        /// 只算某个模型的额度（如 Fable）；nil 是全部模型
+        var scope: String? = nil
+
+        /// 已用百分比；过了重置时间的（Codex 的记录可能是昨天的）按 0 算
+        func used(at now: Date) -> Double {
+            if let r = resetsAt, r <= now { return 0 }
+            return max(0, min(100, usedPercent))
+        }
     }
 
     struct Usage: Equatable, Sendable {
@@ -19,6 +26,9 @@ enum AIQuota {
         var updated: Date?
         /// 套餐名，如 Team 5x、Plus
         var plan: String?
+        /// 用到多少变橙、变红；Claude 接口的 meter 会给，没有就用 75 / 90
+        var warning: Double = 75
+        var critical: Double = 90
         func window(_ k: Kind) -> Window? { windows.first { $0.kind == k } }
     }
 
@@ -72,15 +82,38 @@ enum AIQuota {
         return nil
     }
 
-    /// Anthropic 用量接口的 five_hour / seven_day
+    /// Anthropic 用量接口：优先读 limits 列表（session、weekly_all、按模型的 weekly_scoped），没有就读 five_hour / seven_day
     static func parseClaude(_ data: Data, now: Date) -> Usage? {
         guard let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
         var windows: [Window] = []
-        for (key, kind) in [("five_hour", Kind.fiveHour), ("seven_day", Kind.weekly)] {
-            guard let w = obj[key] as? [String: Any], let used = (w["utilization"] as? NSNumber)?.doubleValue else { continue }
-            windows.append(Window(kind: kind, usedPercent: used, resetsAt: (w["resets_at"] as? String).flatMap(parseDate)))
+        for l in obj["limits"] as? [[String: Any]] ?? [] {
+            let kind: Kind
+            var scope: String?
+            switch l["kind"] as? String {
+            case "session": kind = .fiveHour
+            case "weekly_all": kind = .weekly
+            case "weekly_scoped":
+                kind = .weekly
+                scope = ((l["scope"] as? [String: Any])?["model"] as? [String: Any])?["display_name"] as? String
+                guard scope != nil else { continue }
+            default: continue   // 不认识的新种类先不显示
+            }
+            guard let used = ((l["percent_precise"] ?? l["percent"]) as? NSNumber)?.doubleValue else { continue }
+            windows.append(Window(kind: kind, usedPercent: used, resetsAt: (l["resets_at"] as? String).flatMap(parseDate), scope: scope))
         }
-        return windows.isEmpty ? nil : Usage(windows: windows, updated: now)
+        if windows.isEmpty {
+            for (key, kind) in [("five_hour", Kind.fiveHour), ("seven_day", Kind.weekly)] {
+                guard let w = obj[key] as? [String: Any], let used = (w["utilization"] as? NSNumber)?.doubleValue else { continue }
+                windows.append(Window(kind: kind, usedPercent: used, resetsAt: (w["resets_at"] as? String).flatMap(parseDate)))
+            }
+        }
+        guard !windows.isEmpty else { return nil }
+        var u = Usage(windows: windows, updated: now)
+        if let m = obj["meter"] as? [String: Any] {
+            if let w = (m["warning"] as? NSNumber)?.doubleValue { u.warning = w }
+            if let c = (m["critical"] as? NSNumber)?.doubleValue { u.critical = c }
+        }
+        return u
     }
 
     /// Claude Code 钥匙串条目里的 JSON
@@ -200,14 +233,18 @@ enum AIQuota {
             case .ok(let u):
                 plan = u.plan
                 updated = u.updated
-                pages.append(.init(title: name, icon: nil, tint: nil, value: u.plan, rows: u.windows.map { w in
-                    PluginOutput.Row(label: windowTitle(w.kind), value: "\(Int(w.remaining.rounded()))%",
-                                     detail: w.resetsAt.map { resetText($0, now: now, calendar: calendar) },
-                                     progress: w.remaining / 100,
-                                     tint: w.remaining < 5 ? "red" : w.remaining < 20 ? "orange" : nil)
+                // 按模型单独算的（如 Fable）卡片上用过才显示，免得一排 0%；详情里都列
+                let onCard = u.windows.filter { $0.scope == nil || $0.used(at: now) > 0 }
+                pages.append(.init(title: name, icon: nil, tint: nil, value: u.plan, rows: onCard.map { w in
+                    let used = w.used(at: now)
+                    return PluginOutput.Row(label: w.scope ?? windowTitle(w.kind), value: "\(Int(used.rounded()))%",
+                                            detail: w.resetsAt.map { resetText($0, now: now, calendar: calendar) },
+                                            progress: used / 100,
+                                            tint: used >= u.critical ? "red" : used >= u.warning ? "orange" : nil)
                 }))
                 stats = u.windows.map { w in
-                    PluginOutput.StatCell(title: windowTitle(w.kind), value: percentText(w), sub: w.resetsAt.map { resetText($0, now: now, calendar: calendar) })
+                    PluginOutput.StatCell(title: windowTitle(w.kind) + (w.scope.map { " · " + $0 } ?? ""), value: percentText(w, now: now),
+                                          sub: w.resetsAt.map { resetText($0, now: now, calendar: calendar) })
                 }
             }
             if let t { stats.append(.init(title: String(localized: "今日 Tokens"), value: compact(t.tokens), sub: String(localized: "\(t.messages) 条消息"))) }
@@ -228,7 +265,7 @@ enum AIQuota {
         }
         if pages.isEmpty {
             pages = [.init(title: String(localized: "没找到 Claude Code 或 Codex"), icon: nil, tint: nil, value: nil,
-                           rows: [.init(label: "", value: "", detail: String(localized: "装好并登录后，这里显示订阅额度还剩多少"))])]
+                           rows: [.init(label: "", value: "", detail: String(localized: "装好并登录后，这里显示订阅额度用了多少"))])]
         }
         var out = PluginOutput(title: String(localized: "AI 额度"), icon: "gauge.with.needle", pages: pages,
                                detail: items.isEmpty ? nil : .init(items: items))
@@ -238,7 +275,7 @@ enum AIQuota {
 
     static func windowTitle(_ k: Kind) -> String { k == .fiveHour ? String(localized: "5 小时") : String(localized: "本周") }
 
-    static func percentText(_ w: Window) -> String { String(localized: "剩 \(Int(w.remaining.rounded()))%") }
+    static func percentText(_ w: Window, now: Date) -> String { String(localized: "已用 \(Int(w.used(at: now).rounded()))%") }
 
     /// 一天内说几小时几分后，超过一天说星期几几点
     static func resetText(_ d: Date, now: Date, calendar: Calendar = .current) -> String {
@@ -353,6 +390,7 @@ enum AIQuota {
             u.plan = claudePlan(subscription: cred.subscription, tier: cred.tier)
             return .ok(u)
         } catch {
+            knotLog("ai quota: claude usage request failed: \(error.localizedDescription)", level: "warn")
             return .failed(String(localized: "Claude 额度暂时读不到"))
         }
     }

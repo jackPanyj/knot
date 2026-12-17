@@ -2,7 +2,7 @@ import Testing
 import Foundation
 @testable import Knot
 
-/// AI 额度小组件：Claude Code 和 Codex 的 5 小时、每周额度还剩多少
+/// AI 额度小组件：Claude Code 和 Codex 的 5 小时、每周额度用了多少
 struct AIQuotaParsingTests {
     /// Codex：会话记录里最后一条带 rate_limits 的
     @Test func parsesLatestCodexRateLimits() throws {
@@ -33,6 +33,16 @@ struct AIQuotaParsingTests {
         #expect(q.windows[0].resetsAt != nil)
     }
 
+    /// 新版接口有 limits 列表：session、weekly_all，还有按模型单独算的 weekly_scoped（如 Fable）；meter 是官方的提醒阈值
+    @Test func parsesClaudeLimitsList() throws {
+        let json = #"{"five_hour":{"utilization":82.0,"resets_at":"2026-12-17T11:10:00+00:00"},"seven_day":{"utilization":76.0,"resets_at":"2026-12-18T00:00:00+00:00"},"limits":[{"kind":"session","percent":82,"percent_precise":81.6,"resets_at":"2026-12-17T11:10:00+00:00","scope":null},{"kind":"weekly_all","percent":76,"percent_precise":75.2,"resets_at":"2026-12-18T00:00:00+00:00","scope":null},{"kind":"weekly_scoped","percent":0,"percent_precise":0.0,"resets_at":"2026-12-18T00:00:00+00:00","scope":{"model":{"id":null,"display_name":"Fable"},"surface":null}},{"kind":"something_new","percent":5}],"meter":{"show_from":70.0,"warning":75.0,"critical":90.0}}"#
+        let q = try #require(AIQuota.parseClaude(Data(json.utf8), now: Date(timeIntervalSince1970: 0)))
+        #expect(q.windows.map(\.kind) == [.fiveHour, .weekly, .weekly])
+        #expect(q.windows.map(\.scope) == [nil, nil, "Fable"])
+        #expect(q.windows.map(\.usedPercent) == [81.6, 75.2, 0])
+        #expect(q.warning == 75 && q.critical == 90)
+    }
+
     /// 凭证里的 access token 和过期时间
     @Test func readsClaudeCredential() {
         let raw = #"{"claudeAiOauth":{"accessToken":"tok","expiresAt":1797423733905}}"#
@@ -53,7 +63,7 @@ struct AIQuotaOutputTests {
         ], updated: now)
     }
 
-    /// 每家一页：标题是名字、右上角是套餐；两行是 5 小时和本周，值是剩余百分比、进度条是剩余比例、小字是重置时间
+    /// 每家一页：标题是名字、右上角是套餐；两行是 5 小时和本周。和 claude.ai 一样显示已用多少：值是已用百分比、进度条是已用比例、小字是重置时间
     @Test func onePagePerProvider() {
         var claude = q([31, 51], resetIn: [3600, 86400 * 2]); claude.plan = "Team 5x"
         var codex = q([11, 2], resetIn: [7200, 86400 * 6]); codex.plan = "Plus"
@@ -62,21 +72,49 @@ struct AIQuotaOutputTests {
         #expect(out.pages.map(\.value) == ["Team 5x", "Plus"])
         let rows = out.pages[0].rows ?? []
         #expect(rows.map(\.label) == ["5 小时", "本周"])
-        #expect(rows[0].value == "69%")
-        #expect(rows[0].progress == 0.69)
+        #expect(rows[0].value == "31%")
+        #expect(rows[0].progress == 0.31)
         #expect(rows[0].detail == "1 小时 0 分后重置")
-        #expect(rows[1].value == "49%")
+        #expect(rows[1].value == "51%")
         #expect(rows[0].tint == nil)
-        // 详情里两个额度分开列
+        // 详情里两个额度分开列，写明「已用」
         #expect(out.detail?.items.map(\.title) == ["Claude", "Codex"])
         #expect(out.detail?.items[0].stats?.map(\.title) == ["5 小时", "本周"])
+        #expect(out.detail?.items[0].stats?.first?.value == "已用 31%")
     }
 
-    /// 快用完的那一行变色：不到 20% 橙色，不到 5% 红色
-    @Test func tintsWhenLow() {
-        let rows = AIQuota.output(claude: .ok(q([85, 97], resetIn: [600, 600])), codex: .missing, now: now).pages[0].rows ?? []
+    /// 用得多了变色：默认用到 75% 橙色、90% 红色；Claude 接口给了阈值就照它的
+    @Test func tintsWhenHigh() {
+        let rows = AIQuota.output(claude: .ok(q([80, 95], resetIn: [600, 600])), codex: .missing, now: now).pages[0].rows ?? []
         #expect(rows[0].tint == "orange")
         #expect(rows[1].tint == "red")
+        var custom = q([60, 85], resetIn: [600, 600]); custom.warning = 50; custom.critical = 80
+        let r2 = AIQuota.output(claude: .ok(custom), codex: .missing, now: now).pages[0].rows ?? []
+        #expect(r2.map(\.tint) == ["orange", "red"])
+    }
+
+    /// 过了重置时间的窗口（Codex 的记录可能是昨天的）：按已用 0 算，小字写「已重置」
+    @Test func expiredWindowCountsAsUnused() {
+        let rows = AIQuota.output(claude: .missing, codex: .ok(q([17, 13], resetIn: [-600, 86400])), now: now).pages[0].rows ?? []
+        #expect(rows[0].value == "0%")
+        #expect(rows[0].progress == 0)
+        #expect(rows[0].detail == "已重置")
+        #expect(rows[1].value == "13%")
+    }
+
+    /// 按模型单独算的每周额度（如 Fable）：卡片上用过才显示，详情里一直列出
+    @Test func scopedWeeklyLimits() {
+        func usage(_ fable: Double) -> AIQuota.Usage {
+            var u = q([82, 76], resetIn: [600, 86400])
+            u.windows.append(.init(kind: .weekly, usedPercent: fable, resetsAt: now.addingTimeInterval(86400), scope: "Fable"))
+            return u
+        }
+        let idle = AIQuota.output(claude: .ok(usage(0)), codex: .missing, now: now)
+        #expect(idle.pages[0].rows?.map(\.label) == ["5 小时", "本周"])
+        #expect(idle.detail?.items[0].stats?.map(\.title) == ["5 小时", "本周", "本周 · Fable"])
+        let used = AIQuota.output(claude: .ok(usage(12)), codex: .missing, now: now)
+        #expect(used.pages[0].rows?.map(\.label) == ["5 小时", "本周", "Fable"])
+        #expect(used.pages[0].rows?.last?.value == "12%")
     }
 
     /// 没装的那家不显示；出错的那家一页只写原因

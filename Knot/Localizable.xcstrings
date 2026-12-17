@@ -909,18 +909,18 @@
         }
       }
     },
-    "Claude Code、Codex 订阅的 5 小时和每周额度还剩多少（读本机登录，不上传）": {
+    "Claude Code、Codex 订阅的 5 小时和每周额度用了多少（读本机登录，不上传）": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "How much of your Claude Code and Codex 5-hour and weekly limits is left (reads local sign-ins, nothing uploaded)"
+            "value": "How much of your Claude Code and Codex 5-hour and weekly limits you've used (reads your local sign-in, nothing uploaded)"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude Code、Codex 订阅的 5 小时和每周额度还剩多少（读本机登录，不上传）"
+            "value": "Claude Code、Codex 订阅的 5 小时和每周额度用了多少（读本机登录，不上传）"
           }
         }
       }
@@ -2777,22 +2777,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "刷新失败，显示的是上次的数据：%@"
-          }
-        }
-      }
-    },
-    "剩 %lld%%": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld%% left"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "剩 %lld%%"
           }
         }
       }
@@ -4749,6 +4733,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "已用"
+          }
+        }
+      }
+    },
+    "已用 %lld%%": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld%% used"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已用 %lld%%"
           }
         }
       }
@@ -9089,18 +9089,18 @@
         }
       }
     },
-    "装好并登录后，这里显示订阅额度还剩多少": {
+    "装好并登录后，这里显示订阅额度用了多少": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Once installed and signed in, your remaining quota shows here"
+            "value": "Install and sign in to see how much of your plan you've used"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "装好并登录后，这里显示订阅额度还剩多少"
+            "value": "装好并登录后，这里显示订阅额度用了多少"
           }
         }
       }

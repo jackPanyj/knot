@@ -143,7 +143,7 @@ private struct QuotaBar: View {
             GeometryReader { g in
                 ZStack(alignment: .leading) {
                     Capsule().fill(Color.primary.opacity(0.08))
-                    Capsule().fill(color.gradient).frame(width: max(4, g.size.width * min(1, max(0, progress))))
+                    Capsule().fill(color.gradient).frame(width: progress > 0 ? max(4, g.size.width * min(1, progress)) : 0)
                 }
             }
             .frame(height: UIScale.s(6))

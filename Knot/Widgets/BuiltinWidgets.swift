@@ -33,7 +33,7 @@ enum BuiltinWidget: String, CaseIterable, Sendable {
         case .system: String(localized: "磁盘、内存、CPU")
         case .weather: String(localized: "当前天气、24 小时气温、7 天预报（Open-Meteo，免费）")
         case .calendar: String(localized: "今天接下来的日程、未来 7 天（读系统日历，要日历权限）")
-        case .aiQuota: String(localized: "Claude Code、Codex 订阅的 5 小时和每周额度还剩多少（读本机登录，不上传）")
+        case .aiQuota: String(localized: "Claude Code、Codex 订阅的 5 小时和每周额度用了多少（读本机登录，不上传）")
         }
     }
 

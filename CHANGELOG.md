@@ -10,7 +10,11 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 
 ### 改进 · Improved
 
+- AI 额度改成和 claude.ai 一样显示「已用多少」，用到 75% 变橙、90% 变红；Fable 这类按模型单独算的每周额度用过后也会列出来 · AI Limits now shows how much you've used, the same way claude.ai does, turning orange at 75% and red at 90%; per-model weekly limits such as Fable appear once you use them
+
 ### 修复 · Fixed
+
+- Codex 的额度过了重置时间还显示旧的用量 · Codex limits kept showing old usage after their reset time had passed
 
 ## 0.6.1 · 2026-12-17
 
