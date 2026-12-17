@@ -8,6 +8,14 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 
 ### 新功能 · New
 
+### 改进 · Improved
+
+### 修复 · Fixed
+
+## 0.7.0 · 2026-12-17
+
+### 新功能 · New
+
 - AI 额度算出今天的用量相当于 API 多少钱：按 Anthropic、OpenAI 官方标价，读写缓存分档计价，卡片右上角显示总数，详情里按模型分 · AI Limits now estimates what today's usage would cost on the API, at Anthropic's and OpenAI's list prices with cache reads and writes priced separately; the card shows the total and the detail view breaks it down by model
 
 ### 改进 · Improved
