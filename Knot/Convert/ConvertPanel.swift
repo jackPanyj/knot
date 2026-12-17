@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import SwiftUI
 import UniformTypeIdentifiers
 import QuickLookThumbnailing
@@ -104,6 +105,8 @@ final class ConvertPanel {
     static let shared = ConvertPanel()
     let model = ConvertModel()
     private var panel: FloatingPanel?
+    private var host: NSHostingView<ConvertView>?
+    private var changes: AnyCancellable?
 
     func show(files: [URL]) {
         if !model.running, !files.isEmpty {
@@ -112,18 +115,37 @@ final class ConvertPanel {
         }
         let p = panel ?? make()
         panel = p
+        fit()
         if !p.isVisible { p.showCentered() } else { p.makeKeyAndOrderFront(nil) }
     }
 
     private func make() -> FloatingPanel {
-        let p = FloatingPanel(contentRect: NSRect(x: 0, y: 0, width: ConvertView.width, height: 360), closesOnResignKey: false)
-        // 高度跟着内容走（文件多了列表变高），不让手动拉
-        p.styleMask.remove(.resizable)
+        // 无边框圆角浮窗（同启动器）：没有系统标题栏，高度完全由内容决定
+        let p = FloatingPanel(contentRect: NSRect(x: 0, y: 0, width: ConvertView.width, height: 300), closesOnResignKey: false, borderless: true)
+        p.isOpaque = false
+        p.backgroundColor = .clear
         let host = NSHostingView(rootView: ConvertView(model: model, choose: { [weak self] in self?.choose() },
                                                        close: { [weak self] in self?.panel?.close() }))
         host.sizingOptions = [.intrinsicContentSize]
         p.contentView = host
+        self.host = host
+        // 文件增减、选项变化都会改变内容高度：等这一轮更新完再量
+        changes = model.objectWillChange.sink { [weak self] _ in DispatchQueue.main.async { self?.fit() } }
         return p
+    }
+
+    /// 按内容调整窗口高度，顶边不动
+    static func frame(fitting size: CGSize, current: NSRect) -> NSRect {
+        NSRect(x: current.minX, y: current.maxY - size.height, width: size.width, height: size.height)
+    }
+
+    private func fit() {
+        guard let panel, let host else { return }
+        host.layoutSubtreeIfNeeded()
+        let size = host.fittingSize
+        guard size.height > 0, size != panel.frame.size else { return }
+        panel.setFrame(Self.frame(fitting: size, current: panel.frame), display: true)
+        panel.invalidateShadow()
     }
 
     private func choose() {
@@ -185,7 +207,8 @@ struct ConvertView: View {
         .frame(width: Self.width)
         .fixedSize(horizontal: false, vertical: true)
         .background(.regularMaterial)
-        .ignoresSafeArea()
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.primary.opacity(0.12), lineWidth: 1))
         .onDrop(of: [.fileURL], isTargeted: $dropping) { providers in
             for p in providers {
                 _ = p.loadObject(ofClass: URL.self) { url, _ in

@@ -256,6 +256,12 @@ struct ConvertModelTests {
         #expect(m.startDirectory(last: URL(fileURLWithPath: "/Users/u/Pictures"), home: home).path == "/Users/u/Desktop")
     }
 
+    /// 窗口按内容调整高度时顶边不动（往下长、往上缩），不然标题栏会跳
+    @Test func panelResizeKeepsTop() {
+        let r = ConvertPanel.frame(fitting: CGSize(width: 440, height: 500), current: NSRect(x: 100, y: 300, width: 440, height: 260))
+        #expect(r == NSRect(x: 100, y: 60, width: 440, height: 500))
+    }
+
     /// 底部的「共省下」：只算变小的；变大的不倒扣
     @Test func savedBytes() {
         #expect(ConvertModel.saved([(1000, 300), (500, 800), (200, nil)]) == 700)
