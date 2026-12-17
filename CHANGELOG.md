@@ -9,7 +9,6 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 ### 新功能 · New
 
 - 格式转换：图片转 JPG / PNG / HEIC、压缩、缩小尺寸；视频压缩（用芯片的硬件编码，录屏通常能小八成、画质看不出差别，可选 1080p、720p）、转 MP4、转 GIF（可选帧率和尺寸）。在访达里右键选中的文件 →「服务」→「用 Knot 转换格式」，或在启动器里搜「格式转换」「压缩视频」「heic」打开，也能直接把文件拖进窗口；结果存在原文件旁边，转完显示体积变化，压缩省不下空间时不另存。只用系统自带能力，不需要 ffmpeg · New Convert window: turn images into JPG / PNG / HEIC, compress or resize them; compress videos with the hardware encoder (screen recordings usually shrink by about 80% with no visible loss, optionally to 1080p or 720p), turn them into MP4, or make a GIF with your choice of frame rate and size. Right-click files in Finder → Services → “Convert with Knot”, search “convert”, “compress” or “heic” in the launcher, or drop files onto the window. Results land next to the originals with the size change shown, and nothing is saved when compressing wouldn’t help. Uses only what’s built into macOS, no ffmpeg needed
-
 - 命令行工具 `knot`：在终端里压缩视频和图片、转格式、转 GIF、识别图片文字，或让 Knot 截图、录屏；加 `--json` 方便脚本和 AI 调用。在 设置 → 通用 里安装，同一处还能把 AI 技能装到 Claude Code，之后直接让它帮你压视频、识别文字。另外支持 `knot://capture` 这类网址触发截图、录屏等 · New `knot` command line tool: compress videos and images, convert formats, make GIFs, read text from images, or ask Knot to take a screenshot or recording, with `--json` for scripts and AI tools. Install it in Settings → General, where you can also add the AI skill to Claude Code so it can do these for you. URLs like `knot://capture` trigger screenshots, recordings and more
 
 ### 改进 · Improved
