@@ -15,6 +15,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var scriptWatcher: ScriptWatcher?
     private let hyperKey = HyperKeyController()
     private let keepAwake = KeepAwake()
+    private var convertService: ConvertService?
     private lazy var captions = MeetingCaptions(settings: settings)
     /// 已知会抢同一快捷键、且正在运行的 App
     private(set) var hotkeyConflicts: [HotkeyAction: String] = [:]
@@ -53,6 +54,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard !Self.isRunningTests else { return }
         knotLog("launch \(UpdateChecker.currentVersion) on macOS \(ProcessInfo.processInfo.operatingSystemVersionString)")
         PinWindow.saveDirectory = { [settings] in settings.saveDirectory }
+        // 访达右键「服务 → 用 Knot 转换格式」
+        convertService = ConvertService { ConvertPanel.shared.show(files: $0) }
+        NSApp.servicesProvider = convertService
+        NSUpdateDynamicServices()
         var actions = MenuActions()
         actions.capture = { [weak self] in self?.handlers[.capture]?() }
         actions.record = { [weak self] in self?.handlers[.record]?() }

@@ -113,6 +113,22 @@
         }
       }
     },
+    "%@ 已复制": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · Copied"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 已复制"
+          }
+        }
+      }
+    },
     "%@ 有两步验证码": {
       "localizations": {
         "en": {
@@ -377,6 +393,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld 小时 %lld 分钟"
+          }
+        }
+      }
+    },
+    "%lld 帧/秒": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld fps"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 帧/秒"
           }
         }
       }
@@ -1049,38 +1081,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Knot：快捷键有冲突，点开菜单查看"
-          }
-        }
-      }
-    },
-    "MP4 · HEVC（体积更小）": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MP4 · HEVC (smaller)"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MP4 · HEVC（体积更小）"
-          }
-        }
-      }
-    },
-    "MP4 · 原画质": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MP4 · Original quality"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MP4 · 原画质"
           }
         }
       }
@@ -2797,6 +2797,102 @@
         }
       }
     },
+    "压成更小的 MP4（HEVC），画质基本不变，存在同一个目录，并复制到剪贴板": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shrink to a smaller MP4 (HEVC) with nearly the same quality, saved in the same folder and copied to the clipboard"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "压成更小的 MP4（HEVC），画质基本不变，存在同一个目录，并复制到剪贴板"
+          }
+        }
+      }
+    },
+    "压缩": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compress"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "压缩"
+          }
+        }
+      }
+    },
+    "压缩 · 1080p": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compress · 1080p"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "压缩 · 1080p"
+          }
+        }
+      }
+    },
+    "压缩 · 720p": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compress · 720p"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "压缩 · 720p"
+          }
+        }
+      }
+    },
+    "压缩中…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compressing…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "压缩中…"
+          }
+        }
+      }
+    },
+    "压缩（推荐）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compress (recommended)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "压缩（推荐）"
+          }
+        }
+      }
+    },
     "原始大小": {
       "localizations": {
         "en": {
@@ -2825,6 +2921,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "原尺寸"
+          }
+        }
+      }
+    },
+    "原文件已经够小，没有生成新文件": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The original is already small; no new file was made"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "原文件已经够小，没有生成新文件"
           }
         }
       }
@@ -4333,6 +4445,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "已用"
+          }
+        }
+      }
+    },
+    "已经够小": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Already small"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已经够小"
+          }
+        }
+      }
+    },
+    "已经够小了，压缩省不下空间": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Already small; compressing wouldn't save space"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已经够小了，压缩省不下空间"
           }
         }
       }
@@ -8861,6 +9005,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "跳过这个版本"
+          }
+        }
+      }
+    },
+    "转 MP4（不压缩）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To MP4 (no compression)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "转 MP4（不压缩）"
           }
         }
       }

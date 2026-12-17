@@ -148,6 +148,7 @@ final class RecordingToast {
         let close: () -> Void
         let hovering: (Bool) -> Void
         @State private var gifState: String?
+        @State private var compressState: String?
         @State private var hover = false
 
         var body: some View {
@@ -181,6 +182,14 @@ final class RecordingToast {
                         }
                     }
                     iconButton("folder", String(localized: "在 Finder 中显示")) { NSWorkspace.shared.activateFileViewerSelecting([url]); close() }
+                    Button { compress() } label: {
+                        Text(compressState ?? String(localized: "压缩")).font(.system(size: 11, weight: .medium))
+                            .padding(.horizontal, 7).frame(height: 22)
+                            .background(RoundedRectangle(cornerRadius: 6).fill(Color.primary.opacity(0.08)))
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(compressState != nil)
+                    .help(String(localized: "压成更小的 MP4（HEVC），画质基本不变，存在同一个目录，并复制到剪贴板"))
                     Button { exportGIF() } label: {
                         Text(gifState ?? "GIF").font(.system(size: 11, weight: .medium))
                             .padding(.horizontal, 7).frame(height: 22)
@@ -205,6 +214,26 @@ final class RecordingToast {
                     .background(RoundedRectangle(cornerRadius: 6).fill(Color.primary.opacity(0.08)))
             }
             .buttonStyle(.plain).help(help)
+        }
+
+        private func compress() {
+            hovering(true)
+            compressState = String(localized: "压缩中…")
+            Task {
+                do {
+                    let out = try await MediaConverter.compressVideo(url, box: nil, requireSmaller: true)
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.writeObjects([out as NSURL])
+                    let a = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize).map(Int64.init)
+                    let b = (try? out.resourceValues(forKeys: [.fileSizeKey]).fileSize).map(Int64.init)
+                    compressState = ConvertRow.change(from: a, to: b).map { String(localized: "\($0) 已复制") } ?? String(localized: "已复制")
+                    NSWorkspace.shared.activateFileViewerSelecting([out])
+                } catch MediaConverter.ConvertError.notSmaller {
+                    compressState = String(localized: "已经够小")
+                } catch {
+                    compressState = String(localized: "失败")
+                }
+            }
         }
 
         private func exportGIF() {

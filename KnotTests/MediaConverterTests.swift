@@ -1,4 +1,5 @@
 import Testing
+import AppKit
 import Foundation
 import AVFoundation
 import ImageIO
@@ -139,47 +140,90 @@ struct MediaConverterTests {
 
     // MARK: - 视频
 
-    @Test func movToMP4At720p() async throws {
+    /// 只换容器、不压缩：MOV → MP4，尺寸不变
+    @Test func movToMP4() async throws {
         let d = try tempDir()
         let src = d.appendingPathComponent("clip.mov")
-        try await Self.makeVideo(src, w: 1920, h: 1080, frames: 20)
-        let out = try await MediaConverter.convertVideo(src, target: .mp4720)
+        try await Self.makeVideo(src, w: 640, h: 360, frames: 20)
+        let out = try await MediaConverter.convertVideo(src, target: .mp4)
         #expect(out.lastPathComponent == "clip.mp4")
         let track = try #require(try await AVURLAsset(url: out).loadTracks(withMediaType: .video).first)
-        let size = try await track.load(.naturalSize)
-        #expect(max(size.width, size.height) <= 1280)
-        #expect(try await AVURLAsset(url: out).load(.duration).seconds > 0.5)
+        #expect(try await track.load(.naturalSize) == CGSize(width: 640, height: 360))
     }
 
-    @Test func hevcKeepsSize() async throws {
+    /// 压缩：硬件 HEVC、按质量编码；原尺寸
+    @Test func compressKeepsSizeAsHEVC() async throws {
         let d = try tempDir()
         let src = d.appendingPathComponent("rec.mp4")
         try await Self.makeVideo(src, w: 640, h: 360, frames: 20)
-        let out = try await MediaConverter.convertVideo(src, target: .hevc)
+        let out = try await MediaConverter.convertVideo(src, target: .compress, requireSmaller: false)
         #expect(out.lastPathComponent == "rec 2.mp4")
         let track = try #require(try await AVURLAsset(url: out).loadTracks(withMediaType: .video).first)
         let fmt = try #require(try await track.load(.formatDescriptions).first)
         #expect(CMFormatDescriptionGetMediaSubType(fmt) == kCMVideoCodecType_HEVC)
         #expect(try await track.load(.naturalSize) == CGSize(width: 640, height: 360))
+        #expect(try await AVURLAsset(url: out).load(.duration).seconds > 0.5)
     }
 
-    /// 视频转 GIF：多帧、循环播放、不超过最长边
+    /// 压缩 · 720p：缩到 1280×720 框里，保持比例
+    @Test func compressTo720p() async throws {
+        let d = try tempDir()
+        let src = d.appendingPathComponent("big.mov")
+        try await Self.makeVideo(src, w: 1920, h: 1080, frames: 15)
+        let out = try await MediaConverter.convertVideo(src, target: .compress720, requireSmaller: false)
+        let track = try #require(try await AVURLAsset(url: out).loadTracks(withMediaType: .video).first)
+        #expect(try await track.load(.naturalSize) == CGSize(width: 1280, height: 720))
+    }
+
+    /// 缩放尺寸：放进框里、保持比例、偶数、不放大；竖屏视频用竖的框
+    @Test func fitSize() {
+        #expect(MediaConverter.fit(CGSize(width: 1920, height: 1080), box: 720) == CGSize(width: 1280, height: 720))
+        #expect(MediaConverter.fit(CGSize(width: 1080, height: 1920), box: 720) == CGSize(width: 720, height: 1280))
+        #expect(MediaConverter.fit(CGSize(width: 1714, height: 1216), box: 1080) == CGSize(width: 1522, height: 1080))
+        #expect(MediaConverter.fit(CGSize(width: 640, height: 360), box: 1080) == CGSize(width: 640, height: 360))
+        #expect(MediaConverter.fit(CGSize(width: 641, height: 361), box: nil) == CGSize(width: 640, height: 360))
+    }
+
+    /// 压缩结果没明显变小（差不到 5%）就不要，原文件已经够小了
+    @Test func worthKeeping() {
+        #expect(MediaConverter.worthKeeping(original: 1000, output: 900))
+        #expect(!MediaConverter.worthKeeping(original: 1000, output: 960))
+        #expect(!MediaConverter.worthKeeping(original: 1000, output: 3000))
+    }
+
+    @Test func compressThrowsWhenNotSmaller() async throws {
+        let d = try tempDir()
+        let src = d.appendingPathComponent("tiny.mov")
+        try await Self.makeVideo(src, w: 64, h: 64, frames: 10)
+        // 64×64 纯色本来就只有几 KB，再压也省不下来
+        await #expect(throws: MediaConverter.ConvertError.notSmaller) {
+            try await MediaConverter.compressVideo(src, box: nil, requireSmaller: true, minimumSaving: 1.0)
+        }
+        let left = try FileManager.default.contentsOfDirectory(atPath: d.path)
+        #expect(left == ["tiny.mov"], "没要的结果要删掉：\(left)")
+    }
+
+    /// 视频转 GIF：帧率、最长边可选，循环播放
     @Test func videoToGIF() async throws {
         let d = try tempDir()
         let src = d.appendingPathComponent("demo.mov")
-        try await Self.makeVideo(src, w: 1280, h: 720, frames: 30)
-        let out = try await MediaConverter.convertVideo(src, target: .gif)
+        try await Self.makeVideo(src, w: 1280, h: 720, frames: 60)
+        let out = try await MediaConverter.convertVideo(src, target: .gif, gif: .init(fps: 5, maxEdge: 480))
         #expect(out.lastPathComponent == "demo.gif")
         let s = try #require(CGImageSourceCreateWithURL(out as CFURL, nil))
         #expect(CGImageSourceGetType(s) as String? == UTType.gif.identifier)
-        #expect(CGImageSourceGetCount(s) >= 8)
+        // 2 秒 × 5 帧
+        #expect((9...11).contains(CGImageSourceGetCount(s)), "\(CGImageSourceGetCount(s))")
         let p = try #require(CGImageSourceCopyPropertiesAtIndex(s, 0, nil) as? [CFString: Any])
-        #expect((p[kCGImagePropertyPixelWidth] as? Int ?? 0) <= MediaConverter.gifMaxEdge)
+        #expect(p[kCGImagePropertyPixelWidth] as? Int == 480)
+        #expect(p[kCGImagePropertyPixelHeight] as? Int == 270)
+        let frame = p[kCGImagePropertyGIFDictionary] as? [CFString: Any]
+        #expect(abs((frame?[kCGImagePropertyGIFDelayTime] as? Double ?? 0) - 0.2) < 0.01)
         let gif = (CGImageSourceCopyProperties(s, nil) as? [CFString: Any])?[kCGImagePropertyGIFDictionary] as? [CFString: Any]
         #expect(gif?[kCGImagePropertyGIFLoopCount] as? Int == 0)
     }
 
-    /// GIF 的抽帧时间：按帧率均匀取，不超过视频长度
+    /// GIF 的帧时间：按帧率均匀取，不超过视频长度
     @Test func gifFrameTimes() {
         let t = MediaConverter.gifFrameTimes(duration: 1.0, fps: 10)
         #expect(t.count == 10)
@@ -221,6 +265,21 @@ struct ConvertModelTests {
         #expect(ConvertRow.change(from: 0, to: 10) == nil)
     }
 
+    /// 压缩没变小：标成「已经够小」，不算失败
+    @Test func notSmallerIsSkipped() async throws {
+        let d = FileManager.default.temporaryDirectory.appendingPathComponent("knot-convert-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
+        let src = d.appendingPathComponent("tiny.mov")
+        try await MediaConverterTests.makeVideo(src, w: 64, h: 64, frames: 10)
+        let m = ConvertModel()
+        m.add([src])
+        #expect(m.videoTarget == .compress, "默认压缩")
+        m.minimumSaving = 1.0
+        await m.run()
+        if case .skipped = m.items[0].state {} else { Issue.record("\(m.items[0].state)") }
+        #expect(m.outputs.isEmpty)
+    }
+
     @Test func runConvertsAndReportsSizes() async throws {
         let d = FileManager.default.temporaryDirectory.appendingPathComponent("knot-convert-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
@@ -242,5 +301,30 @@ struct ConvertModelTests {
         if case .failed = m.items[1].state {} else { Issue.record("\(m.items[1].state)") }
         #expect(!m.running)
         #expect(m.outputs.count == 1)
+    }
+}
+
+/// 访达右键「服务 → 用 Knot 转换格式」
+@MainActor
+struct ConvertServiceTests {
+    @Test func providerPassesFiles() {
+        var got: [URL] = []
+        let p = ConvertService { got = $0 }
+        let pb = NSPasteboard(name: .init("knot-test-\(UUID().uuidString)"))
+        pb.clearContents()
+        pb.writeObjects([URL(fileURLWithPath: "/tmp/a.png") as NSURL, URL(fileURLWithPath: "/tmp/b.mov") as NSURL])
+        var err: NSString?
+        p.convertFiles(pb, userData: "", error: &err)
+        #expect(got.map(\.lastPathComponent) == ["a.png", "b.mov"])
+        #expect(err == nil)
+    }
+
+    /// Info.plist 里登记的服务名要和 provider 的方法名对得上，不然菜单点了没反应
+    @Test func infoPlistDeclaresService() throws {
+        let services = try #require(Bundle.main.object(forInfoDictionaryKey: "NSServices") as? [[String: Any]])
+        let s = try #require(services.first { $0["NSMessage"] as? String == "convertFiles" })
+        #expect(ConvertService.instancesRespond(to: NSSelectorFromString("convertFiles:userData:error:")))
+        #expect((s["NSSendFileTypes"] as? [String])?.contains("public.movie") == true)
+        #expect(s["NSRequiredContext"] != nil, "不写这一项，新服务默认是关着的")
     }
 }

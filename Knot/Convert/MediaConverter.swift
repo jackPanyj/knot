@@ -27,41 +27,52 @@ enum MediaConverter {
     }
 
     enum VideoTarget: String, CaseIterable, Identifiable, Sendable {
-        case mp4, mp41080, mp4720, hevc, gif
+        case compress, compress1080, compress720, mp4, gif
         var id: String { rawValue }
         var title: String {
             switch self {
-            case .mp4: String(localized: "MP4 · 原画质")
-            case .mp41080: String(localized: "MP4 · 1080p")
-            case .mp4720: String(localized: "MP4 · 720p")
-            case .hevc: String(localized: "MP4 · HEVC（体积更小）")
+            case .compress: String(localized: "压缩（推荐）")
+            case .compress1080: String(localized: "压缩 · 1080p")
+            case .compress720: String(localized: "压缩 · 720p")
+            case .mp4: String(localized: "转 MP4（不压缩）")
             case .gif: "GIF"
             }
         }
-        var preset: String {
+        /// 压缩时缩到的框（短边）；nil = 原尺寸
+        var box: Int? {
             switch self {
-            case .mp4, .gif: AVAssetExportPresetHighestQuality
-            case .mp41080: AVAssetExportPreset1920x1080
-            case .mp4720: AVAssetExportPreset1280x720
-            case .hevc: AVAssetExportPresetHEVCHighestQuality
+            case .compress1080: 1080
+            case .compress720: 720
+            default: nil
             }
         }
     }
 
-    enum ConvertError: LocalizedError {
-        case unreadable, cannotWrite, exportFailed(String)
+    /// 视频转 GIF 的帧率和最长边（Gifski 默认也是 10 帧）
+    struct GIFOptions: Equatable, Sendable {
+        var fps = 10
+        var maxEdge = 720
+        static let standard = GIFOptions()
+        static let fpsChoices = [5, 10, 15, 20]
+        static let edgeChoices = [480, 720, 960]
+    }
+
+    enum ConvertError: LocalizedError, Equatable {
+        case unreadable, cannotWrite, notSmaller, exportFailed(String)
         var errorDescription: String? {
             switch self {
             case .unreadable: String(localized: "读不出这个文件")
             case .cannotWrite: String(localized: "写不了这个格式")
+            case .notSmaller: String(localized: "已经够小了，压缩省不下空间")
             case .exportFailed(let m): String(localized: "转换失败：\(m)")
             }
         }
     }
 
-    /// GIF 的帧率和最长边：太大的 GIF 动辄几十 MB
-    static let gifFPS = 10
-    static let gifMaxEdge = 720
+    /// 压缩至少要省下这么多，不然留着原文件就好（Clop 也是压大了就丢掉）
+    static let defaultMinimumSaving = 0.05
+    /// 硬件编码按质量压（0～1），同 Clop 的 hevc_videotoolbox -q:v 40～50；录屏实测 -80%，文字看不出差别
+    static let compressQuality = 0.5
 
     static func kind(of url: URL) -> Kind? {
         guard let t = UTType(filenameExtension: url.pathExtension.lowercased()) else { return nil }
@@ -147,16 +158,32 @@ enum MediaConverter {
 
     // MARK: - 视频
 
-    static func convertVideo(_ url: URL, target: VideoTarget) async throws -> URL {
-        if target == .gif { return try await makeGIF(url) }
-        let asset = AVURLAsset(url: url)
-        guard let session = AVAssetExportSession(asset: asset, presetName: target.preset) else {
+    static func convertVideo(_ url: URL, target: VideoTarget, gif: GIFOptions = .standard, requireSmaller: Bool = true,
+                             minimumSaving: Double = defaultMinimumSaving) async throws -> URL {
+        switch target {
+        case .gif: return try await makeGIF(url, options: gif)
+        case .mp4: return try await remux(url)
+        case .compress, .compress1080, .compress720:
+            return try await compressVideo(url, box: target.box, requireSmaller: requireSmaller, minimumSaving: minimumSaving)
+        }
+    }
+
+    /// 只换成 MP4：能原样拷贝就拷贝，不重新编码
+    private static func remux(_ url: URL) async throws -> URL {
+        guard let session = AVAssetExportSession(asset: AVURLAsset(url: url), presetName: AVAssetExportPresetPassthrough) else {
             throw ConvertError.exportFailed(String(localized: "不支持这个文件"))
         }
         let out = outputURL(for: url, ext: "mp4")
         session.shouldOptimizeForNetworkUse = true
         do {
-            try await export(session, to: out)
+            if #available(macOS 15, *) {
+                try await session.export(to: out, as: .mp4)
+            } else {
+                session.outputURL = out
+                session.outputFileType = .mp4
+                await session.export()
+                if session.status != .completed { throw session.error ?? ConvertError.exportFailed(String(localized: "不支持这个文件")) }
+            }
         } catch {
             try? FileManager.default.removeItem(at: out)
             throw ConvertError.exportFailed(error.localizedDescription)
@@ -164,56 +191,202 @@ enum MediaConverter {
         return out
     }
 
-    private static func export(_ session: AVAssetExportSession, to out: URL) async throws {
-        if #available(macOS 15, *) {
-            try await session.export(to: out, as: .mp4)
-        } else {
-            session.outputURL = out
-            session.outputFileType = .mp4
-            await session.export()
-            if session.status != .completed {
-                throw session.error ?? ConvertError.exportFailed(String(localized: "不支持这个文件"))
+    /// 放进 box×(box*16/9) 的框里（竖屏就竖着放），保持比例、取偶数、不放大
+    static func fit(_ size: CGSize, box: Int?) -> CGSize {
+        var w = size.width, h = size.height
+        if let box, w > 0, h > 0 {
+            let short = Double(box), long = Double(box) * 16 / 9
+            let (bw, bh) = w >= h ? (long, short) : (short, long)
+            let k = min(1, bw / w, bh / h)
+            w = (w * k).rounded(); h = (h * k).rounded()
+        }
+        return CGSize(width: Double(Int(w) / 2 * 2), height: Double(Int(h) / 2 * 2))
+    }
+
+    static func worthKeeping(original: Int64, output: Int64, minimumSaving: Double = defaultMinimumSaving) -> Bool {
+        Double(output) < Double(original) * (1 - minimumSaving)
+    }
+
+    /// 压缩视频：AVAssetReader 解码（顺带按 preferredTransform 转正）→ 硬件 HEVC 按质量编码，声音转 AAC。
+    /// 预设（AVAssetExportSession）对录屏几乎压不动，所以自己编码。
+    static func compressVideo(_ url: URL, box: Int?, requireSmaller: Bool, minimumSaving: Double = defaultMinimumSaving) async throws -> URL {
+        let asset = AVURLAsset(url: url)
+        guard let video = try await asset.loadTracks(withMediaType: .video).first else { throw ConvertError.unreadable }
+        let (natural, transform, fps, range) = try await video.load(.naturalSize, .preferredTransform, .nominalFrameRate, .timeRange)
+        let shown = natural.applying(transform)
+        let src = CGSize(width: abs(shown.width), height: abs(shown.height))
+        let size = fit(src, box: box)
+        guard size.width >= 2, size.height >= 2 else { throw ConvertError.unreadable }
+        let audio = try await asset.loadTracks(withMediaType: .audio).first
+
+        let reader: AVAssetReader
+        do { reader = try AVAssetReader(asset: asset) } catch { throw ConvertError.unreadable }
+        // 只读视频轨道那段：文件总长可能比视频轨道长，读过头会卡住（Gifski #119）
+        reader.timeRange = range
+        let vOut = AVAssetReaderVideoCompositionOutput(videoTracks: [video], videoSettings: [
+            kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange])
+        vOut.videoComposition = try await AVVideoComposition.videoComposition(withPropertiesOf: asset)
+        vOut.alwaysCopiesSampleData = false
+        reader.add(vOut)
+
+        let out = outputURL(for: url, ext: "mp4")
+        let writer: AVAssetWriter
+        do { writer = try AVAssetWriter(outputURL: out, fileType: .mp4) } catch { throw ConvertError.cannotWrite }
+        writer.shouldOptimizeForNetworkUse = true
+        var props: [String: Any] = [AVVideoQualityKey: compressQuality, AVVideoMaxKeyFrameIntervalDurationKey: 4]
+        if fps > 0 { props[AVVideoExpectedSourceFrameRateKey] = fps }
+        let vIn = AVAssetWriterInput(mediaType: .video, outputSettings: [
+            AVVideoCodecKey: AVVideoCodecType.hevc,
+            AVVideoWidthKey: Int(size.width), AVVideoHeightKey: Int(size.height),
+            AVVideoScalingModeKey: AVVideoScalingModeResizeAspect,
+            AVVideoCompressionPropertiesKey: props,
+        ])
+        vIn.expectsMediaDataInRealTime = false
+        writer.add(vIn)
+        // 声音：读出来是 PCM，写成 AAC；读写两头都加得上才要（读了不写会把读取卡住）
+        var aOut: AVAssetReaderTrackOutput?
+        var aIn: AVAssetWriterInput?
+        if let audio {
+            let o = AVAssetReaderTrackOutput(track: audio, outputSettings: [AVFormatIDKey: kAudioFormatLinearPCM])
+            o.alwaysCopiesSampleData = false
+            let i = AVAssetWriterInput(mediaType: .audio, outputSettings: [
+                AVFormatIDKey: kAudioFormatMPEG4AAC, AVNumberOfChannelsKey: 2, AVSampleRateKey: 48_000, AVEncoderBitRateKey: 128_000])
+            i.expectsMediaDataInRealTime = false
+            if reader.canAdd(o), writer.canAdd(i) { reader.add(o); writer.add(i); aOut = o; aIn = i }
+        }
+
+        guard reader.startReading(), writer.startWriting() else {
+            discard(out)
+            throw ConvertError.exportFailed(reader.error?.localizedDescription ?? writer.error?.localizedDescription ?? "")
+        }
+        writer.startSession(atSourceTime: range.start)
+        // 声音和画面要同时喂，不然一边写满了会卡住另一边
+        var pairs: [(AVAssetReaderOutput, AVAssetWriterInput)] = [(vOut, vIn)]
+        if let aOut, let aIn { pairs.append((aOut, aIn)) }
+        await pump(pairs)
+        await writer.finishWriting()
+        guard reader.status == .completed, writer.status == .completed else {
+            discard(out)
+            throw ConvertError.exportFailed(writer.error?.localizedDescription ?? reader.error?.localizedDescription ?? "")
+        }
+        if requireSmaller {
+            let a = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+            let b = (try? out.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+            if !worthKeeping(original: Int64(a), output: Int64(b), minimumSaving: minimumSaving) {
+                discard(out)
+                throw ConvertError.notSmaller
             }
+        }
+        return out
+    }
+
+    /// 删掉不要的结果，连同写文件时系统留下的「名字.sb-xxxx」临时副本
+    static func discard(_ out: URL, fm: FileManager = .default) {
+        try? fm.removeItem(at: out)
+        let dir = out.deletingLastPathComponent()
+        let prefix = out.lastPathComponent + ".sb-"
+        for name in (try? fm.contentsOfDirectory(atPath: dir.path)) ?? [] where name.hasPrefix(prefix) {
+            try? fm.removeItem(at: dir.appendingPathComponent(name))
         }
     }
 
-    /// 抽帧时间：按帧率均匀取，最后一帧在视频结束之前
+    /// 每条轨道在自己的队列上边读边写，全部写完才返回
+    private static func pump(_ pairs: [(AVAssetReaderOutput, AVAssetWriterInput)]) async {
+        nonisolated(unsafe) let pairs = pairs
+        await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in
+            let group = DispatchGroup()
+            for (i, (output, input)) in pairs.enumerated() {
+                group.enter()
+                nonisolated(unsafe) var finished = false
+                input.requestMediaDataWhenReady(on: DispatchQueue(label: "knot.convert.track\(i)")) {
+                    guard !finished else { return }
+                    while input.isReadyForMoreMediaData {
+                        guard let buffer = output.copyNextSampleBuffer(), input.append(buffer) else {
+                            input.markAsFinished()
+                            finished = true
+                            group.leave()
+                            return
+                        }
+                    }
+                }
+            }
+            group.notify(queue: .global()) { c.resume() }
+        }
+    }
+
+    /// 帧时间：按帧率均匀取，最后一帧在视频结束之前
     static func gifFrameTimes(duration: Double, fps: Int) -> [Double] {
         guard duration > 0, fps > 0 else { return [0] }
         let n = max(1, Int((duration * Double(fps)).rounded(.down)))
         return (0..<n).map { Double($0) / Double(fps) }.filter { $0 < duration }
     }
 
-    static func makeGIF(_ url: URL) async throws -> URL {
+    /// 视频转 GIF：学 Gifski，用 AVAssetReader 一遍顺序读完（比逐帧跳着取快得多），
+    /// 视频合成按目标帧率出帧、顺带转正；只读视频轨道那段
+    static func makeGIF(_ url: URL, options: GIFOptions = .standard) async throws -> URL {
         let asset = AVURLAsset(url: url)
-        let duration = try await asset.load(.duration).seconds
-        guard duration.isFinite else { throw ConvertError.unreadable }
-        let gen = AVAssetImageGenerator(asset: asset)
-        gen.appliesPreferredTrackTransform = true
-        gen.maximumSize = CGSize(width: gifMaxEdge, height: gifMaxEdge)
-        let tol = CMTime(value: 1, timescale: CMTimeScale(gifFPS * 2))
-        gen.requestedTimeToleranceBefore = tol
-        gen.requestedTimeToleranceAfter = tol
+        guard let video = try await asset.loadTracks(withMediaType: .video).first else { throw ConvertError.unreadable }
+        let (natural, transform, range) = try await video.load(.naturalSize, .preferredTransform, .timeRange)
+        let shown = natural.applying(transform)
+        let src = CGSize(width: abs(shown.width), height: abs(shown.height))
+        let k = min(1, Double(options.maxEdge) / max(src.width, src.height, 1))
+        let w = max(2, Int((src.width * k).rounded())), h = max(2, Int((src.height * k).rounded()))
+        let fps = max(1, options.fps)
+        let times = gifFrameTimes(duration: range.duration.seconds, fps: fps)
 
-        let times = gifFrameTimes(duration: duration, fps: gifFPS)
+        let reader: AVAssetReader
+        do { reader = try AVAssetReader(asset: asset) } catch { throw ConvertError.unreadable }
+        reader.timeRange = range
+        let comp = try await AVVideoComposition.videoComposition(withPropertiesOf: asset)
+        let mutable = comp.mutableCopy() as! AVMutableVideoComposition
+        mutable.frameDuration = CMTime(value: 1, timescale: CMTimeScale(fps))
+        let vOut = AVAssetReaderVideoCompositionOutput(videoTracks: [video], videoSettings: [
+            kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA])
+        vOut.videoComposition = mutable
+        reader.add(vOut)
+
         let out = outputURL(for: url, ext: "gif")
         guard let dest = CGImageDestinationCreateWithURL(out as CFURL, UTType.gif.identifier as CFString, times.count, nil) else {
             throw ConvertError.cannotWrite
         }
         CGImageDestinationSetProperties(dest, [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFLoopCount: 0]] as CFDictionary)
-        let frameProps = [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFDelayTime: 1.0 / Double(gifFPS)]] as CFDictionary
-        // 帧数要和创建时说的一致：哪一帧取不出来就重复上一帧
+        let frameProps = [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFDelayTime: 1.0 / Double(fps)]] as CFDictionary
+        guard reader.startReading() else { throw ConvertError.unreadable }
+        let space = CGColorSpace(name: CGColorSpace.sRGB)!
         var last: CGImage?
-        for t in times {
+        var next = 0
+        // 合成器按帧率出帧；每个目标时间取它之前最近的一帧，帧数和创建时说的一致
+        while next < times.count, let sample = vOut.copyNextSampleBuffer() {
             try Task.checkCancellation()
-            if let image = try? await gen.image(at: CMTime(seconds: t, preferredTimescale: 600)).image { last = image }
-            guard let frame = last else { continue }
-            CGImageDestinationAddImage(dest, frame, frameProps)
+            guard let pb = CMSampleBufferGetImageBuffer(sample) else { continue }
+            let t = (CMSampleBufferGetPresentationTimeStamp(sample) - range.start).seconds
+            if let img = scaled(pb, w: w, h: h, space: space) { last = img }
+            while next < times.count, times[next] <= t + 0.5 / Double(fps), let frame = last {
+                CGImageDestinationAddImage(dest, frame, frameProps)
+                next += 1
+            }
         }
+        reader.cancelReading()
+        if let frame = last { while next < times.count { CGImageDestinationAddImage(dest, frame, frameProps); next += 1 } }
         guard last != nil, CGImageDestinationFinalize(dest) else {
             try? FileManager.default.removeItem(at: out)
             throw ConvertError.unreadable
         }
         return out
+    }
+
+    private static func scaled(_ pb: CVPixelBuffer, w: Int, h: Int, space: CGColorSpace) -> CGImage? {
+        CVPixelBufferLockBaseAddress(pb, .readOnly)
+        defer { CVPixelBufferUnlockBaseAddress(pb, .readOnly) }
+        guard let base = CVPixelBufferGetBaseAddress(pb),
+              let src = CGContext(data: base, width: CVPixelBufferGetWidth(pb), height: CVPixelBufferGetHeight(pb), bitsPerComponent: 8,
+                                  bytesPerRow: CVPixelBufferGetBytesPerRow(pb), space: space,
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue),
+              let full = src.makeImage(),
+              let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0, space: space,
+                                  bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return nil }
+        ctx.interpolationQuality = .high
+        ctx.draw(full, in: CGRect(x: 0, y: 0, width: w, height: h))
+        return ctx.makeImage()
     }
 }

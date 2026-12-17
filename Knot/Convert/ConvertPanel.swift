@@ -6,7 +6,8 @@ import UniformTypeIdentifiers
 @MainActor
 final class ConvertModel: ObservableObject {
     struct Item: Identifiable, Equatable {
-        enum State: Equatable { case waiting, working, done, failed(String) }
+        /// skipped：压缩省不下空间，没留结果（不算失败）
+        enum State: Equatable { case waiting, working, done, skipped(String), failed(String) }
         let id = UUID()
         let url: URL
         let kind: MediaConverter.Kind
@@ -23,7 +24,10 @@ final class ConvertModel: ObservableObject {
     @Published var imageFormat: MediaConverter.ImageFormat? = .jpeg
     @Published var quality = 0.8
     @Published var maxEdge: Int?
-    @Published var videoTarget: MediaConverter.VideoTarget = .mp4
+    @Published var videoTarget: MediaConverter.VideoTarget = .compress
+    @Published var gif = MediaConverter.GIFOptions.standard
+    /// 测试用：压缩至少要省下的比例
+    var minimumSaving = MediaConverter.defaultMinimumSaving
 
     static let edges = [3840, 2560, 1920, 1280, 800]
 
@@ -63,7 +67,7 @@ final class ConvertModel: ObservableObject {
         defer { running = false }
         if !pending { for i in items.indices { items[i].state = .waiting; items[i].output = nil; items[i].outputSize = nil } }
         let image = MediaConverter.ImageOptions(format: imageFormat, quality: quality, maxEdge: maxEdge)
-        let target = videoTarget
+        let target = videoTarget, gif = gif, saving = minimumSaving
         for i in items.indices where items[i].state == .waiting {
             items[i].state = .working
             let item = items[i]
@@ -71,11 +75,13 @@ final class ConvertModel: ObservableObject {
                 let out: URL
                 switch item.kind {
                 case .image: out = try await Task.detached { try MediaConverter.convertImage(item.url, options: image) }.value
-                case .video: out = try await MediaConverter.convertVideo(item.url, target: target)
+                case .video: out = try await MediaConverter.convertVideo(item.url, target: target, gif: gif, minimumSaving: saving)
                 }
                 items[i].output = out
                 items[i].outputSize = (try? out.resourceValues(forKeys: [.fileSizeKey]).fileSize).map(Int64.init)
                 items[i].state = .done
+            } catch MediaConverter.ConvertError.notSmaller {
+                items[i].state = .skipped(MediaConverter.ConvertError.notSmaller.localizedDescription)
             } catch {
                 items[i].state = .failed(error.localizedDescription)
             }
@@ -232,7 +238,20 @@ struct ConvertView: View {
                     Picker("", selection: $model.videoTarget) {
                         ForEach(MediaConverter.VideoTarget.allCases) { Text($0.title).tag($0) }
                     }
-                    .labelsHidden().frame(width: 220)
+                    .labelsHidden().fixedSize()
+                }
+                if model.videoTarget == .gif {
+                    HStack(spacing: 8) {
+                        Text("GIF").font(.system(size: 12)).foregroundStyle(.secondary).frame(width: 34, alignment: .leading)
+                        Picker("", selection: $model.gif.fps) {
+                            ForEach(MediaConverter.GIFOptions.fpsChoices, id: \.self) { Text("\($0) 帧/秒").tag($0) }
+                        }
+                        .labelsHidden().frame(width: 106)
+                        Picker("", selection: $model.gif.maxEdge) {
+                            ForEach(MediaConverter.GIFOptions.edgeChoices, id: \.self) { Text("最长 \($0)").tag($0) }
+                        }
+                        .labelsHidden().frame(width: 106)
+                    }
                 }
             }
         }
@@ -281,6 +300,7 @@ struct ConvertRow: View {
                     Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
                 }.buttonStyle(.borderless).help(String(localized: "在 Finder 中显示"))
             case .failed: Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+            case .skipped: Image(systemName: "equal.circle").foregroundStyle(.secondary).help(String(localized: "原文件已经够小，没有生成新文件"))
             case .waiting:
                 Button { remove(item.id) } label: { Image(systemName: "minus.circle").foregroundStyle(.secondary) }.buttonStyle(.borderless)
             }
@@ -300,6 +320,7 @@ struct ConvertRow: View {
                 }
             }
         case .failed(let m): Text(m).foregroundStyle(.orange)
+        case .skipped(let m): Text(m).foregroundStyle(.secondary)
         default: Text(ConvertRow.size(item.size)).foregroundStyle(.secondary)
         }
     }
@@ -314,5 +335,19 @@ struct ConvertRow: View {
 
     static func size(_ bytes: Int64?) -> String {
         bytes.map { ByteCountFormatter.string(fromByteCount: $0, countStyle: .file) } ?? "—"
+    }
+}
+
+/// 访达右键「服务 → 用 Knot 转换格式」（学 Gifski 的系统服务）：不用开启动器，也不用「控制访达」的权限。
+/// 方法名要和 Info.plist 里 NSServices 的 NSMessage 对上
+@MainActor
+final class ConvertService: NSObject {
+    private let open: ([URL]) -> Void
+    init(open: @escaping ([URL]) -> Void) { self.open = open }
+
+    @objc func convertFiles(_ pboard: NSPasteboard, userData: String, error: AutoreleasingUnsafeMutablePointer<NSString?>) {
+        let urls = pboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
+        knotLog("convert: service \(urls.count) files")
+        open(urls)
     }
 }

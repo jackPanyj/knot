@@ -8,10 +8,11 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 
 ### 新功能 · New
 
-- 格式转换：图片转 JPG / PNG / HEIC、压缩、缩小尺寸，视频转 MP4、压缩、转 GIF。在访达里选中文件，在启动器里搜「格式转换」「压缩图片」「heic」打开就会带上它们，也能直接把文件拖进窗口；结果存在原文件旁边，转完显示体积变化。只用系统自带能力，不需要 ffmpeg · New Convert window: turn images into JPG / PNG / HEIC, compress or resize them, and turn videos into MP4, compress them or make a GIF. Select files in Finder and search “convert”, “compress” or “heic” in the launcher to open it with them, or drop files onto it; results land next to the originals with the size change shown. Uses only what’s built into macOS, no ffmpeg needed
+- 格式转换：图片转 JPG / PNG / HEIC、压缩、缩小尺寸；视频压缩（用芯片的硬件编码，录屏通常能小八成、画质看不出差别，可选 1080p、720p）、转 MP4、转 GIF（可选帧率和尺寸）。在访达里右键选中的文件 →「服务」→「用 Knot 转换格式」，或在启动器里搜「格式转换」「压缩视频」「heic」打开，也能直接把文件拖进窗口；结果存在原文件旁边，转完显示体积变化，压缩省不下空间时不另存。只用系统自带能力，不需要 ffmpeg · New Convert window: turn images into JPG / PNG / HEIC, compress or resize them; compress videos with the hardware encoder (screen recordings usually shrink by about 80% with no visible loss, optionally to 1080p or 720p), turn them into MP4, or make a GIF with your choice of frame rate and size. Right-click files in Finder → Services → “Convert with Knot”, search “convert”, “compress” or “heic” in the launcher, or drop files onto the window. Results land next to the originals with the size change shown, and nothing is saved when compressing wouldn’t help. Uses only what’s built into macOS, no ffmpeg needed
 
 ### 改进 · Improved
 
+- 录屏完成的预览里多了「压缩」按钮：一键压成小得多的 MP4 并复制到剪贴板，方便发给别人 · The recording preview has a new Compress button that shrinks the video to a much smaller MP4 and copies it, ready to send
 - 录屏导出 GIF 不再需要装 ffmpeg：没装时用系统自带的方式转 · Exporting a recording as GIF no longer needs ffmpeg; without it Knot uses what’s built into macOS
 
 ### 修复 · Fixed
