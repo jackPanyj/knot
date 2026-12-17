@@ -19,7 +19,8 @@ struct AIQuotaCard: View {
             if let out = state?.output {
                 if out.pages.count == 1, let page = out.pages.first, (page.rows ?? []).contains(where: { $0.progress != nil }) {
                     // 只有一家：两个圆环并排，填满整张卡
-                    SingleProvider(page: page, color: Self.color(for: page.title ?? ""), showReset: fit.wide || fit.tall)
+                    SingleProvider(page: page, color: Self.color(for: page.title ?? ""), showReset: fit.wide || fit.tall,
+                                   maxRings: fit.wide ? 3 : 2)
                 } else {
                     VStack(alignment: .leading, spacing: fit.tall ? 16 : 10) {
                         ForEach(Array(out.pages.enumerated()), id: \.offset) { _, page in
@@ -36,17 +37,18 @@ struct AIQuotaCard: View {
     }
 }
 
-/// 只有一家时：标题一行，下面「5 小时」「本周」两个圆环
+/// 只有一家时：标题一行，下面「5 小时」「本周」两个圆环；宽卡片再放按模型算的（如 Fable），窄卡片放不下就只在详情里看
 private struct SingleProvider: View {
     let page: PluginOutput.Page
     let color: Color
     let showReset: Bool
+    let maxRings: Int
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             ProviderTitle(name: page.title ?? "", plan: page.value, color: color)
             HStack(spacing: 0) {
-                ForEach(Array((page.rows ?? []).enumerated()), id: \.offset) { _, row in
+                ForEach(Array((page.rows ?? []).filter { $0.progress != nil }.prefix(maxRings).enumerated()), id: \.offset) { _, row in
                     if let p = row.progress {
                         QuotaRing(label: row.label, value: row.value, reset: showReset ? row.detail : nil, progress: p,
                                   color: PluginColor.parse(row.tint) ?? color, warn: row.tint != nil)
@@ -80,7 +82,10 @@ private struct QuotaRing: View {
                     Text(label).font(.ks(size: 9.5)).foregroundStyle(.secondary)
                 }
             }
-            .frame(width: UIScale.s(68), height: UIScale.s(68))
+            // 三个圆环时小卡片放不下 68 点宽：按可用宽度缩小，最大 68
+            .frame(maxWidth: UIScale.s(68), maxHeight: UIScale.s(68))
+            .aspectRatio(1, contentMode: .fit)
+            .padding(.horizontal, 3)
             if let reset {
                 Text(reset).font(.ks(size: 10)).foregroundStyle(.secondary).lineLimit(1)
             }
