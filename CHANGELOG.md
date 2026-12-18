@@ -12,6 +12,10 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 
 ### 修复 · Fixed
 
+## 0.8.2 · 2026-12-18
+
+### 修复 · Fixed
+
 - 截图工具条的按钮整块都能点了，以前只有图标笔画能点中，点偏一点「复制」等按钮就没反应 · Screenshot toolbar buttons now respond anywhere inside the button, not just on the icon itself, so a slightly-off click on Copy and the others no longer does nothing
 
 ## 0.8.1 · 2026-12-18
