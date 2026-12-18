@@ -1,4 +1,5 @@
 import AppKit
+import Carbon.HIToolbox
 
 /// 把历史里的一条写回剪贴板，或者直接粘贴到当前 App
 @MainActor
@@ -33,6 +34,23 @@ enum Paster {
         write(item, store: store)
         guard Permissions.accessibility else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { sendCommandV() }
+    }
+
+    /// 模拟按一次组合键（knot.keystroke）。修饰键用 Carbon 的位（KeyCombo.modifiers）
+    static func send(_ combo: KeyCombo) {
+        var flags: CGEventFlags = []
+        if combo.modifiers & UInt32(cmdKey) != 0 { flags.insert(.maskCommand) }
+        if combo.modifiers & UInt32(optionKey) != 0 { flags.insert(.maskAlternate) }
+        if combo.modifiers & UInt32(controlKey) != 0 { flags.insert(.maskControl) }
+        if combo.modifiers & UInt32(shiftKey) != 0 { flags.insert(.maskShift) }
+        let src = CGEventSource(stateID: .combinedSessionState)
+        let key = CGKeyCode(combo.keyCode)
+        let down = CGEvent(keyboardEventSource: src, virtualKey: key, keyDown: true)
+        down?.flags = flags
+        let up = CGEvent(keyboardEventSource: src, virtualKey: key, keyDown: false)
+        up?.flags = flags
+        down?.post(tap: .cghidEventTap)
+        up?.post(tap: .cghidEventTap)
     }
 
     static func sendCommandV() {

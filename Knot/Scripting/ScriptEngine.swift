@@ -1,5 +1,6 @@
 import Foundation
 import JavaScriptCore
+import Carbon.HIToolbox
 
 /// 脚本能做的事（真实实现在 AppDelegate 里接上；测试里换成记录用的）
 struct ScriptActions {
@@ -8,6 +9,16 @@ struct ScriptActions {
     var moveWindow: (ScriptPlacement) -> Void = { _ in }
     var alert: (String) -> Void = { _ in }
     var log: (String) -> Void = { _ in }
+    /// knot.onModifier：开始监听修饰键的松开；没有辅助功能权限开不起来时返回 false
+    var startModifierWatch: (@escaping @MainActor (ModifierRelease) -> Void) -> Bool = { _ in true }
+    var stopModifierWatch: () -> Void = {}
+    /// knot.onClipboardChange：剪贴板一变就回调（不给内容）
+    var startClipboardWatch: (@escaping @MainActor () -> Void) -> Void = { _ in }
+    var stopClipboardWatch: () -> Void = {}
+    /// knot.keystroke / knot.paste：模拟按一次组合键；没有辅助功能权限返回 false
+    var keystroke: (KeyCombo) -> Bool = { _ in true }
+    /// 最前面 App 的 bundle ID
+    var frontApp: () -> String = { "" }
 }
 
 /// 跑 ~/.config/knot/init.js（像 Hammerspoon 的 init.lua）：启动和文件保存时从头执行一遍，
@@ -28,6 +39,8 @@ final class ScriptEngine: ObservableObject {
     private let reserved: () -> [KeyCombo: String]
     private var context: JSContext?
     private var sourceName = "init.js"
+    private var modifierHandlers: [(ModifierKey, JSValue)] = []
+    private var clipboardHandlers: [JSValue] = []
 
     init(actions: ScriptActions, register: @escaping (KeyCombo, String, @escaping () -> Void) -> Bool,
          unregisterAll: @escaping () -> Void, reserved: @escaping () -> [KeyCombo: String]) {
@@ -77,7 +90,29 @@ final class ScriptEngine: ObservableObject {
         let log: @convention(block) (JSValue) -> Void = { [weak self] text in
             MainActor.assumeIsolated { self?.actions.log(text.toString() ?? "") }
         }
+        let onModifier: @convention(block) (JSValue, JSValue) -> Void = { [weak self] key, fn in
+            MainActor.assumeIsolated { self?.addModifierHandler(key, fn) }
+        }
+        let onClipboardChange: @convention(block) (JSValue) -> Void = { [weak self] fn in
+            MainActor.assumeIsolated { self?.addClipboardHandler(fn) }
+        }
+        let paste: @convention(block) () -> Bool = { [weak self] in
+            MainActor.assumeIsolated {
+                self?.sendStroke(KeyCombo(keyCode: UInt32(kVK_ANSI_V), modifiers: UInt32(cmdKey)), call: "knot.paste") ?? false
+            }
+        }
+        let keystroke: @convention(block) (JSValue, JSValue) -> Bool = { [weak self] mods, key in
+            MainActor.assumeIsolated { self?.keystroke(mods, key) ?? false }
+        }
+        let frontApp: @convention(block) () -> String = { [weak self] in
+            MainActor.assumeIsolated { self?.actions.frontApp() ?? "" }
+        }
         knot.setObject(hotkey, forKeyedSubscript: "hotkey" as NSString)
+        knot.setObject(onModifier, forKeyedSubscript: "onModifier" as NSString)
+        knot.setObject(onClipboardChange, forKeyedSubscript: "onClipboardChange" as NSString)
+        knot.setObject(paste, forKeyedSubscript: "paste" as NSString)
+        knot.setObject(keystroke, forKeyedSubscript: "keystroke" as NSString)
+        knot.setObject(frontApp, forKeyedSubscript: "frontApp" as NSString)
         knot.setObject(openApp, forKeyedSubscript: "openApp" as NSString)
         knot.setObject(moveWindow, forKeyedSubscript: "moveWindow" as NSString)
         knot.setObject(alert, forKeyedSubscript: "alert" as NSString)
@@ -89,6 +124,10 @@ final class ScriptEngine: ObservableObject {
 
     private func reset() {
         unregisterAll()
+        if !modifierHandlers.isEmpty { actions.stopModifierWatch() }
+        if !clipboardHandlers.isEmpty { actions.stopClipboardWatch() }
+        modifierHandlers = []
+        clipboardHandlers = []
         hotkeyCount = 0
         error = nil
         context = nil
@@ -96,15 +135,35 @@ final class ScriptEngine: ObservableObject {
 
     // MARK: knot.* 的实现
 
-    private func addHotkey(_ mods: JSValue, _ key: JSValue, _ fn: JSValue) {
-        let modifiers: [String]
+    /// 修饰键参数：数组，或者 "cmd+alt" 这样的字符串
+    private func modifierNames(_ mods: JSValue) -> [String] {
         if mods.isString {
-            modifiers = (mods.toString() ?? "").split(separator: "+").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
-        } else if mods.isArray {
-            modifiers = (mods.toArray() ?? []).compactMap { $0 as? String }
-        } else {
-            modifiers = []
+            return (mods.toString() ?? "").split(separator: "+").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
         }
+        if mods.isArray { return (mods.toArray() ?? []).compactMap { $0 as? String } }
+        return []
+    }
+
+    /// knot.keystroke("cmd+shift", "t")，不带修饰键时也可以只写键：knot.keystroke("return")
+    private func keystroke(_ mods: JSValue, _ key: JSValue) -> Bool {
+        let single = key.isUndefined
+        let modifiers = single ? [] : modifierNames(mods)
+        let keyName = (single ? mods : key).toString() ?? ""
+        guard let combo = KeyCombo.parseStroke(modifiers: modifiers, key: keyName) else {
+            fail(String(localized: "knot.keystroke：不认识的按键 \((modifiers + [keyName]).joined(separator: "+"))"))
+            return false
+        }
+        return sendStroke(combo, call: "knot.keystroke")
+    }
+
+    private func sendStroke(_ combo: KeyCombo, call: String) -> Bool {
+        if actions.keystroke(combo) { return true }
+        fail(String(localized: "\(call)：需要辅助功能权限（系统设置 → 隐私与安全性 → 辅助功能，勾上 Knot）"))
+        return false
+    }
+
+    private func addHotkey(_ mods: JSValue, _ key: JSValue, _ fn: JSValue) {
+        let modifiers = modifierNames(mods)
         let keyName = key.toString() ?? ""
         guard let combo = KeyCombo.parse(modifiers: modifiers, key: keyName) else {
             fail(String(localized: "knot.hotkey：不认识的快捷键 \(modifiers.joined(separator: "+")) + \(keyName)"))
@@ -125,6 +184,50 @@ final class ScriptEngine: ObservableObject {
         } else {
             fail(String(localized: "knot.hotkey：\(combo.display) 被别的 App 占用了"))
         }
+    }
+
+    /// knot.onModifier("rightCmd", e => ...)：松开时回调，e = { key, held（秒）, alone }
+    private func addModifierHandler(_ key: JSValue, _ fn: JSValue) {
+        let name = key.isString ? key.toString() ?? "" : ""
+        guard let modifier = ModifierKey(name: name) else {
+            fail(String(localized: "knot.onModifier：不认识的修饰键 \(name)（可选 \(ModifierKey.nameList)）"))
+            return
+        }
+        guard fn.isObject else {
+            fail(String(localized: "knot.onModifier：第二个参数要是函数（\(name)）"))
+            return
+        }
+        let first = modifierHandlers.isEmpty
+        modifierHandlers.append((modifier, fn))
+        guard first else { return }
+        let ok = actions.startModifierWatch { [weak self] release in self?.modifierReleased(release) }
+        if !ok {
+            modifierHandlers = []
+            fail(String(localized: "knot.onModifier：需要辅助功能权限（系统设置 → 隐私与安全性 → 辅助功能，勾上 Knot）"))
+        }
+    }
+
+    private func modifierReleased(_ release: ModifierRelease) {
+        for (key, fn) in modifierHandlers where key == release.key {
+            let event: [String: Any] = ["key": release.key.rawValue, "held": release.held, "alone": release.alone]
+            _ = fn.call(withArguments: [event])
+        }
+    }
+
+    /// knot.onClipboardChange(c => ...)：c = { app }，剪贴板变化时最前面的 App。不给剪贴板内容
+    private func addClipboardHandler(_ fn: JSValue) {
+        guard fn.isObject else {
+            fail(String(localized: "knot.onClipboardChange：参数要是函数"))
+            return
+        }
+        let first = clipboardHandlers.isEmpty
+        clipboardHandlers.append(fn)
+        if first { actions.startClipboardWatch { [weak self] in self?.clipboardChanged() } }
+    }
+
+    private func clipboardChanged() {
+        let event: [String: Any] = ["app": actions.frontApp()]
+        for fn in clipboardHandlers { _ = fn.call(withArguments: [event]) }
     }
 
     private func openApp(_ app: JSValue, _ opts: JSValue) {
@@ -189,14 +292,31 @@ final class ScriptEngine: ObservableObject {
     //   width / height：占主屏可用区域的比例，0.1～1
     // knot.alert("文字")   屏幕上弹个小提示
     // knot.log("文字")     写进 Knot 的日志
+    // knot.onModifier(修饰键, e => ...)   单独按一下修饰键：松开时回调
+    //   修饰键要分左右："rightCmd" "rightOption" "rightCtrl" "rightShift" "leftCmd"……，还有 "fn"（🌐 键）
+    //   e.held 按了几秒，e.alone 按住期间没按别的键、没点鼠标
+    // knot.onClipboardChange(c => ...)   剪贴板变了就回调；c.app 是当时最前面 App 的 bundle ID（不给剪贴板内容）
+    // knot.paste()      模拟按 ⌘V
+    // knot.keystroke(修饰键, 键)   模拟按一次组合键，比如 knot.keystroke("cmd+shift", "t")；单个键可以只写键：knot.keystroke("return")
+    // knot.frontApp()   最前面 App 的 bundle ID
     //
-    // 摆放窗口需要辅助功能权限（系统设置 → 隐私与安全性 → 辅助功能，勾上 Knot）。
+    // 摆放窗口、onModifier、paste、keystroke 需要辅助功能权限（系统设置 → 隐私与安全性 → 辅助功能，勾上 Knot）。
 
     // const hyper = "hyper"   // 比如用 Karabiner 把 Caps Lock 改成 ⌘⌥⌃⇧
     // knot.hotkey(hyper, "T", () => knot.openApp("Terminal", { at: "topRight", width: 0.5, height: 0.6 }))
     // knot.hotkey(["ctrl", "alt"], "left", () => knot.moveWindow({ at: "left" }))
     // knot.hotkey(["ctrl", "alt"], "right", () => knot.moveWindow({ at: "right" }))
     // knot.hotkey(["ctrl", "alt"], "return", () => knot.moveWindow({ at: "center", width: 1, height: 1 }))
+    //
+    // 在终端里用 Claude 的 quick write 语音输入：它不往终端里打字、只放进剪贴板，这里替它粘贴
+    // const terminals = ["com.apple.Terminal", "com.googlecode.iterm2", "com.mitchellh.ghostty"]
+    // let armedUntil = 0
+    // knot.onModifier("rightCmd", e => { if (e.alone && e.held > 0.3) armedUntil = Date.now() + 8000 })
+    // knot.onClipboardChange(c => {
+    //   if (Date.now() > armedUntil) return
+    //   armedUntil = 0
+    //   if (terminals.includes(c.app)) knot.paste()
+    // })
 
     """
 }

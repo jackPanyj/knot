@@ -125,12 +125,30 @@ knot.hotkey(["ctrl", "alt"], "left", () => knot.moveWindow({ at: "left" }))
 | `knot.moveWindow({ at, width, height })` | Places the frontmost window. |
 | `knot.alert("text")` | Shows a short message on screen. |
 | `knot.log("text")` | Writes to Knot's log. |
+| `knot.onModifier(key, fn)` | Calls you back when a modifier key is pressed and released on its own. Name the side: `"rightCmd"` `"rightOption"` `"rightCtrl"` `"rightShift"` `"leftCmd"` and so on, plus `"fn"` (the 🌐 key), which has no sides. The function gets `{ key, held, alone }`: `held` is how many seconds it was held, `alone` means no other key or mouse click happened meanwhile. Needs Accessibility access. |
+| `knot.onClipboardChange(fn)` | Calls you back when the clipboard changes. The function gets `{ app }`, the bundle ID of the frontmost app at that moment. The clipboard contents are not passed to the script. |
+| `knot.paste()` | Presses ⌘V to paste the clipboard into the current field. Needs Accessibility access. |
+| `knot.keystroke(modifiers, key)` | Presses a key combination once, such as `knot.keystroke("cmd+shift", "t")`. Modifiers are written as in `knot.hotkey` and can be left out: a single key is just `knot.keystroke("return")`. Needs Accessibility access. |
+| `knot.frontApp()` | Returns the bundle ID of the frontmost app. |
 
 `at` is one of `topLeft`, `topRight`, `top` (top center), `center`, `left`, `right` (against the edge, vertically centered). `width` / `height` are shares of the main display's usable area (0.1–1); `left` / `right` default to full height and everything else to 50%. Windows always go to the main display (the one with the menu bar). Placing windows needs Accessibility permission. If the window is on another desktop, Knot switches to that desktop and places it there rather than bringing it over.
 
+**Voice input in a terminal**: quick write in the Claude desktop app (hold Right ⌘ by default, or fn, and talk) doesn't type into terminals; it only puts the text on the clipboard. This makes Knot paste it for you: after Right ⌘ is held on its own for more than 0.3 seconds and released, if the clipboard changes within 8 seconds while a terminal is frontmost, Knot pastes once. It only fills the field and never presses Return.
+
+```js
+const terminals = ["com.apple.Terminal", "com.googlecode.iterm2", "com.mitchellh.ghostty"]
+let armedUntil = 0
+knot.onModifier("rightCmd", e => { if (e.alone && e.held > 0.3) armedUntil = Date.now() + 8000 })
+knot.onClipboardChange(c => {
+  if (Date.now() > armedUntil) return
+  armedUntil = 0
+  if (terminals.includes(c.app)) knot.paste()
+})
+```
+
 **Hyper key**: Settings → Script has a "Use Caps Lock as a Hyper key" switch (off by default). With it on, holding Caps Lock while pressing another key acts like holding ⌘⌥⌃⇧, and Caps Lock alone no longer toggles capitals. It uses the built-in `hidutil` to turn Caps Lock into F18, then adds the four modifiers to other keys while F18 is held: no driver, but it needs Accessibility permission. Knot restores Caps Lock when it quits. Don't use it together with a Karabiner rule for Caps Lock.
 
-**What `knot.*` is**: these functions come from Knot, not from JavaScript, and only exist while Knot runs `init.js` (in a browser or Node you'd get `knot is not defined`). Before running the script Knot puts a `knot` object into it, backed by Knot's Swift code: `knot.hotkey` registers through the system's global hotkey API (the same one Knot's screenshot and launcher hotkeys use, no Accessibility permission needed) and calls your function when pressed; `knot.openApp` / `knot.moveWindow` move windows through the Accessibility API.
+**What `knot.*` is**: these functions come from Knot, not from JavaScript, and only exist while Knot runs `init.js` (in a browser or Node you'd get `knot is not defined`). Before running the script Knot puts a `knot` object into it, backed by Knot's Swift code: `knot.hotkey` registers through the system's global hotkey API (the same one Knot's screenshot and launcher hotkeys use, no Accessibility permission needed) and calls your function when pressed; `knot.openApp` / `knot.moveWindow` move windows through the Accessibility API; `knot.onModifier` watches keys with Accessibility permission (read only, every event passes through unchanged), and `knot.paste` / `knot.keystroke` press keys.
 
 **Coming from Hammerspoon**: same idea, in JavaScript instead of Lua, with far fewer calls.
 
@@ -142,6 +160,10 @@ knot.hotkey(["ctrl", "alt"], "left", () => knot.moveWindow({ at: "left" }))
 | Your own function: open the app + `win:setFrame(...)` | `knot.openApp(id, { at: "topRight", width: 0.5, height: 0.5 })` |
 | `hs.window.focusedWindow():setFrame(...)` | `knot.moveWindow({ at: "left" })` |
 | `hs.alert.show("…")` | `knot.alert("…")` |
+| `hs.eventtap` watching a lone modifier | `knot.onModifier("rightCmd", fn)` |
+| Polling `hs.pasteboard.changeCount()` | `knot.onClipboardChange(fn)` |
+| `hs.eventtap.keyStroke({"cmd"}, "v")` | `knot.keystroke("cmd", "v")` (or `knot.paste()`) |
+| `hs.application.frontmostApplication():bundleID()` | `knot.frontApp()` |
 | `print("…")` | `knot.log("…")` (see `~/Library/Logs/Knot/knot.log`) |
 | `hs.pathwatcher` + `hs.reload` | Nothing to write: saving reloads it |
 

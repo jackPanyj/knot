@@ -305,6 +305,22 @@
         }
       }
     },
+    "%@：需要辅助功能权限（系统设置 → 隐私与安全性 → 辅助功能，勾上 Knot）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: needs Accessibility access (System Settings → Privacy & Security → Accessibility, turn on Knot)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@：需要辅助功能权限（系统设置 → 隐私与安全性 → 辅助功能，勾上 Knot）"
+          }
+        }
+      }
+    },
     "%lld 个文件": {
       "localizations": {
         "en": {
@@ -1401,6 +1417,86 @@
           "stringUnit": {
             "state": "translated",
             "value": "knot.hotkey：第三个参数要是函数（%@）"
+          }
+        }
+      }
+    },
+    "knot.keystroke：不认识的按键 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "knot.keystroke: unknown key %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "knot.keystroke：不认识的按键 %@"
+          }
+        }
+      }
+    },
+    "knot.onClipboardChange：参数要是函数": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "knot.onClipboardChange: the argument must be a function"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "knot.onClipboardChange：参数要是函数"
+          }
+        }
+      }
+    },
+    "knot.onModifier：不认识的修饰键 %@（可选 %@）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "knot.onModifier: unknown modifier key %@ (options: %@)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "knot.onModifier：不认识的修饰键 %@（可选 %@）"
+          }
+        }
+      }
+    },
+    "knot.onModifier：第二个参数要是函数（%@）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "knot.onModifier: the second argument must be a function (%@)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "knot.onModifier：第二个参数要是函数（%@）"
+          }
+        }
+      }
+    },
+    "knot.onModifier：需要辅助功能权限（系统设置 → 隐私与安全性 → 辅助功能，勾上 Knot）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "knot.onModifier: needs Accessibility access (System Settings → Privacy & Security → Accessibility, turn on Knot)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "knot.onModifier：需要辅助功能权限（系统设置 → 隐私与安全性 → 辅助功能，勾上 Knot）"
           }
         }
       }

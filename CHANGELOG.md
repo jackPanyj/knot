@@ -8,6 +8,8 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 
 ### 新功能 · New
 
+- 脚本新增 `knot.onModifier`（单独按一下右 ⌘、fn 等修饰键时回调）、`knot.onClipboardChange`、`knot.paste`、`knot.keystroke`（模拟任意组合键）、`knot.frontApp`；README 附了一段让 Claude quick write 在终端里也能直接输入的例子 · Scripts gain `knot.onModifier` (called when a modifier such as Right ⌘ or fn is pressed on its own), `knot.onClipboardChange`, `knot.paste`, `knot.keystroke` (presses any key combination) and `knot.frontApp`; the README includes a recipe that makes Claude's quick write type into terminals too
+
 ### 改进 · Improved
 
 ### 修复 · Fixed

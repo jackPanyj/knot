@@ -49,6 +49,16 @@ extension KeyCombo {
     /// 脚本里的写法：修饰键 ["cmd", "alt", "ctrl", "shift"]（或 "hyper" = 四个都按）+ 键名（"L"、"space"、"left"、"f5"…）。
     /// 和录快捷键的规矩一样：至少带 ⌘ ⌥ ⌃ 之一，F 键可以单独用
     static func parse(modifiers: [String], key: String) -> KeyCombo? {
+        guard let combo = parseStroke(modifiers: modifiers, key: key) else { return nil }
+        let code = Int(combo.keyCode), mods = Int(combo.modifiers)
+        let isFunctionKey = [kVK_F1, kVK_F2, kVK_F3, kVK_F4, kVK_F5, kVK_F6, kVK_F7, kVK_F8, kVK_F9, kVK_F10,
+                             kVK_F11, kVK_F12, kVK_F13, kVK_F14, kVK_F15, kVK_F16, kVK_F17, kVK_F18, kVK_F19].contains(code)
+        guard mods & (cmdKey | optionKey | controlKey) != 0 || isFunctionKey else { return nil }
+        return combo
+    }
+
+    /// 模拟按键用（knot.keystroke）：和 parse 一样认名字，但修饰键可以不带，比如单按回车
+    static func parseStroke(modifiers: [String], key: String) -> KeyCombo? {
         var mods = 0
         for m in modifiers {
             switch m.lowercased() {
@@ -61,9 +71,6 @@ extension KeyCombo {
             }
         }
         guard let code = keyCode(named: key) else { return nil }
-        let isFunctionKey = [kVK_F1, kVK_F2, kVK_F3, kVK_F4, kVK_F5, kVK_F6, kVK_F7, kVK_F8, kVK_F9, kVK_F10,
-                             kVK_F11, kVK_F12, kVK_F13, kVK_F14, kVK_F15, kVK_F16, kVK_F17, kVK_F18, kVK_F19].contains(Int(code))
-        guard mods & (cmdKey | optionKey | controlKey) != 0 || isFunctionKey else { return nil }
         return KeyCombo(keyCode: code, modifiers: UInt32(mods))
     }
 

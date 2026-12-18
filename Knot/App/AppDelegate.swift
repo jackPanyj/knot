@@ -14,6 +14,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var script: ScriptEngine?
     private var scriptWatcher: ScriptWatcher?
     private let hyperKey = HyperKeyController()
+    private let modifierWatcher = ModifierWatcher()
+    private let pasteboardWatcher = PasteboardChangeWatcher()
     private let keepAwake = KeepAwake()
     private var convertService: ConvertService?
     private lazy var captions = MeetingCaptions(settings: settings)
@@ -192,6 +194,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         actions.moveWindow = { WindowMover.moveFrontmost($0) }
         actions.alert = { ScriptAlert.show($0) }
         actions.log = { knotLog("script: \($0)") }
+        actions.startModifierWatch = { [modifierWatcher] in modifierWatcher.start($0) }
+        actions.stopModifierWatch = { [modifierWatcher] in modifierWatcher.stop() }
+        actions.startClipboardWatch = { [pasteboardWatcher] in pasteboardWatcher.start($0) }
+        actions.stopClipboardWatch = { [pasteboardWatcher] in pasteboardWatcher.stop() }
+        actions.keystroke = { combo in
+            guard Permissions.accessibility else { return false }
+            Paster.send(combo)
+            return true
+        }
+        actions.frontApp = { NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? "" }
         let engine = ScriptEngine(actions: actions,
                                   register: { [scriptHotkeys] combo, label, handler in scriptHotkeys.register(combo, label: label, handler: handler) },
                                   unregisterAll: { [scriptHotkeys] in scriptHotkeys.unregisterAll() },

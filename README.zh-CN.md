@@ -125,12 +125,30 @@ knot.hotkey(["ctrl", "alt"], "left", () => knot.moveWindow({ at: "left" }))
 | `knot.moveWindow({ at, width, height })` | 摆放当前最前面的窗口。 |
 | `knot.alert("文字")` | 屏幕上弹个小提示。 |
 | `knot.log("文字")` | 写进 Knot 的日志。 |
+| `knot.onModifier(修饰键, 函数)` | 单独按一下某个修饰键，松开时回调。修饰键要分左右：`"rightCmd"` `"rightOption"` `"rightCtrl"` `"rightShift"` `"leftCmd"` 等，还有不分左右的 `"fn"`（🌐 键）；函数拿到 `{ key, held, alone }`，`held` 是按了几秒，`alone` 表示按住期间没按别的键、没点鼠标。需要辅助功能权限。 |
+| `knot.onClipboardChange(函数)` | 剪贴板变了就回调，函数拿到 `{ app }`，是当时最前面 App 的 bundle ID。不把剪贴板内容交给脚本。 |
+| `knot.paste()` | 模拟按 ⌘V，把剪贴板贴到当前输入框。需要辅助功能权限。 |
+| `knot.keystroke(修饰键, 键)` | 模拟按一次组合键，比如 `knot.keystroke("cmd+shift", "t")`；修饰键写法同 `knot.hotkey`，可以不带，单个键直接写 `knot.keystroke("return")`。需要辅助功能权限。 |
+| `knot.frontApp()` | 返回最前面 App 的 bundle ID。 |
 
 `at` 可选 `topLeft`、`topRight`、`top`（贴顶居中）、`center`、`left`、`right`（贴边、纵向居中）；`width` / `height` 是占主屏可用区域的比例（0.1～1），`left` / `right` 默认高度占满，其他默认 50%。窗口一律摆到主屏（菜单栏所在那块）。摆放窗口需要辅助功能权限。窗口在别的桌面时，会切到那个桌面再摆好，不会把窗口搬到当前桌面。
 
+**在终端里用语音输入**：Claude 桌面版的 quick write（默认按住右 ⌘ 说话，也能改成 fn）不往终端里打字，只把文字放进剪贴板。下面这段让 Knot 替它粘贴：单独按住右 ⌘ 超过 0.3 秒再松开，接下来 8 秒内剪贴板变了，并且最前面是终端，就贴一次。只贴进输入框，不按回车。
+
+```js
+const terminals = ["com.apple.Terminal", "com.googlecode.iterm2", "com.mitchellh.ghostty"]
+let armedUntil = 0
+knot.onModifier("rightCmd", e => { if (e.alone && e.held > 0.3) armedUntil = Date.now() + 8000 })
+knot.onClipboardChange(c => {
+  if (Date.now() > armedUntil) return
+  armedUntil = 0
+  if (terminals.includes(c.app)) knot.paste()
+})
+```
+
 **Hyper 键**：设置 → 脚本 里有个「把 Caps Lock 当 Hyper 键」开关（默认关）。打开后按住 Caps Lock 再按别的键，相当于同时按住 ⌘⌥⌃⇧，单独按 Caps Lock 不再切换大小写。原理是用系统自带的 `hidutil` 把 Caps Lock 改成 F18，再在按住 F18 时给其他键加上四个修饰键，不装驱动，需要辅助功能权限；Knot 退出时会把 Caps Lock 还原。和 Karabiner 改 Caps Lock 的规则不要同时开。
 
-**`knot.*` 是什么**：这几个函数是 Knot 自己提供的，不是 JavaScript 自带的，只在 Knot 运行 `init.js` 时存在（拿到浏览器或 Node 里会报 `knot is not defined`）。Knot 执行脚本前往里面放一个 `knot` 对象，函数背后是 Knot 的 Swift 代码：`knot.hotkey` 用系统的全局快捷键接口注册（和截图、启动器的快捷键同一套，不需要辅助功能权限），按下时再调用你传进来的函数；`knot.openApp` / `knot.moveWindow` 用辅助功能接口挪窗口。
+**`knot.*` 是什么**：这几个函数是 Knot 自己提供的，不是 JavaScript 自带的，只在 Knot 运行 `init.js` 时存在（拿到浏览器或 Node 里会报 `knot is not defined`）。Knot 执行脚本前往里面放一个 `knot` 对象，函数背后是 Knot 的 Swift 代码：`knot.hotkey` 用系统的全局快捷键接口注册（和截图、启动器的快捷键同一套，不需要辅助功能权限），按下时再调用你传进来的函数；`knot.openApp` / `knot.moveWindow` 用辅助功能接口挪窗口；`knot.onModifier` 用辅助功能权限监听按键（只看不改，事件原样放行），`knot.paste` / `knot.keystroke` 模拟按键。
 
 **从 Hammerspoon 搬过来**：思路一样，只是语言从 Lua 换成 JavaScript，接口少得多。
 
@@ -142,6 +160,10 @@ knot.hotkey(["ctrl", "alt"], "left", () => knot.moveWindow({ at: "left" }))
 | 自己写函数：开 App + `win:setFrame(...)` | `knot.openApp(id, { at: "topRight", width: 0.5, height: 0.5 })` |
 | `hs.window.focusedWindow():setFrame(...)` | `knot.moveWindow({ at: "left" })` |
 | `hs.alert.show("…")` | `knot.alert("…")` |
+| `hs.eventtap` 监听单独按修饰键 | `knot.onModifier("rightCmd", fn)` |
+| `hs.pasteboard.changeCount()` 轮询 | `knot.onClipboardChange(fn)` |
+| `hs.eventtap.keyStroke({"cmd"}, "v")` | `knot.keystroke("cmd", "v")`（或 `knot.paste()`） |
+| `hs.application.frontmostApplication():bundleID()` | `knot.frontApp()` |
 | `print("…")` | `knot.log("…")`（看 `~/Library/Logs/Knot/knot.log`） |
 | `hs.pathwatcher` + `hs.reload` | 不用写，保存就自动重载 |
 
