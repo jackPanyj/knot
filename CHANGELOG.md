@@ -12,6 +12,8 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 
 ### 修复 · Fixed
 
+- 启动器和翻译窗口开在白色网页上时整块发灰、字看不清：毛玻璃上加了一层深色 · The launcher and translation window no longer turn washed-out gray over white pages: the frosted background now has a dark tint
+
 ## 0.7.0 · 2026-12-17
 
 ### 新功能 · New

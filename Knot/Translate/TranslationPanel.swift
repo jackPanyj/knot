@@ -144,7 +144,7 @@ struct TranslationPanelView: View {
             content.frame(maxWidth: .infinity, maxHeight: .infinity)
             footer
         }
-        .background { if material { VisualEffectBackground() } else { Color(white: 0.13) } }
+        .background { if material { FrostedBackground() } else { Color(white: 0.13) } }
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.primary.opacity(0.12), lineWidth: 1))
     }

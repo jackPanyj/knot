@@ -52,6 +52,19 @@ struct VisualEffectBackground: NSViewRepresentable {
     func updateNSView(_ v: NSVisualEffectView, context: Context) {}
 }
 
+/// 深色毛玻璃：毛玻璃上再叠一层深色。只有毛玻璃的话，背后是白色网页时整块会发灰、白字看不清（同 Raycast 的做法）
+struct FrostedBackground: View {
+    nonisolated static let tintWhite = 0.08
+    nonisolated static let tintOpacity = 0.6
+
+    var body: some View {
+        ZStack {
+            VisualEffectBackground()
+            Color(white: Self.tintWhite).opacity(Self.tintOpacity)
+        }
+    }
+}
+
 /// 按键提示：↩、esc、⌘1 之类
 struct KeyCap: View {
     var text: String
@@ -92,7 +105,7 @@ struct LauncherView<Home: View, Detail: View>: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             footer
         }
-        .background { if material { VisualEffectBackground() } else { Color(white: 0.13) } }
+        .background { if material { FrostedBackground() } else { Color(white: 0.13) } }
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.primary.opacity(0.12), lineWidth: 1))
     }
