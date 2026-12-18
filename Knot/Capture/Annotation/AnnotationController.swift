@@ -7,7 +7,7 @@ final class AnnotationController: ObservableObject {
     unowned let session: CaptureSession
     private weak var overlay: OverlayWindow?
     private lazy var canvas = AnnotationCanvas(controller: self)
-    private var toolbar: NSHostingView<AnnotationToolbar>?
+    private var toolbar: ToolbarHostingView<AnnotationToolbar>?
 
     @Published var tool: Tool? { didSet { toolChanged() } }
     @Published var color: RGBA = .red { didSet { restyleSelected() } }
@@ -43,7 +43,7 @@ final class AnnotationController: ObservableObject {
         self.session = session
         self.overlay = overlay
         overlay.contentView?.addSubview(canvas)
-        let bar = NSHostingView(rootView: AnnotationToolbar(controller: self))
+        let bar = ToolbarHostingView(rootView: AnnotationToolbar(controller: self))
         toolbar = bar
         overlay.contentView?.addSubview(bar)
         layout()

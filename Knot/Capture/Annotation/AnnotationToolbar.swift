@@ -75,12 +75,19 @@ struct AnnotationToolbar: View {
                 .foregroundStyle(active ? Color.accentColor : tint.opacity(disabled ? 0.3 : 0.9))
                 .frame(width: 26, height: 24)
                 .background(RoundedRectangle(cornerRadius: 5).fill(active ? Color.white.opacity(0.15) : .clear))
+                // 整个方块都能点：不加的话只有图标笔画能点中，点到边上会穿到下面的遮罩
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .disabled(disabled)
         .background(GeometryReader { g in Color.clear.preference(key: ButtonFrames.self, value: [help: g.frame(in: .named("bar"))]) })
         .onHover { controller.hover(help, inside: $0) }
     }
+}
+
+/// 工具条的宿主视图。遮罩窗口不一定是 key window，第一下点击也要直接生效
+final class ToolbarHostingView<Content: View>: NSHostingView<Content> {
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }
 
 private struct ButtonFrames: PreferenceKey {
