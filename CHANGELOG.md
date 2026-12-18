@@ -8,11 +8,15 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 
 ### 新功能 · New
 
-- 录屏结束后的预览窗口多了「删除」按钮：拖给别人之后这段录屏用不着了，点一下移到废纸篓；剪贴板里还是它的话一并清掉 · The preview that pops up after a recording has a Delete button: once you've dragged it to someone, one click moves the file to the Trash, and clears the clipboard if it still holds that recording
-
 ### 改进 · Improved
 
 ### 修复 · Fixed
+
+## 0.8.1 · 2026-12-18
+
+### 新功能 · New
+
+- 录屏结束后的预览窗口多了「删除」按钮：拖给别人之后这段录屏用不着了，点一下移到废纸篓；剪贴板里还是它的话一并清掉 · The preview that pops up after a recording has a Delete button: once you've dragged it to someone, one click moves the file to the Trash, and clears the clipboard if it still holds that recording
 
 ## 0.8.0 · 2026-12-18
 
