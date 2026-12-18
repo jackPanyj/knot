@@ -146,6 +146,8 @@ knot.onClipboardChange(c => {
 })
 ```
 
+完整版（带设置步骤、可选按键、常见终端的 bundle ID）在 [`examples/scripts/claude-quick-write-terminal.js`](examples/scripts/claude-quick-write-terminal.js)，复制进 `init.js` 改一下 `KEY` 就能用。
+
 **Hyper 键**：设置 → 脚本 里有个「把 Caps Lock 当 Hyper 键」开关（默认关）。打开后按住 Caps Lock 再按别的键，相当于同时按住 ⌘⌥⌃⇧，单独按 Caps Lock 不再切换大小写。原理是用系统自带的 `hidutil` 把 Caps Lock 改成 F18，再在按住 F18 时给其他键加上四个修饰键，不装驱动，需要辅助功能权限；Knot 退出时会把 Caps Lock 还原。和 Karabiner 改 Caps Lock 的规则不要同时开。
 
 **`knot.*` 是什么**：这几个函数是 Knot 自己提供的，不是 JavaScript 自带的，只在 Knot 运行 `init.js` 时存在（拿到浏览器或 Node 里会报 `knot is not defined`）。Knot 执行脚本前往里面放一个 `knot` 对象，函数背后是 Knot 的 Swift 代码：`knot.hotkey` 用系统的全局快捷键接口注册（和截图、启动器的快捷键同一套，不需要辅助功能权限），按下时再调用你传进来的函数；`knot.openApp` / `knot.moveWindow` 用辅助功能接口挪窗口；`knot.onModifier` 用辅助功能权限监听按键（只看不改，事件原样放行），`knot.paste` / `knot.keystroke` 模拟按键。

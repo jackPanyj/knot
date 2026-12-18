@@ -146,6 +146,8 @@ knot.onClipboardChange(c => {
 })
 ```
 
+A complete version, with setup steps, the key options and bundle IDs for common terminals, is in [`examples/scripts/claude-quick-write-terminal.js`](examples/scripts/claude-quick-write-terminal.js): copy it into `init.js` and set `KEY`.
+
 **Hyper key**: Settings → Script has a "Use Caps Lock as a Hyper key" switch (off by default). With it on, holding Caps Lock while pressing another key acts like holding ⌘⌥⌃⇧, and Caps Lock alone no longer toggles capitals. It uses the built-in `hidutil` to turn Caps Lock into F18, then adds the four modifiers to other keys while F18 is held: no driver, but it needs Accessibility permission. Knot restores Caps Lock when it quits. Don't use it together with a Karabiner rule for Caps Lock.
 
 **What `knot.*` is**: these functions come from Knot, not from JavaScript, and only exist while Knot runs `init.js` (in a browser or Node you'd get `knot is not defined`). Before running the script Knot puts a `knot` object into it, backed by Knot's Swift code: `knot.hotkey` registers through the system's global hotkey API (the same one Knot's screenshot and launcher hotkeys use, no Accessibility permission needed) and calls your function when pressed; `knot.openApp` / `knot.moveWindow` move windows through the Accessibility API; `knot.onModifier` watches keys with Accessibility permission (read only, every event passes through unchanged), and `knot.paste` / `knot.keystroke` press keys.

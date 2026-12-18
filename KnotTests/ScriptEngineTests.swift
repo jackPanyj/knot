@@ -285,6 +285,19 @@ struct ScriptEngineTests {
         #expect(r.strokes.isEmpty)
     }
 
+    /// examples/scripts 里的例子要能原样跑
+    @Test func quickWriteExampleFileRuns() throws {
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("examples/scripts/claude-quick-write-terminal.js")
+        let r = Recorder()
+        let e = engine(r)
+        e.load(source: try String(contentsOf: url, encoding: .utf8))
+        #expect(e.error == nil)
+        r.modifierHandler?(ModifierRelease(key: .rightCommand, held: 1, alone: true))
+        r.clipboardHandler?()
+        #expect(r.pastes == 1)
+    }
+
     /// 重新加载：停掉上一版开的监听
     @Test func reloadStopsWatchers() {
         let r = Recorder()
