@@ -102,6 +102,21 @@ final class RecordingToast {
         panel = nil   // 连同播放器一起释放
     }
 
+    /// 「删除」：移到废纸篓（拖给别人之后这份就用不着了；放废纸篓还能找回来）。
+    /// 剪贴板里还是这段录屏的话一并清掉，免得之后粘贴出一个已经不在的文件
+    @discardableResult
+    static func discard(_ url: URL, pasteboard: NSPasteboard = .general,
+                        trash: (URL) throws -> Void = { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) }) -> Bool {
+        do { try trash(url) } catch {
+            knotLog("recording trash failed: \(error.localizedDescription)", level: "error")
+            return false
+        }
+        let onBoard = (pasteboard.readObjects(forClasses: [NSURL.self]) as? [URL] ?? []).map(\.standardizedFileURL)
+        if onBoard.contains(url.standardizedFileURL) { pasteboard.clearContents() }
+        knotLog("recording moved to trash")
+        return true
+    }
+
     /// 按视频比例缩放，不超过 320×200，小视频不放大
     nonisolated static func previewSize(natural: CGSize) -> CGSize {
         guard natural.width > 0, natural.height > 0 else { return CGSize(width: 320, height: 180) }
@@ -149,6 +164,7 @@ final class RecordingToast {
         let hovering: (Bool) -> Void
         @State private var gifState: String?
         @State private var compressState: String?
+        @State private var trashFailed = false
         @State private var hover = false
 
         var body: some View {
@@ -182,6 +198,10 @@ final class RecordingToast {
                         }
                     }
                     iconButton("folder", String(localized: "在 Finder 中显示")) { NSWorkspace.shared.activateFileViewerSelecting([url]); close() }
+                    iconButton(trashFailed ? "exclamationmark.triangle" : "trash",
+                               trashFailed ? String(localized: "没删掉，可以在 Finder 里手动删") : String(localized: "删除这段录屏（移到废纸篓）")) {
+                        if RecordingToast.discard(url) { close() } else { trashFailed = true; hovering(true) }
+                    }
                     Button { compress() } label: {
                         Text(compressState ?? String(localized: "压缩")).font(.system(size: 11, weight: .medium))
                             .padding(.horizontal, 7).frame(height: 22)
@@ -199,7 +219,7 @@ final class RecordingToast {
                     .disabled(gifState != nil)
                     .help(String(localized: "转成 GIF，存在同一个目录，并复制到剪贴板"))
                 }
-                .frame(width: max(videoSize.width, 260))
+                .frame(width: max(videoSize.width, 290))   // 一排 5 个按钮加时长大小，窄视频时也放得下
             }
             .padding(10)
             .background(RoundedRectangle(cornerRadius: 14).fill(.regularMaterial))

@@ -191,3 +191,41 @@ struct RecordTargetFallbackTests {
         #expect(RecordTarget.fallback(after: CaptureError.noPermission, from: .window(42, scale: 2), region: region) == nil)
     }
 }
+
+/// 预览窗口的「删除」：移到废纸篓；剪贴板里还是这段录屏的话一并清掉，免得粘贴出一个已经不在的文件
+@MainActor
+struct RecordingToastDiscardTests {
+    private func board() -> NSPasteboard { NSPasteboard(name: .init("knot-test-\(UUID().uuidString)")) }
+
+    @Test func trashesFileAndClearsItsClipboard() {
+        let url = URL(fileURLWithPath: "/tmp/录屏 test.mp4")
+        let pb = board()
+        pb.clearContents()
+        pb.writeObjects([url as NSURL])
+        var trashed: [URL] = []
+        let ok = RecordingToast.discard(url, pasteboard: pb) { trashed.append($0) }
+        #expect(ok)
+        #expect(trashed == [url])
+        #expect(pb.readObjects(forClasses: [NSURL.self]) as? [URL] ?? [] == [])
+    }
+
+    @Test func keepsClipboardThatHoldsSomethingElse() {
+        let url = URL(fileURLWithPath: "/tmp/录屏 test.mp4")
+        let pb = board()
+        pb.clearContents()
+        pb.setString("别的东西", forType: .string)
+        _ = RecordingToast.discard(url, pasteboard: pb) { _ in }
+        #expect(pb.string(forType: .string) == "别的东西")
+    }
+
+    @Test func reportsFailure() {
+        struct Nope: Error {}
+        let pb = board()
+        pb.clearContents()
+        pb.writeObjects([URL(fileURLWithPath: "/tmp/a.mp4") as NSURL])
+        let ok = RecordingToast.discard(URL(fileURLWithPath: "/tmp/a.mp4"), pasteboard: pb) { _ in throw Nope() }
+        #expect(!ok)
+        // 没删掉：剪贴板留着
+        #expect((pb.readObjects(forClasses: [NSURL.self]) as? [URL])?.count == 1)
+    }
+}

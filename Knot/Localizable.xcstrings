@@ -2941,6 +2941,22 @@
         }
       }
     },
+    "删除这段录屏（移到废纸篓）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete this recording (moves it to the Trash)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除这段录屏（移到废纸篓）"
+          }
+        }
+      }
+    },
     "到「系统设置 → 隐私与安全性 → 摄像头」里打开 Knot。": {
       "localizations": {
         "en": {
@@ -7421,6 +7437,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "没下载成功：%@\n也可以在 系统设置 → 通用 → 语言与地区 → 翻译语言 里下载。"
+          }
+        }
+      }
+    },
+    "没删掉，可以在 Finder 里手动删": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't delete it. You can delete it in Finder"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没删掉，可以在 Finder 里手动删"
           }
         }
       }
