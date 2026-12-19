@@ -606,20 +606,26 @@ final class TodayTokenCounter: @unchecked Sendable {
         try? h.seek(toOffset: st.offset)
         let weekFrom = Self.weekStart(now, calendar: calendar)
         var pending = Data()
-        while let chunk = try? h.read(upToCount: 4 << 20), !chunk.isEmpty {
-            pending.append(chunk)
-            guard let lastNL = pending.lastIndex(of: 0x0A) else { continue }
-            let complete = pending[pending.startIndex...lastNL]
-            // 在字节上找换行和关键字，只把用得上的行转成字符串（几百 MB 的记录整体转字符串太慢）
-            for line in Self.matchingLines(Data(complete), containing: codex ? ["\"total_token_usage\"", "\"turn_context\""] : ["\"type\":\"assistant\""]) {
-                if codex { AIQuota.codexLine(line, day: now, calendar: calendar, weekFrom: weekFrom, into: &st.codex) }
-                else if let r = AIQuota.claudeEntry(line, accept: { $0 >= weekFrom }, seen: &seen) {
-                    st.claude.week += r.tokens
-                    if calendar.isDate(r.date, inSameDayAs: now) { st.claude.add(r.tokens, model: r.model, cost: r.cost) }
+        // 每块单独一个 autoreleasepool：读文件、解析 JSON 产生的临时对象要等池子清空才释放，
+        // 不分块清的话一次读几 GB 的记录，内存会涨到好几 GB
+        var done = false
+        while !done {
+            autoreleasepool {
+                guard let chunk = try? h.read(upToCount: 4 << 20), !chunk.isEmpty else { done = true; return }
+                pending.append(chunk)
+                guard let lastNL = pending.lastIndex(of: 0x0A) else { return }
+                let complete = pending[pending.startIndex...lastNL]
+                // 在字节上找换行和关键字，只把用得上的行转成字符串（几百 MB 的记录整体转字符串太慢）
+                for line in Self.matchingLines(Data(complete), containing: codex ? ["\"total_token_usage\"", "\"turn_context\""] : ["\"type\":\"assistant\""]) {
+                    if codex { AIQuota.codexLine(line, day: now, calendar: calendar, weekFrom: weekFrom, into: &st.codex) }
+                    else if let r = AIQuota.claudeEntry(line, accept: { $0 >= weekFrom }, seen: &seen) {
+                        st.claude.week += r.tokens
+                        if calendar.isDate(r.date, inSameDayAs: now) { st.claude.add(r.tokens, model: r.model, cost: r.cost) }
+                    }
                 }
+                st.offset += UInt64(complete.count)
+                pending = Data(pending[pending.index(after: lastNL)...])
             }
-            st.offset += UInt64(complete.count)
-            pending = Data(pending[pending.index(after: lastNL)...])
         }
         files[url.path] = st
         return st
