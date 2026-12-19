@@ -197,6 +197,11 @@ final class WidgetDataStore: ObservableObject {
 
     func plugin(_ id: String) -> PluginState? {
         if id == BuiltinWidget.system.id { return systemState }
+        if id == BuiltinWidget.calendar.id, var s = builtins.first(where: { $0.id == id }) {
+            // 日历的详情里每天带上天气
+            s.output = s.output.map { CalendarWidget.withWeather($0, weather: builtins.first { $0.id == BuiltinWidget.weather.id }?.output) }
+            return s
+        }
         return plugins.first { $0.id == id } ?? builtins.first { $0.id == id }
     }
 

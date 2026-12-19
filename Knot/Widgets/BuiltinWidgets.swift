@@ -5,6 +5,9 @@ enum BuiltinWidget: String, CaseIterable, Sendable {
     case system, weather, calendar, aiQuota, pomodoro
 
     var id: String { "builtin." + rawValue }
+
+    /// 设置里能加到首页的。天气卡已经并进日历卡，只留着给日历卡取天气数据，不能单独加了
+    static let selectable = allCases.filter { $0 != .weather }
     init?(id: String) {
         guard id.hasPrefix("builtin."), let k = BuiltinWidget(rawValue: String(id.dropFirst(8))) else { return nil }
         self = k
@@ -61,7 +64,7 @@ enum WidgetLayout {
     /// autoAdd：第一次见到就自动放上首页的内置卡（比如装了 Claude Code／Codex 的「AI 额度」）；记进 known，用户移除后不再加回来
     static func resolve(saved: [String]?, known: [String], plugins: [String], autoAdd: [String] = []) -> (layout: [String], known: [String]) {
         var known = known
-        guard var layout = saved else {
+        guard var layout = saved?.filter({ $0 != BuiltinWidget.weather.id }) else {
             // 第一次：已经有插件的老用户保持原样，新用户给默认三张
             let layout = (plugins.isEmpty ? defaultLayout : [BuiltinWidget.system.id] + plugins) + autoAdd
             return (layout, plugins + autoAdd)

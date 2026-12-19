@@ -127,7 +127,8 @@ final class AppSettings: ObservableObject {
         captureCorner = CaptureCorner(rawValue: defaults.string(forKey: "captureCorner") ?? "") ?? .none
         captureBackground = CaptureBackground(rawValue: defaults.string(forKey: "captureBackground") ?? "") ?? .transparent
         beautifyPreset = BeautifyPreset(rawValue: defaults.string(forKey: "beautifyPreset") ?? "") ?? .mist
-        pinnedWidgets = Self.load(defaults, "pinnedWidgets") ?? []
+        // 天气卡已经并进日历卡，钉住的天气卡不再显示
+        pinnedWidgets = (Self.load(defaults, "pinnedWidgets") ?? []).filter { $0.id != BuiltinWidget.weather.id }
         autoCheckUpdates = defaults.object(forKey: "autoCheckUpdates") as? Bool ?? true
         skippedUpdateVersion = defaults.string(forKey: "skippedUpdateVersion")
         clipboardMaxItems = defaults.object(forKey: "clipboardMaxItems") as? Int ?? 1000

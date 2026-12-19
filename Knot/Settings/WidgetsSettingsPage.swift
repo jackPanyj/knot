@@ -50,7 +50,7 @@ struct WidgetsSettingsPage: View {
                     }
                 }
                 Menu {
-                    let builtins = BuiltinWidget.allCases.filter { !layout.contains($0.id) }
+                    let builtins = BuiltinWidget.selectable.filter { !layout.contains($0.id) }
                     let extra = plugins.filter { !layout.contains($0.id) }
                     if builtins.isEmpty && extra.isEmpty { Text("都已经加上了") }
                     ForEach(builtins, id: \.self) { b in

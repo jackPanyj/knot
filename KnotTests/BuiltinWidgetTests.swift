@@ -12,6 +12,14 @@ struct WidgetLayoutTests {
         #expect(!r.layout.contains(wx))
     }
 
+    /// 天气卡已经并进日历卡：不再能单独添加；放在首页的老用户自动去掉
+    @Test func weatherCardRetired() {
+        #expect(!BuiltinWidget.selectable.contains(.weather))
+        #expect(BuiltinWidget.selectable.contains(.calendar))
+        let r = WidgetLayout.resolve(saved: [sys, wx, cal], known: [], plugins: [])
+        #expect(r.layout == [sys, cal])
+    }
+
     /// 老用户已经有插件：保持现在的样子（系统 + 插件），内置的自己去设置里加
     @Test func existingUserKeepsPlugins() {
         let r = WidgetLayout.resolve(saved: nil, known: [], plugins: ["a.5m.py", "b.1h.sh"])
@@ -124,6 +132,32 @@ struct CalendarWidgetTests {
         #expect(items[1].badge == "明天")
         #expect(items[3].subtitle == "周二 · 冬月十四 · 冬至")
         #expect(items[1].note == "调休上班 · 没有日程")
+    }
+
+    /// 详情里每天带上天气：列表右边换成当天最低～最高，右边先是天气、最高、最低、降水概率（今天多一个现在的温度），再是日程
+    @Test func detailWithWeather() throws {
+        let days = (0..<7).map { "\"2026-12-\(14 + $0)\"" }.joined(separator: ",")
+        let hours = (0..<48).map { h in String(format: "\"2026-12-%02dT%02d:00\"", 14 + h / 24, h % 24) }.joined(separator: ",")
+        let temps = (0..<48).map { String(Double($0) / 2) }.joined(separator: ",")
+        let json = """
+        {"current":{"time":"2026-12-14T21:00","temperature_2m":12.3,"apparent_temperature":10.1,"weather_code":2},
+         "hourly":{"time":[\(hours)],"temperature_2m":[\(temps)]},
+         "daily":{"time":[\(days)],"weather_code":[2,61,0,0,3,71,95],
+                  "temperature_2m_max":[15.2,14,13,12,11,10,9],"temperature_2m_min":[8.1,7,6,5,4,3,2],
+                  "precipitation_probability_max":[10,80,0,0,20,60,90]}}
+        """
+        let weather = try WeatherWidget.output(from: Data(json.utf8), city: "深圳")
+        let cal0 = CalendarWidget.output(events: [ev("周会", at(15, 9, 30), at(15, 10))], now: at(14, 10), calendar: cal)
+        let merged = CalendarWidget.withWeather(cal0, weather: weather)
+        let items = try #require(merged.detail?.items)
+        #expect(items[0].value == "8°~15°")
+        #expect(items[0].stats?.map(\.title) == ["现在", "天气", "最高", "最低", "降水概率"])
+        #expect(items[0].stats?.first?.value == "12°")
+        #expect(items[1].stats?.map(\.title) == ["天气", "最高", "最低", "降水概率"])
+        #expect(items[1].stats?[0].value == "小雨")
+        #expect(items[1].table?.rows == [["09:30", "周会", "工作"]])          // 日程照旧
+        #expect(merged.pages == cal0.pages)                                   // 卡片本身不变
+        #expect(CalendarWidget.withWeather(cal0, weather: nil) == cal0)
     }
 
     @Test func noPermissionLinksToSettings() {
@@ -259,5 +293,16 @@ struct WeatherCitySettingTests {
         let d2 = defaults()
         d2.set("深圳", forKey: "weatherCity")
         #expect(AppSettings(defaults: d2, timeZone: TimeZone(identifier: "Asia/Shanghai")!).weatherCity == "深圳")
+    }
+}
+
+/// 钉在桌面上的天气卡也去掉（天气并进日历卡了）
+@MainActor
+struct PinnedWeatherRetiredTests {
+    @Test func dropsPinnedWeather() throws {
+        let d = UserDefaults(suiteName: "knot-pin-\(UUID().uuidString)")!
+        let pins = [PinnedWidget(id: BuiltinWidget.weather.id, x: 0, y: 0, onTop: false), PinnedWidget(id: BuiltinWidget.calendar.id, x: 0, y: 0, onTop: false)]
+        d.set(try JSONEncoder().encode(pins), forKey: "pinnedWidgets")
+        #expect(AppSettings(defaults: d).pinnedWidgets.map(\.id) == [BuiltinWidget.calendar.id])
     }
 }

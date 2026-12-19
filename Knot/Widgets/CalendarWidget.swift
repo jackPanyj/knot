@@ -67,6 +67,26 @@ enum CalendarWidget {
         return PluginOutput(title: String(localized: "日历"), icon: "calendar", tint: "red", pages: [page], detail: .init(items: items))
     }
 
+    /// 详情里每天带上天气（天气卡的 7 天预报按日期对上）：列表右边换成最低～最高，
+    /// 右边先放天气、最高、最低、降水概率（今天多一个现在的温度），日程照旧在下面。卡片本身不变
+    static func withWeather(_ out: PluginOutput, weather: PluginOutput?) -> PluginOutput {
+        guard let weather, let wItems = weather.detail?.items, var items = out.detail?.items else { return out }
+        let byDay = Dictionary(wItems.map { ($0.title, $0) }, uniquingKeysWith: { a, _ in a })
+        let nowTemp = weather.pages.first?.stat?.text
+        for i in items.indices {
+            guard let w = byDay[items[i].title] else { continue }
+            var stats: [PluginOutput.StatCell] = []
+            if items[i].badge == String(localized: "今天"), let t = nowTemp { stats.append(.init(title: String(localized: "现在"), value: t, sub: nil)) }
+            stats.append(.init(title: String(localized: "天气"), value: w.note ?? "—", sub: nil))
+            stats += w.stats ?? []
+            items[i].stats = stats + (items[i].stats ?? [])
+            if let range = w.value { items[i].value = range }
+        }
+        var merged = out
+        merged.detail?.items = items
+        return merged
+    }
+
     nonisolated(unsafe) private static let store = EKEventStore()
 
     /// 第一次用会弹系统的日历授权；拒绝了就显示一张去设置的卡
