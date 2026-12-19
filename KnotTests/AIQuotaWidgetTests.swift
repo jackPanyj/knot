@@ -408,6 +408,11 @@ struct TokscaleBoardTests {
         #expect(TokscaleBoard.page(Data("oops".utf8)) == nil)
     }
 
+    /// 点卡片上的名次打开网页上的周榜（和这里算名次用的是同一个榜）
+    @Test func leaderboardLink() {
+        #expect(TokscaleBoard.leaderboardURL.absoluteString == "https://tokscale.ai/leaderboard?period=week")
+    }
+
     /// 读到的还都比我多、后面还有：不知道名次；读到比我少的就能算
     @Test func placeNeedsEnoughEntries() {
         let at = Date(timeIntervalSince1970: 0)

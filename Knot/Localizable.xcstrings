@@ -4413,6 +4413,22 @@
         }
       }
     },
+    "在浏览器里打开 tokscale 周榜": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open the tokscale weekly leaderboard in your browser"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在浏览器里打开 tokscale 周榜"
+          }
+        }
+      }
+    },
     "在系统设置里管理…": {
       "localizations": {
         "en": {

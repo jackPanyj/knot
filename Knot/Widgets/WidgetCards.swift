@@ -127,8 +127,10 @@ struct Card<Content: View>: View {
     var icon: String
     var tint: Color
     var trailing: String = ""
-    /// 标题旁的小标签（带奖杯图标）
+    /// 标题旁的小标签（带奖杯图标）；有 badgeAction 时可以点
     var badge: String? = nil
+    var badgeAction: (() -> Void)? = nil
+    var badgeHelp: String? = nil
     var error: String?
     @ViewBuilder var content: () -> Content
 
@@ -139,14 +141,20 @@ struct Card<Content: View>: View {
                     .frame(width: UIScale.s(18), height: UIScale.s(18)).background(RoundedRectangle(cornerRadius: 5).fill(tint.gradient))
                 Text(title).font(.ks(size: 12, weight: .medium)).foregroundStyle(.secondary).lineLimit(1)
                 if let badge {
-                    HStack(spacing: 3) {
+                    let label = HStack(spacing: 3) {
                         Image(systemName: "trophy.fill").font(.ks(size: 9)).foregroundStyle(.yellow)
                         Text(badge).font(.ks(size: 11, weight: .medium)).monospacedDigit().lineLimit(1)
+                        if badgeAction != nil { Image(systemName: "arrow.up.right").font(.ks(size: 8, weight: .semibold)) }
                     }
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, 6).padding(.vertical, 2)
                     .background(Capsule().fill(Color.primary.opacity(0.08)))
                     .fixedSize()
+                    if let badgeAction {
+                        Button(action: badgeAction) { label }.buttonStyle(.plain).help(badgeHelp ?? "")
+                    } else {
+                        label
+                    }
                 }
                 if let error {
                     Image(systemName: "exclamationmark.triangle.fill").font(.ks(size: 10)).foregroundStyle(.orange)

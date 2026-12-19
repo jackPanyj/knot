@@ -44,7 +44,10 @@ struct AIQuotaCard: View {
         let i = pages.isEmpty ? 0 : min(max(index, 0), pages.count - 1)
         Card(title: BuiltinWidget.aiQuota.title, icon: BuiltinWidget.aiQuota.icon, tint: .indigo,
              trailing: Self.trailing(state?.output?.trailing, wide: fit.wide),
-             badge: Self.badge(state?.output?.badge, wide: fit.wide), error: state?.output == nil ? nil : state?.error) {
+             badge: Self.badge(state?.output?.badge, wide: fit.wide),
+             badgeAction: { NSWorkspace.shared.open(TokscaleBoard.leaderboardURL) },
+             badgeHelp: String(localized: "在浏览器里打开 tokscale 周榜"),
+             error: state?.output == nil ? nil : state?.error) {
             if state?.output != nil, !pages.isEmpty {
                 HStack(spacing: 8) {
                     AIQuotaPage(providers: pages[i].map { providers[$0] }, wide: fit.wide, large: fit.tall)

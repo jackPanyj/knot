@@ -43,6 +43,9 @@ struct TokscaleBoard: Equatable, Sendable {
                      gap: next.map { tokens[$0 - 1] - mine + 1 })
     }
 
+    /// 网页上的周榜
+    static let leaderboardURL = URL(string: "https://tokscale.ai/leaderboard?period=week")!
+
     // MARK: 读榜单
 
     private static let cache = LastValue<TokscaleBoard>()
