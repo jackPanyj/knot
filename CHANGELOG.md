@@ -12,7 +12,7 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 
 ### 改进 · Improved
 
-- 日历小组件改成「日历 + 节假日」：显示今天几号、农历和节气，下一个假期还有几天、放几天，最近的调休上班日；大卡片带两周日历条，放假标「休」、调休标「班」。不给日历权限也能用，给了再显示日程 · The Calendar widget now shows today's date, the Chinese lunar date and solar terms, days until the next public holiday and how long it lasts, and upcoming make-up workdays; the large card adds a two-week strip marking days off and workdays. It works without calendar access and adds your events when allowed
+- 日历小组件改成「日历 + 天气 + 节假日」：显示今天几号、农历和节气、现在的天气，下一个假期还有几天、放几天，最近的调休上班日；大卡片带两周日历条和每天的天气，放假标「休」、调休标「班」。不给日历权限也能用，给了再显示日程。新装的首页默认是「系统 + 日历」，天气卡仍可在「自定义」里单独加 · The Calendar widget now shows today's date, the Chinese lunar date and solar terms, the current weather, days until the next public holiday and how long it lasts, and upcoming make-up workdays; the large card adds a two-week strip with daily weather, marking days off and workdays. It works without calendar access and adds your events when allowed. New installs start with System and Calendar; the separate Weather card is still available under Customize
 
 ### 修复 · Fixed
 

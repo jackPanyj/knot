@@ -5,10 +5,11 @@ import Foundation
 struct WidgetLayoutTests {
     let sys = BuiltinWidget.system.id, wx = BuiltinWidget.weather.id, cal = BuiltinWidget.calendar.id
 
-    /// 新用户、没有插件：系统 + 天气 + 日历
+    /// 新用户、没有插件：系统 + 日历（日历卡里带天气，天气卡不单独放）
     @Test func defaultForNewUser() {
         let r = WidgetLayout.resolve(saved: nil, known: [], plugins: [])
-        #expect(r.layout == [sys, wx, cal])
+        #expect(r.layout == [sys, cal])
+        #expect(!r.layout.contains(wx))
     }
 
     /// 老用户已经有插件：保持现在的样子（系统 + 插件），内置的自己去设置里加
@@ -70,6 +71,16 @@ struct WeatherWidgetTests {
         #expect(items[0].title == "12-14" && items[0].subtitle == "周一" && items[0].badge == "今天")
         #expect(items[0].value == "8°~15°")
         #expect(items[1].badge == "明天" && items[1].note == "小雨")
+    }
+
+    /// 日历卡要用的天气摘要：现在的温度、天气、图标、今天的最低～最高、城市；每天（按 12-14 这样的日期）的图标和最低～最高
+    @Test func summaryForCalendarCard() throws {
+        let out = try WeatherWidget.output(from: fixture(), city: "上海")
+        let w = try #require(WeatherSummary(out))
+        #expect(w.temp == "12°" && w.text == "多云" && w.icon == "cloud.sun.fill" && w.range == "8°~15°" && w.city == "上海")
+        #expect(w.days["12-15"]?.icon == "cloud.rain.fill")
+        #expect(w.days["12-15"]?.range == "7°~14°")
+        #expect(WeatherSummary(PluginOutput(title: "天气", pages: [])) == nil)
     }
 }
 
@@ -149,6 +160,8 @@ struct WidgetStoreLayoutTests {
         let store = WidgetDataStore(folder: try folder([]), runner: FakeRunner().run, builtinLoader: fake.load)
         store.settings = st
         store.refreshPlugins(now: Date()); await settle(store)
+        // 新用户首页：系统 + 日历（日历卡里带天气），天气不单独占一张卡，但数据照样取（日历卡要用）
+        #expect(WidgetLayout.defaultLayout == [BuiltinWidget.system.id, BuiltinWidget.calendar.id])
         #expect(store.visibleIDs == WidgetLayout.defaultLayout)
         #expect(st.widgetLayout == WidgetLayout.defaultLayout)
         #expect(Set(fake.calls) == ["weather:Shanghai", "calendar:"])

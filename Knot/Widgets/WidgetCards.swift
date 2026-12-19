@@ -96,7 +96,7 @@ struct WidgetCardView: View {
         } else if id == BuiltinWidget.aiQuota.id {
             AIQuotaCard(state: store.plugin(id))
         } else if id == BuiltinWidget.calendar.id {
-            CalendarCard(state: store.plugin(id), holidays: .shared)
+            CalendarCard(state: store.plugin(id), weather: store.plugin(BuiltinWidget.weather.id), holidays: .shared)
         } else if id == BuiltinWidget.pomodoro.id {
             PomodoroCard(pomodoro: .shared)
         } else if let p = store.plugin(id) {

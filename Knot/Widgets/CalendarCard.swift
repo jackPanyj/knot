@@ -1,10 +1,11 @@
 import AppKit
 import SwiftUI
 
-/// 日历卡：今天几号、星期几、农历和节日；下一个假期还有几天、放几天，最近的调休上班日；有日历权限再列今天的日程。
-/// 节假日来自苹果的节假日日历（HolidayStore），不要日历权限也能用
+/// 日历卡（带天气）：今天几号、星期几、农历和节日，现在的天气和今天的最低～最高；下一个假期还有几天、放几天，最近的调休上班日；
+/// 有日历权限再列今天的日程。节假日来自苹果的节假日日历（HolidayStore），不要日历权限也能用；天气来自天气卡的数据（没放天气卡也会取）
 struct CalendarCard: View {
     let state: PluginState?
+    let weather: PluginState?
     @ObservedObject var holidays: HolidayStore
     @Environment(\.widgetFit) private var fit
 
@@ -12,13 +13,14 @@ struct CalendarCard: View {
         TimelineView(.everyMinute) { ctx in
             let now = ctx.date
             Card(title: BuiltinWidget.calendar.title, icon: BuiltinWidget.calendar.icon, tint: .red,
-                 trailing: page?.value ?? "", error: state?.output == nil ? nil : state?.error) {
+                 trailing: summary?.city ?? "", error: state?.output == nil ? nil : state?.error) {
                 if fit.wide {
                     HStack(alignment: .top, spacing: 18) {
-                        dateBlock(now).frame(width: UIScale.s(fit.tall ? 150 : 120), alignment: .leading)
+                        dateBlock(now, year: true).frame(width: UIScale.s(fit.tall ? 150 : 128), alignment: .leading)
                         VStack(alignment: .leading, spacing: 8) {
-                            holidayLines(now, workdays: 2)
-                            events(max: fit.tall ? 4 : 3)
+                            weatherRow(large: true)
+                            holidayLines(now, workdays: fit.tall ? 2 : 1)
+                            events(max: fit.tall ? 4 : 2)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
@@ -30,7 +32,8 @@ struct CalendarCard: View {
                     }
                 } else {
                     VStack(alignment: .leading, spacing: 8) {
-                        dateBlock(now)
+                        dateBlock(now, year: fit.tall)
+                        weatherRow(large: false)
                         Spacer(minLength: 0)
                         if fit.tall {
                             events(max: 3)
@@ -48,10 +51,31 @@ struct CalendarCard: View {
     }
 
     private var page: PluginOutput.Page? { state?.output?.pages.first }
+    private var summary: WeatherSummary? { weather?.output.flatMap(WeatherSummary.init) }
+
+    // MARK: 天气
+
+    /// 图标 + 温度 + 天气和今天的最低～最高；还没取到时不占地方，取失败写一行原因
+    @ViewBuilder
+    private func weatherRow(large: Bool) -> some View {
+        if let w = summary {
+            HStack(spacing: 8) {
+                Image(systemName: w.icon).symbolRenderingMode(.multicolor).font(.ks(size: large ? 22 : 17))
+                Text(w.temp).font(.ks(size: large ? 22 : 17, weight: .semibold, design: .rounded))
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(w.text).font(.ks(size: 10.5, weight: .medium))
+                    Text(w.range).font(.ks(size: 10)).foregroundStyle(.secondary)
+                }
+                .lineLimit(1)
+            }
+        } else if let e = weather?.error {
+            Label(e, systemImage: "cloud").font(.ks(size: 10.5)).foregroundStyle(.tertiary).lineLimit(1)
+        }
+    }
 
     // MARK: 日期
 
-    private func dateBlock(_ now: Date) -> some View {
+    private func dateBlock(_ now: Date, year: Bool) -> some View {
         let cal = Calendar.current
         let festivals = Holidays.festivals(holidays.events, on: now)
         return HStack(alignment: .center, spacing: 10) {
@@ -62,10 +86,12 @@ struct CalendarCard: View {
                 Text("\(cal.component(.month, from: now)) 月 · \(DayText.weekday(now, cal))")
                     .font(.ks(size: 12, weight: .medium))
                 Text(Lunar.text(now)).font(.ks(size: 11)).foregroundStyle(.secondary)
-                // 干支年；今天有节日、节气的话跟在后面
-                (Text(Lunar.year(now)).foregroundStyle(.tertiary)
-                 + Text(festivals.isEmpty ? "" : " · " + festivals.joined(separator: " · ")).foregroundStyle(.orange))
-                    .font(.ks(size: 11))
+                // 干支年（小卡片不放）；今天有节日、节气的话跟在后面
+                if year || !festivals.isEmpty {
+                    (Text(year ? Lunar.year(now) : "").foregroundStyle(.tertiary)
+                     + Text(festivals.isEmpty ? "" : (year ? " · " : "") + festivals.joined(separator: " · ")).foregroundStyle(.orange))
+                        .font(.ks(size: 11))
+                }
             }
             .lineLimit(1)
         }
@@ -78,7 +104,7 @@ struct CalendarCard: View {
         let es = holidays.events
         VStack(alignment: .leading, spacing: 5) {
             if let h = Holidays.nextHoliday(es, now: now) {
-                line("sun.max.fill", .orange, Holidays.holidayText(h))
+                line("flag.fill", .orange, Holidays.holidayText(h))
             }
             ForEach(Array(Holidays.workdays(es, now: now, within: 14).prefix(n).enumerated()), id: \.offset) { _, d in
                 line("briefcase.fill", .blue, Holidays.workdayText(d, now: now))
@@ -116,6 +142,12 @@ struct CalendarCard: View {
                         .frame(width: UIScale.s(24), height: UIScale.s(24))
                         .background(Circle().fill(k == 0 ? Color.red : .clear))
                     Text(fest ?? lunarDay).font(.ks(size: 9)).foregroundStyle(fest == nil ? .secondary : Color.orange).lineLimit(1).minimumScaleFactor(0.7)
+                    // 天气预报只有 7 天
+                    if let day = summary?.days[DayText.md(d, cal)] {
+                        Image(systemName: day.icon).symbolRenderingMode(.multicolor).font(.ks(size: 11)).help(day.range)
+                    } else if summary != nil {
+                        Text(" ").font(.ks(size: 11))
+                    }
                     Text(mark == .off ? String(localized: "休") : mark == .work ? String(localized: "班") : " ")
                         .font(.ks(size: 9, weight: .semibold)).foregroundStyle(mark == .off ? .green : .red)
                 }

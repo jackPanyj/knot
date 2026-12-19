@@ -285,7 +285,9 @@ final class WidgetDataStore: ObservableObject {
 
     /// 天气、日历：过了间隔或配置变了就重新取，各自独立跑
     private func refreshBuiltins(force: Bool, now: Date, cached: [String: PluginOutput]) {
-        let kinds = activeIDs.compactMap(BuiltinWidget.init(id:)).filter { $0 != .system && $0 != .pomodoro }
+        var kinds = activeIDs.compactMap(BuiltinWidget.init(id:)).filter { $0 != .system && $0 != .pomodoro }
+        // 日历卡里显示天气：没单独放天气卡时也要取天气
+        if kinds.contains(.calendar), !kinds.contains(.weather) { kinds.append(.weather) }
         let old = Dictionary(uniqueKeysWithValues: builtins.map { ($0.id, $0) })
         builtins = kinds.map { k in
             var s = old[k.id] ?? PluginState(builtin: k)

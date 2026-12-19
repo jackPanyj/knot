@@ -130,3 +130,38 @@ enum WeatherWidget {
         return try output(from: data, city: place.name)
     }
 }
+
+/// 日历卡里用的天气：从天气卡的输出里取现在的温度、天气、今天的最低～最高，以及每天的图标和温度
+struct WeatherSummary: Equatable {
+    struct Day: Equatable { var icon: String; var range: String }
+    var temp: String
+    var text: String
+    var icon: String
+    var range: String
+    var city: String
+    /// 按「12-14」这样的日期
+    var days: [String: Day]
+
+    init?(_ out: PluginOutput) {
+        guard let p = out.pages.first, let st = p.stat else { return nil }
+        let parts = (st.subtitle ?? "").components(separatedBy: " · ")
+        temp = st.text
+        text = parts.first ?? ""
+        range = parts.count > 1 ? parts[parts.count - 1] : ""
+        icon = p.icon ?? "cloud.fill"
+        city = p.value ?? ""
+        var d: [String: Day] = [:]
+        for it in out.detail?.items ?? [] {
+            d[it.title] = Day(icon: WeatherWidget.icon(forText: it.note ?? ""), range: it.value ?? "")
+        }
+        days = d
+    }
+}
+
+extension WeatherWidget {
+    /// 「小雨」→ 对应的图标（详情里只存了文字）
+    static func icon(forText text: String) -> String {
+        for code in [0, 1, 2, 3, 45, 51, 61, 63, 65, 80, 71, 73, 95] where describe(code).text == text { return describe(code).icon }
+        return "cloud.fill"
+    }
+}

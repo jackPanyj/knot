@@ -2333,18 +2333,18 @@
         }
       }
     },
-    "今天几号、农历、下一个假期和调休上班日；给了日历权限再显示日程": {
+    "今天几号、农历、天气、下一个假期和调休上班日；给了日历权限再显示日程": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Today's date, the Chinese lunar date, the next public holiday and make-up workdays; with calendar access, today's events too"
+            "value": "Today's date, the Chinese lunar date, the weather, the next public holiday and make-up workdays; with calendar access, today's events too"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "今天几号、农历、下一个假期和调休上班日；给了日历权限再显示日程"
+            "value": "今天几号、农历、天气、下一个假期和调休上班日；给了日历权限再显示日程"
           }
         }
       }

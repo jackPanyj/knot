@@ -34,7 +34,7 @@ enum BuiltinWidget: String, CaseIterable, Sendable {
         switch self {
         case .system: String(localized: "磁盘、内存、CPU")
         case .weather: String(localized: "当前天气、24 小时气温、7 天预报（Open-Meteo，免费）")
-        case .calendar: String(localized: "今天几号、农历、下一个假期和调休上班日；给了日历权限再显示日程")
+        case .calendar: String(localized: "今天几号、农历、天气、下一个假期和调休上班日；给了日历权限再显示日程")
         case .aiQuota: String(localized: "Claude Code、Codex 订阅的 5 小时和每周额度用了多少（读本机登录，不上传）")
         case .pomodoro: String(localized: "专注 25 分钟、休息 5 分钟；卡片上直接开始、暂停，菜单栏显示倒计时")
         }
@@ -54,7 +54,8 @@ enum BuiltinWidget: String, CaseIterable, Sendable {
 
 /// 启动器首页显示哪些卡、按什么顺序
 enum WidgetLayout {
-    static let defaultLayout = [BuiltinWidget.system.id, BuiltinWidget.weather.id, BuiltinWidget.calendar.id]
+    /// 日历卡里带了天气，所以新用户默认不单独放天气卡
+    static let defaultLayout = [BuiltinWidget.system.id, BuiltinWidget.calendar.id]
 
     /// saved：存过的顺序（nil = 还没设过）；known：见过的插件（移除过的不会自动回来）；plugins：文件夹里现在的脚本
     /// autoAdd：第一次见到就自动放上首页的内置卡（比如装了 Claude Code／Codex 的「AI 额度」）；记进 known，用户移除后不再加回来
