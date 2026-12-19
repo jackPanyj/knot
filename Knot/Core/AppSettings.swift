@@ -111,7 +111,7 @@ final class AppSettings: ObservableObject {
     /// Caps Lock 当 Hyper 键（⌘⌥⌃⇧），默认关
     @Published var capsLockHyper: Bool { didSet { defaults.set(capsLockHyper, forKey: "capsLockHyper") } }
 
-    init(defaults: UserDefaults) {
+    init(defaults: UserDefaults, timeZone: TimeZone = .current) {
         self.defaults = defaults
         let decoded: [HotkeyAction: KeyCombo]? = Self.load(defaults, "hotkeys")
         var h = Self.defaultHotkeys.merging(decoded ?? [:]) { _, stored in stored }
@@ -158,7 +158,9 @@ final class AppSettings: ObservableObject {
         widgetLayout = defaults.stringArray(forKey: "widgetLayout")
         knownPlugins = defaults.stringArray(forKey: "knownPlugins") ?? []
         widgetSizes = defaults.dictionary(forKey: "widgetSizes") as? [String: String] ?? [:]
-        weatherCity = defaults.string(forKey: "weatherCity") ?? WeatherWidget.defaultCity()
+        // 留空 = 自动定位。以前按时区猜出来存下的（比如中国大陆都成了 Shanghai）当作没填，改回自动定位
+        let savedCity = defaults.string(forKey: "weatherCity") ?? ""
+        weatherCity = savedCity == WeatherWidget.oldGuess(timeZone) ? "" : savedCity
         recordWebcam = defaults.bool(forKey: "recordWebcam")
         launcherSize = LauncherSize(rawValue: defaults.string(forKey: "launcherSize") ?? "") ?? .large
         captionDirection = CaptionDirection(rawValue: defaults.string(forKey: "captionDirection") ?? "") ?? .enToZh

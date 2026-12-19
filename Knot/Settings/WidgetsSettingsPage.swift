@@ -72,8 +72,11 @@ struct WidgetsSettingsPage: View {
             }
 
             Section("天气") {
-                TextField("城市", text: $settings.weatherCity, prompt: Text("比如 上海 / Tokyo"))
-                Text("数据来自 Open-Meteo（免费，不用 key），中英文城市名都行。").font(.caption).foregroundStyle(.secondary)
+                TextField("城市", text: $settings.weatherCity, prompt: Text("留空自动定位，或填 深圳 / Tokyo"))
+                if settings.weatherCity.trimmingCharacters(in: .whitespaces).isEmpty {
+                    LocatorStatus(locator: .shared)
+                }
+                Text("数据来自 Open-Meteo（免费，不用 key），中英文城市名都行。自动定位只发大概位置（约一公里）给天气服务。").font(.caption).foregroundStyle(.secondary)
             }
 
             Section {
@@ -130,5 +133,29 @@ struct WidgetsSettingsPage: View {
         try? FileManager.default.createDirectory(at: PluginFile.folder, withIntermediateDirectories: true)
         try? PluginInstaller.installDefaultsIfNeeded()
         NSWorkspace.shared.open(PluginFile.folder)
+    }
+}
+
+/// 城市留空时：显示定位到了哪里，没权限就给个去开的按钮
+private struct LocatorStatus: View {
+    @ObservedObject var locator: WeatherLocator
+
+    var body: some View {
+        switch locator.status {
+        case .located(let name):
+            Label("自动定位：\(name)", systemImage: "location.fill").foregroundStyle(.secondary)
+        case .denied:
+            HStack {
+                Label("定位权限没开，天气用不了自动定位", systemImage: "location.slash").foregroundStyle(.orange)
+                Spacer()
+                Button("去打开") {
+                    NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_LocationServices")!)
+                }
+            }
+        case .failed:
+            Label("这次没拿到位置，过一会儿会再试", systemImage: "location").foregroundStyle(.secondary)
+        case .unknown:
+            Label("第一次显示天气时会请求定位权限", systemImage: "location").foregroundStyle(.secondary)
+        }
     }
 }

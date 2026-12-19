@@ -44,6 +44,10 @@
 			</array>
 		</dict>
 	</array>
+	<key>NSLocationUsageDescription</key>
+	<string>Knot 用你大概的位置（约一公里）显示所在城市的天气，只把这个位置发给天气服务 Open-Meteo。</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Knot 用你大概的位置（约一公里）显示所在城市的天气，只把这个位置发给天气服务 Open-Meteo。</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>录屏时录下你的声音（可在设置里关掉）。</string>
 </dict>

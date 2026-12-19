@@ -2,8 +2,15 @@ import Foundation
 
 /// 天气卡：Open-Meteo（免费、不用 key）。城市在设置里填，默认按系统时区猜
 enum WeatherWidget {
-    /// "Asia/Shanghai" → "Shanghai"；GMT 这类没有城市的返回空
+    /// 定位不到时按时区猜城市："Asia/Tokyo" → "Tokyo"；GMT 这类没有城市的返回空。
+    /// 中国大陆全用 Asia/Shanghai，猜不出是哪个城市（深圳的人会被猜成上海），也返回空
     static func defaultCity(_ tz: TimeZone = .current) -> String {
+        if ["Asia/Shanghai", "Asia/Chongqing", "Asia/Harbin", "Asia/Urumqi", "PRC"].contains(tz.identifier) { return "" }
+        return oldGuess(tz)
+    }
+
+    /// 以前的猜法（存下来的城市如果正好等于它，说明不是用户自己填的）
+    static func oldGuess(_ tz: TimeZone) -> String {
         let parts = tz.identifier.split(separator: "/")
         guard parts.count >= 2, let last = parts.last, !["UTC", "GMT"].contains(String(parts[0])), parts[0] != "Etc" else { return "" }
         return last.replacingOccurrences(of: "_", with: " ")
@@ -85,7 +92,7 @@ enum WeatherWidget {
     }
 
     /// 城市名 → 经纬度（结果记在内存里，改城市才重新查）
-    private struct Place: Decodable { var name: String; var latitude: Double; var longitude: Double }
+    struct Place: Decodable, Equatable, Sendable { var name: String; var latitude: Double; var longitude: Double }
     nonisolated(unsafe) private static var places: [String: Place] = [:]
 
     /// 第一次连接偶尔卡住（走代理时实测过 16 秒没响应，紧接着再请求 0.3 秒就回来）：8 秒没回就换个连接再试一次
@@ -100,23 +107,35 @@ enum WeatherWidget {
         throw WidgetError.message(String(localized: "天气服务超时，稍后会自动重试"))
     }
 
-    static func load(city: String) async throws -> PluginOutput {
+    /// 用哪里的天气：填了城市就查城市；没填就用定位；定位不到时，中国大陆以外按时区猜，中国大陆提示去开定位或填城市
+    static func place(for city: String, tz: TimeZone = .current,
+                      locate: () async -> Place?, geocode: (String) async throws -> Place) async throws -> Place {
         let city = city.trimmingCharacters(in: .whitespaces)
-        guard !city.isEmpty else { throw WidgetError.message(String(localized: "在 设置 → 小组件 里填一个城市")) }
-        let place: Place
-        if let p = places[city] {
-            place = p
-        } else {
-            var c = URLComponents(string: "https://geocoding-api.open-meteo.com/v1/search")!
-            c.queryItems = [.init(name: "name", value: city), .init(name: "count", value: "1"), .init(name: "language", value: (Bundle.main.preferredLocalizations.first ?? "zh").hasPrefix("zh") ? "zh" : "en")]
-            struct R: Decodable { var results: [Place]? }
-            let (data, _) = try await fetch(c.url!)
-            guard let p = try JSONDecoder().decode(R.self, from: data).results?.first else {
-                throw WidgetError.message(String(localized: "找不到城市「\(city)」，换个写法试试（中英文都行）"))
-            }
-            places[city] = p
-            place = p
+        if !city.isEmpty { return try await geocode(city) }
+        if let p = await locate() { return p }
+        let guess = defaultCity(tz)
+        guard !guess.isEmpty else {
+            throw WidgetError.message(String(localized: "没拿到位置：在 系统设置 → 隐私与安全性 → 定位服务 里打开 Knot，或在 设置 → 小组件 填城市"))
         }
+        return try await geocode(guess)
+    }
+
+    /// 城市名 → 经纬度（结果记在内存里，改城市才重新查）
+    static func geocode(_ city: String) async throws -> Place {
+        if let p = places[city] { return p }
+        var c = URLComponents(string: "https://geocoding-api.open-meteo.com/v1/search")!
+        c.queryItems = [.init(name: "name", value: city), .init(name: "count", value: "1"), .init(name: "language", value: (Bundle.main.preferredLocalizations.first ?? "zh").hasPrefix("zh") ? "zh" : "en")]
+        struct R: Decodable { var results: [Place]? }
+        let (data, _) = try await fetch(c.url!)
+        guard let p = try JSONDecoder().decode(R.self, from: data).results?.first else {
+            throw WidgetError.message(String(localized: "找不到城市「\(city)」，换个写法试试（中英文都行）"))
+        }
+        places[city] = p
+        return p
+    }
+
+    static func load(city: String) async throws -> PluginOutput {
+        let place = try await place(for: city, locate: { await WeatherLocator.shared.locate() }, geocode: geocode)
         var c = URLComponents(string: "https://api.open-meteo.com/v1/forecast")!
         c.queryItems = [
             .init(name: "latitude", value: String(place.latitude)), .init(name: "longitude", value: String(place.longitude)),

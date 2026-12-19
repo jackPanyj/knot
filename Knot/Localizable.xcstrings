@@ -3629,6 +3629,22 @@
         }
       }
     },
+    "去打开": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Settings"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "去打开"
+          }
+        }
+      }
+    },
     "去授权": {
       "localizations": {
         "en": {
@@ -4317,22 +4333,6 @@
         }
       }
     },
-    "在 设置 → 小组件 里填一个城市": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Set a city in Settings → Widgets"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在 设置 → 小组件 里填一个城市"
-          }
-        }
-      }
-    },
     "在系统设置里管理…": {
       "localizations": {
         "en": {
@@ -4777,6 +4777,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "完成"
+          }
+        }
+      }
+    },
+    "定位权限没开，天气用不了自动定位": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Location access is off, so the weather can't find your city"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "定位权限没开，天气用不了自动定位"
           }
         }
       }
@@ -5501,6 +5517,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "开着的服务同时翻译，结果按这里的顺序排，拖动可以调整。"
+          }
+        }
+      }
+    },
+    "当前位置": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current Location"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前位置"
           }
         }
       }
@@ -6721,18 +6753,18 @@
         }
       }
     },
-    "数据来自 Open-Meteo（免费，不用 key），中英文城市名都行。": {
+    "数据来自 Open-Meteo（免费，不用 key），中英文城市名都行。自动定位只发大概位置（约一公里）给天气服务。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Data from Open-Meteo (free, no key). City names in English or Chinese both work."
+            "value": "Data from Open-Meteo (free, no key). City names work in Chinese or English. Auto location only sends an approximate position (about a kilometer) to the weather service."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "数据来自 Open-Meteo（免费，不用 key），中英文城市名都行。"
+            "value": "数据来自 Open-Meteo（免费，不用 key），中英文城市名都行。自动定位只发大概位置（约一公里）给天气服务。"
           }
         }
       }
@@ -7697,22 +7729,6 @@
         }
       }
     },
-    "比如 上海 / Tokyo": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "e.g. Tokyo / London"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "比如 上海 / Tokyo"
-          }
-        }
-      }
-    },
     "比如邮箱，可以不填": {
       "localizations": {
         "en": {
@@ -7837,6 +7853,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "没找到要录的窗口或屏幕，换个区域再试一次。"
+          }
+        }
+      }
+    },
+    "没拿到位置：在 系统设置 → 隐私与安全性 → 定位服务 里打开 Knot，或在 设置 → 小组件 填城市": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't get your location: turn on Knot in System Settings → Privacy & Security → Location Services, or enter a city in Settings → Widgets"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没拿到位置：在 系统设置 → 隐私与安全性 → 定位服务 里打开 Knot，或在 设置 → 小组件 填城市"
           }
         }
       }
@@ -8641,6 +8673,22 @@
         }
       }
     },
+    "留空自动定位，或填 深圳 / Tokyo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leave empty to use your location, or type Shenzhen / Tokyo"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "留空自动定位，或填 深圳 / Tokyo"
+          }
+        }
+      }
+    },
     "番茄钟": {
       "localizations": {
         "en": {
@@ -8877,6 +8925,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "移出列表"
+          }
+        }
+      }
+    },
+    "第一次显示天气时会请求定位权限": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Knot asks for location access the first time it shows the weather"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第一次显示天气时会请求定位权限"
           }
         }
       }
@@ -9437,6 +9501,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "自动 · "
+          }
+        }
+      }
+    },
+    "自动定位：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your location: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动定位：%@"
           }
         }
       }
@@ -10669,6 +10749,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "这些账号已经添加过了"
+          }
+        }
+      }
+    },
+    "这次没拿到位置，过一会儿会再试": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't get your location this time; Knot will try again shortly"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这次没拿到位置，过一会儿会再试"
           }
         }
       }

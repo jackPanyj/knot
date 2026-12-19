@@ -49,6 +49,38 @@
         }
       }
     },
+    "NSLocationUsageDescription": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Knot uses your approximate location (about a kilometer) to show your city's weather, and only sends it to the weather service, Open-Meteo."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Knot 用你大概的位置（约一公里）显示所在城市的天气，只把这个位置发给天气服务 Open-Meteo。"
+          }
+        }
+      }
+    },
+    "NSLocationWhenInUseUsageDescription": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Knot uses your approximate location (about a kilometer) to show your city's weather, and only sends it to the weather service, Open-Meteo."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Knot 用你大概的位置（约一公里）显示所在城市的天气，只把这个位置发给天气服务 Open-Meteo。"
+          }
+        }
+      }
+    },
     "NSMicrophoneUsageDescription": {
       "localizations": {
         "en": {

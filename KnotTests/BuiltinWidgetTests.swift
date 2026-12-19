@@ -28,8 +28,10 @@ struct WidgetLayoutTests {
 }
 
 struct WeatherWidgetTests {
+    /// 时区猜城市：中国大陆全用 Asia/Shanghai，猜不出在哪个城市，不猜
     @Test func defaultCityFromTimeZone() {
-        #expect(WeatherWidget.defaultCity(TimeZone(identifier: "Asia/Shanghai")!) == "Shanghai")
+        #expect(WeatherWidget.defaultCity(TimeZone(identifier: "Asia/Shanghai")!) == "")
+        #expect(WeatherWidget.defaultCity(TimeZone(identifier: "Asia/Tokyo")!) == "Tokyo")
         #expect(WeatherWidget.defaultCity(TimeZone(identifier: "America/New_York")!) == "New York")
         #expect(WeatherWidget.defaultCity(TimeZone(identifier: "GMT")!) == "")
     }
@@ -206,5 +208,56 @@ struct WidgetMaxVisibleTests {
         try? await Task.sleep(for: .milliseconds(100))
         #expect(store.visibleIDs == [BuiltinWidget.system.id] + names.prefix(7))
         #expect(Set(runner.calls) == Set(names.prefix(7)))
+    }
+}
+
+/// 天气城市：留空 = 自动定位；定位不到时，中国大陆以外按时区猜，中国大陆提示去开定位或填城市
+struct WeatherPlaceTests {
+    let sz = WeatherWidget.Place(name: "深圳", latitude: 22.5, longitude: 114.1)
+
+    @Test func emptyCityUsesLocation() async throws {
+        var asked: [String] = []
+        let p = try await WeatherWidget.place(for: "", tz: TimeZone(identifier: "Asia/Shanghai")!,
+                                              locate: { self.sz }, geocode: { asked.append($0); return self.sz })
+        #expect(p == sz && asked.isEmpty)
+    }
+
+    @Test func noLocationOutsideChinaGuessesFromTimeZone() async throws {
+        var asked: [String] = []
+        _ = try await WeatherWidget.place(for: "", tz: TimeZone(identifier: "America/New_York")!,
+                                          locate: { nil }, geocode: { asked.append($0); return self.sz })
+        #expect(asked == ["New York"])
+    }
+
+    @Test func noLocationInChinaAsksToFix() async {
+        await #expect(throws: WidgetError.self) {
+            _ = try await WeatherWidget.place(for: "", tz: TimeZone(identifier: "Asia/Shanghai")!, locate: { nil }, geocode: { _ in self.sz })
+        }
+    }
+
+    @Test func typedCityWins() async throws {
+        var located = false
+        var asked: [String] = []
+        _ = try await WeatherWidget.place(for: " 深圳 ", tz: .current, locate: { located = true; return nil }, geocode: { asked.append($0); return self.sz })
+        #expect(asked == ["深圳"] && !located)
+    }
+}
+
+/// 以前按时区猜出来存下的城市（比如中国大陆都被猜成 Shanghai）改回自动定位；自己填的保留
+@MainActor
+struct WeatherCitySettingTests {
+    func defaults() -> UserDefaults { UserDefaults(suiteName: "knot-city-\(UUID().uuidString)")! }
+
+    @Test func newUserIsAuto() {
+        #expect(AppSettings(defaults: defaults()).weatherCity == "")
+    }
+
+    @Test func oldGuessBecomesAuto() {
+        let d = defaults()
+        d.set("Shanghai", forKey: "weatherCity")
+        #expect(AppSettings(defaults: d, timeZone: TimeZone(identifier: "Asia/Shanghai")!).weatherCity == "")
+        let d2 = defaults()
+        d2.set("深圳", forKey: "weatherCity")
+        #expect(AppSettings(defaults: d2, timeZone: TimeZone(identifier: "Asia/Shanghai")!).weatherCity == "深圳")
     }
 }

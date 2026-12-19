@@ -16,6 +16,7 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 
 ### 修复 · Fixed
 
+- 天气不再把中国大陆的人都当成在上海：城市留空时自动定位（只用约一公里精度的大概位置），也可以在 设置 → 小组件 里填城市 · The weather no longer assumes everyone in mainland China is in Shanghai: leave the city empty to use your approximate location (to about a kilometer), or type a city in Settings → Widgets
 - AI 额度的 Claude 偶尔显示「暂时读不到」：网络断一下或接口限流时，先显示 30 分钟内上次读到的额度，连接失败会自动再试一次 · Claude in AI Limits no longer flips to "temporarily unavailable" on a brief network drop or rate limit: it keeps showing the last reading from the past 30 minutes and retries a failed connection once
 
 ## 0.8.3 · 2026-12-19
