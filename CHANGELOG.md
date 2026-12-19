@@ -8,7 +8,7 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 
 ### 新功能 · New
 
-- AI 额度详情加了「近 7 天」：Claude 和 Codex 一共用了多少 token，在 tokscale 公开周榜上大约排第几、进下一档还差多少；只读榜单，不上传你的数据 · The AI quota details gain "Last 7 days": how many tokens Claude and Codex used together, roughly where that ranks on the public tokscale weekly leaderboard, and how far it is to the next tier. Knot only reads the leaderboard and never uploads your data
+- AI 额度加了 tokscale 周榜名次：宽卡片标题旁显示「周榜第 N」，详情里的「近 7 天」写着 Claude 和 Codex 一共用了多少 token、排第几、进下一档还差多少；只读榜单，不上传你的数据 · The AI quota card shows your tokscale weekly rank: wide cards put "Weekly #N" next to the title, and "Last 7 days" in the details shows how many tokens Claude and Codex used together, where that ranks and how far it is to the next tier. Knot only reads the leaderboard and never uploads your data
 
 ### 改进 · Improved
 

@@ -4253,6 +4253,22 @@
         }
       }
     },
+    "周榜第 %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weekly #%lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "周榜第 %lld"
+          }
+        }
+      }
+    },
     "命令": {
       "localizations": {
         "en": {

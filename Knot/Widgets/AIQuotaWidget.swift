@@ -322,6 +322,8 @@ enum AIQuota {
         var out = PluginOutput(title: String(localized: "AI 额度"), icon: "gauge.with.needle", pages: pages,
                                detail: items.isEmpty ? nil : .init(items: items))
         let cost = tokens.values.reduce(0) { $0 + $1.cost }
+        let week = tokens.values.reduce(0) { $0 + $1.week }
+        if week > 0, let p = board?.place(week) { out.badge = String(localized: "周榜第 \(p.rank)") }
         out.trailing = tokens.isEmpty ? nil : String(localized: "今 \(compact(tokens.values.reduce(0) { $0 + $1.tokens }))")
             + (cost > 0 ? " · " + TokenPricing.text(cost) : "")
         return out

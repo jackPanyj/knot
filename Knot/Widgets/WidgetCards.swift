@@ -127,6 +127,8 @@ struct Card<Content: View>: View {
     var icon: String
     var tint: Color
     var trailing: String = ""
+    /// 标题旁的小标签（带奖杯图标）
+    var badge: String? = nil
     var error: String?
     @ViewBuilder var content: () -> Content
 
@@ -136,6 +138,16 @@ struct Card<Content: View>: View {
                 Image(systemName: icon).font(.ks(size: 10, weight: .bold)).foregroundStyle(.white)
                     .frame(width: UIScale.s(18), height: UIScale.s(18)).background(RoundedRectangle(cornerRadius: 5).fill(tint.gradient))
                 Text(title).font(.ks(size: 12, weight: .medium)).foregroundStyle(.secondary).lineLimit(1)
+                if let badge {
+                    HStack(spacing: 3) {
+                        Image(systemName: "trophy.fill").font(.ks(size: 9)).foregroundStyle(.yellow)
+                        Text(badge).font(.ks(size: 11, weight: .medium)).monospacedDigit().lineLimit(1)
+                    }
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 6).padding(.vertical, 2)
+                    .background(Capsule().fill(Color.primary.opacity(0.08)))
+                    .fixedSize()
+                }
                 if let error {
                     Image(systemName: "exclamationmark.triangle.fill").font(.ks(size: 10)).foregroundStyle(.orange)
                         .help("刷新失败，显示的是上次的数据：\(error)")

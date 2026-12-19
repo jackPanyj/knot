@@ -33,6 +33,9 @@ struct AIQuotaCard: View {
         return !wide && s.contains(" · ") && s.hasPrefix(today) ? String(s.dropFirst(today.count)) : s
     }
 
+    /// 周榜名次的小标签只放宽卡片：窄卡片标题栏放不下
+    nonisolated static func badge(_ s: String?, wide: Bool) -> String? { wide ? s : nil }
+
     private var providers: [PluginOutput.Page] { state?.output?.pages ?? [] }
 
     var body: some View {
@@ -40,7 +43,8 @@ struct AIQuotaCard: View {
         let pages = Self.pages(count: providers.count, wide: fit.wide, tall: fit.tall)
         let i = pages.isEmpty ? 0 : min(max(index, 0), pages.count - 1)
         Card(title: BuiltinWidget.aiQuota.title, icon: BuiltinWidget.aiQuota.icon, tint: .indigo,
-             trailing: Self.trailing(state?.output?.trailing, wide: fit.wide), error: state?.output == nil ? nil : state?.error) {
+             trailing: Self.trailing(state?.output?.trailing, wide: fit.wide),
+             badge: Self.badge(state?.output?.badge, wide: fit.wide), error: state?.output == nil ? nil : state?.error) {
             if state?.output != nil, !pages.isEmpty {
                 HStack(spacing: 8) {
                     AIQuotaPage(providers: pages[i].map { providers[$0] }, wide: fit.wide, large: fit.tall)

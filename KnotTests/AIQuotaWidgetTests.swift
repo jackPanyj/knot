@@ -447,6 +447,14 @@ struct AIQuotaWeekDetailTests {
         #expect(it.stats?[1].value == "第 210 名")
         #expect(it.stats?[1].sub == "755 人中前 28%")
         #expect(it.stats?[2].value == "9720 万")
+        // 卡片标题旁的小标签
+        #expect(out.badge == "周榜第 210")
+        // 存进缓存再读出来还在
+        let back = try JSONDecoder().decode(PluginOutput.self, from: JSONEncoder().encode(out))
+        #expect(back.badge == "周榜第 210")
+        // 窄卡片放不下，不显示
+        #expect(AIQuotaCard.badge(out.badge, wide: true) == "周榜第 210")
+        #expect(AIQuotaCard.badge(out.badge, wide: false) == nil)
     }
 
     /// 榜单读不到：照样显示用量，名次那格说读不到
@@ -455,6 +463,7 @@ struct AIQuotaWeekDetailTests {
         let it = try #require(out.detail?.items.last)
         #expect(it.stats?.map(\.title) == ["近 7 天", "tokscale 周榜"])
         #expect(it.stats?[1].value == "暂时读不到")
+        #expect(out.badge == nil)
     }
 
     /// 没有用量：不加这一项
