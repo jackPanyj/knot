@@ -2,6 +2,8 @@
 
 [English](README.md) · **简体中文**
 
+[![Downloads](https://img.shields.io/github/downloads/jackPanyj/knot/total?label=downloads)](https://github.com/jackPanyj/knot/releases)
+
 一个常驻菜单栏的原生 macOS 小工具，一个顶好几个：带小组件的启动器、截图、录屏、翻译、双语字幕、格式转换、剪贴板历史、两步验证码，再加上问 AI。用 Swift（AppKit + SwiftUI）写成，不依赖第三方库：装好约 9 MB，下载包约 3 MB。
 
 ![Knot 演示](docs/media/demo.gif)
