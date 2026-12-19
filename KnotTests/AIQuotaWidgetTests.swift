@@ -329,3 +329,28 @@ struct AIQuotaCardLayoutTests {
         #expect(AIQuotaCard.maxRings(columns: 1, wide: false) == 2)
     }
 }
+
+/// Claude 额度临时读不到（网络断一下、接口限流）时，先用 30 分钟内上次读到的；登录过期照样提示
+struct ClaudeFallbackTests {
+    let now = Date(timeIntervalSince1970: 1_800_000_000)
+    func usage(_ ago: TimeInterval) -> AIQuota.Usage {
+        AIQuota.Usage(windows: [.init(kind: .fiveHour, usedPercent: 40, resetsAt: nil)], updated: now.addingTimeInterval(-ago))
+    }
+
+    @Test func usesRecentLastValue() {
+        #expect(AIQuota.claudeFallback(.failed("x"), transient: true, last: usage(10 * 60), now: now) == .ok(usage(10 * 60)))
+    }
+
+    @Test func tooOldShowsError() {
+        #expect(AIQuota.claudeFallback(.failed("x"), transient: true, last: usage(40 * 60), now: now) == .failed("x"))
+        #expect(AIQuota.claudeFallback(.failed("x"), transient: true, last: nil, now: now) == .failed("x"))
+    }
+
+    @Test func loginProblemsAreNotHidden() {
+        #expect(AIQuota.claudeFallback(.failed("expired"), transient: false, last: usage(60), now: now) == .failed("expired"))
+    }
+
+    @Test func successPassesThrough() {
+        #expect(AIQuota.claudeFallback(.ok(usage(0)), transient: false, last: usage(60), now: now) == .ok(usage(0)))
+    }
+}

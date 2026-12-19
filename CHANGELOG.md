@@ -8,11 +8,13 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 
 ### 新功能 · New
 
-- 番茄钟：专注 25 分钟、休息 5 分钟，每 4 个长休息一次；启动器搜「番茄钟」或从 Knot 菜单开始，菜单栏显示倒计时，到点发通知；小组件里可以加一张番茄钟卡，卡片上直接开始、暂停、跳过 · Pomodoro timer: focus for 25 minutes, break for 5, with a long break after every 4. Start it from the launcher or the Knot menu, watch the countdown in the menu bar, and get notified when time's up; add a Pomodoro card to your widgets to start, pause and skip right there
+- 番茄钟：专注 25 分钟、休息 5 分钟，每 4 个长休息一次；启动器搜「番茄钟」或从 Knot 菜单开始，菜单栏用单色图标显示还剩几分钟，到点发通知；小组件里可以加一张番茄钟卡，卡片上直接开始、暂停、跳过 · Pomodoro timer: focus for 25 minutes, break for 5, with a long break after every 4. Start it from the launcher or the Knot menu, watch the countdown in the menu bar, and get notified when time's up; add a Pomodoro card to your widgets to start, pause and skip right there
 
 ### 改进 · Improved
 
 ### 修复 · Fixed
+
+- AI 额度的 Claude 偶尔显示「暂时读不到」：网络断一下或接口限流时，先显示 30 分钟内上次读到的额度，连接失败会自动再试一次 · Claude in AI Limits no longer flips to "temporarily unavailable" on a brief network drop or rate limit: it keeps showing the last reading from the past 30 minutes and retries a failed connection once
 
 ## 0.8.3 · 2026-12-19
 

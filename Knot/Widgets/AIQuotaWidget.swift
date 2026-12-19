@@ -425,29 +425,51 @@ enum AIQuota {
     }
 
     /// Claude Code 用系统的 security 命令存登录，这里也用它读：通常不会弹钥匙串授权框
+    /// 网络临时出错（连接断开、接口限流）时先用上次读到的，30 分钟内有效；登录过期这类要用户处理的照样提示
+    static func claudeFallback(_ status: Status, transient: Bool, last: Usage?, now: Date) -> Status {
+        guard case .failed = status, transient, let last, let at = last.updated, now.timeIntervalSince(at) <= 30 * 60 else { return status }
+        return .ok(last)
+    }
+
+    /// 上次成功读到的 Claude 额度（只在内存里）
+    private static let lastClaude = LastValue<Usage>()
+
     static func loadClaude(now: Date) async -> Status {
-        guard let raw = await Task.detached(operation: { readKeychain(service: "Claude Code-credentials") }).value else { return .missing }
-        guard let cred = claudeCredential(raw) else { return .failed(String(localized: "读不出 Claude Code 的登录")) }
+        let (status, transient) = await fetchClaude(now: now)
+        if case .ok(let u) = status { lastClaude.set(u) }
+        let shown = claudeFallback(status, transient: transient, last: lastClaude.get(), now: now)
+        if case .failed = status, case .ok = shown { knotLog("ai quota: claude showing last value") }
+        return shown
+    }
+
+    /// 读一次；transient = 网络或限流这类等一下就好的错误。网络错误会隔 2 秒再试一次
+    private static func fetchClaude(now: Date) async -> (Status, transient: Bool) {
+        guard let raw = await Task.detached(operation: { readKeychain(service: "Claude Code-credentials") }).value else { return (.missing, false) }
+        guard let cred = claudeCredential(raw) else { return (.failed(String(localized: "读不出 Claude Code 的登录")), false) }
         let expired = String(localized: "Claude Code 登录过期，打开 Claude Code 用一下就好")
-        if let e = cred.expires, e <= now { return .failed(expired) }
+        if let e = cred.expires, e <= now { return (.failed(expired), false) }
         var req = URLRequest(url: URL(string: "https://api.anthropic.com/api/oauth/usage")!, timeoutInterval: 15)
         req.setValue("Bearer \(cred.token)", forHTTPHeaderField: "Authorization")
         req.setValue("oauth-2025-04-20", forHTTPHeaderField: "anthropic-beta")
         req.setValue("Knot", forHTTPHeaderField: "User-Agent")
-        do {
-            let (data, resp) = try await URLSession.shared.data(for: req)
-            let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
-            if code == 401 || code == 403 { return .failed(expired) }
-            guard code == 200, var u = parseClaude(data, now: now) else {
-                knotLog("ai quota: claude usage http \(code)", level: "warn")
-                return .failed(String(localized: "Claude 额度暂时读不到"))
+        let unavailable = String(localized: "Claude 额度暂时读不到")
+        for attempt in 0..<2 {
+            do {
+                let (data, resp) = try await URLSession.shared.data(for: req)
+                let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
+                if code == 401 || code == 403 { return (.failed(expired), false) }
+                guard code == 200, var u = parseClaude(data, now: now) else {
+                    knotLog("ai quota: claude usage http \(code)", level: "warn")
+                    return (.failed(unavailable), true)
+                }
+                u.plan = claudePlan(subscription: cred.subscription, tier: cred.tier)
+                return (.ok(u), false)
+            } catch {
+                knotLog("ai quota: claude usage request failed (try \(attempt + 1)): \(error.localizedDescription)", level: "warn")
+                if attempt == 0 { try? await Task.sleep(for: .seconds(2)) }
             }
-            u.plan = claudePlan(subscription: cred.subscription, tier: cred.tier)
-            return .ok(u)
-        } catch {
-            knotLog("ai quota: claude usage request failed: \(error.localizedDescription)", level: "warn")
-            return .failed(String(localized: "Claude 额度暂时读不到"))
         }
+        return (.failed(unavailable), true)
     }
 
     private static func readKeychain(service: String) -> String? {
@@ -551,4 +573,12 @@ final class TodayTokenCounter: @unchecked Sendable {
         files[url.path] = st
         return st
     }
+}
+
+/// 线程安全地记住一个值
+final class LastValue<T: Sendable>: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value: T?
+    func get() -> T? { lock.lock(); defer { lock.unlock() }; return value }
+    func set(_ v: T) { lock.lock(); value = v; lock.unlock() }
 }
