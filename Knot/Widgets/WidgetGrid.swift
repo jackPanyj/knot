@@ -25,7 +25,7 @@ enum WidgetSize: String, CaseIterable, Identifiable {
     /// 没设过时的默认尺寸：系统和插件 = 中，天气、日历 = 小
     static func defaultSize(for id: String) -> WidgetSize {
         switch BuiltinWidget(id: id) {
-        case .weather?, .calendar?: .small
+        case .weather?, .calendar?, .pomodoro?: .small
         default: .medium
         }
     }

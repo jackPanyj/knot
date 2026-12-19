@@ -1,6 +1,22 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
+    " · 暂停": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " · paused"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " · 暂停"
+          }
+        }
+      }
+    },
     " 列出全部账号，后面加空格再输入名字筛选（比如 ": {
       "localizations": {
         "en": {
@@ -1949,6 +1965,86 @@
         }
       }
     },
+    "专注": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Focus"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "专注"
+          }
+        }
+      }
+    },
+    "专注 %lld 分钟": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Focus %lld min"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "专注 %lld 分钟"
+          }
+        }
+      }
+    },
+    "专注 25 分钟、休息 5 分钟；停着时开始，在跑时暂停，暂停时继续": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Focus 25 min, break 5 min; starts when stopped, pauses when running, resumes when paused"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "专注 25 分钟、休息 5 分钟；停着时开始，在跑时暂停，暂停时继续"
+          }
+        }
+      }
+    },
+    "专注 25 分钟、休息 5 分钟；卡片上直接开始、暂停，菜单栏显示倒计时": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Focus 25 min, break 5 min; start and pause right on the card, with a countdown in the menu bar"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "专注 25 分钟、休息 5 分钟；卡片上直接开始、暂停，菜单栏显示倒计时"
+          }
+        }
+      }
+    },
+    "专注结束，今天第 %lld 个番茄": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Focus done — pomodoro #%lld today"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "专注结束，今天第 %lld 个番茄"
+          }
+        }
+      }
+    },
     "丢弃这段录屏": {
       "localizations": {
         "en": {
@@ -2125,6 +2221,22 @@
         }
       }
     },
+    "今天 %lld 个": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld today"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天 %lld 个"
+          }
+        }
+      }
+    },
     "今天 %lld 项": {
       "localizations": {
         "en": {
@@ -2265,6 +2377,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "以后再说"
+          }
+        }
+      }
+    },
+    "休息 %lld 分钟": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Take a %lld-minute break"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "休息 %lld 分钟"
+          }
+        }
+      }
+    },
+    "休息结束": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Break's over"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "休息结束"
           }
         }
       }
@@ -2793,6 +2937,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "写不了这个格式"
+          }
+        }
+      }
+    },
+    "准备好了就开始下一个番茄": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start the next pomodoro when you're ready"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "准备好了就开始下一个番茄"
           }
         }
       }
@@ -5153,6 +5313,22 @@
         }
       }
     },
+    "开始专注": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start Focus"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开始专注"
+          }
+        }
+      }
+    },
     "开始转换": {
       "localizations": {
         "en": {
@@ -7329,6 +7505,22 @@
         }
       }
     },
+    "每 4 个番茄后长休息 %lld 分钟": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Long break after every 4: %lld min"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每 4 个番茄后长休息 %lld 分钟"
+          }
+        }
+      }
+    },
     "比如 GitHub": {
       "localizations": {
         "en": {
@@ -8273,6 +8465,38 @@
         }
       }
     },
+    "番茄钟": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pomodoro"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "番茄钟"
+          }
+        }
+      }
+    },
+    "番茄钟：%@ %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pomodoro: %1$@ %2$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "番茄钟：%@ %@"
+          }
+        }
+      }
+    },
     "白色": {
       "localizations": {
         "en": {
@@ -8349,6 +8573,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "矩形"
+          }
+        }
+      }
+    },
+    "短休息": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Short break"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "短休息"
+          }
+        }
+      }
+    },
+    "短休息 %lld 分钟": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Short break %lld min"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "短休息 %lld 分钟"
           }
         }
       }
@@ -9665,6 +9921,22 @@
         }
       }
     },
+    "跳过": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skip"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跳过"
+          }
+        }
+      }
+    },
     "跳过 %lld 个不支持的文件": {
       "localizations": {
         "en": {
@@ -9681,6 +9953,22 @@
         }
       }
     },
+    "跳过休息": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skip break"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跳过休息"
+          }
+        }
+      }
+    },
     "跳过这个版本": {
       "localizations": {
         "en": {
@@ -9693,6 +9981,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "跳过这个版本"
+          }
+        }
+      }
+    },
+    "跳过，直接休息": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skip to break"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跳过，直接休息"
           }
         }
       }
@@ -10593,6 +10897,22 @@
         }
       }
     },
+    "长休息": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Long break"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "长休息"
+          }
+        }
+      }
+    },
     "长度": {
       "localizations": {
         "en": {
@@ -11053,6 +11373,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "（已删除的服务）"
+          }
+        }
+      }
+    },
+    "（已暂停）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " (paused)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "（已暂停）"
           }
         }
       }

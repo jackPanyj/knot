@@ -8,6 +8,8 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 
 ### 新功能 · New
 
+- 番茄钟：专注 25 分钟、休息 5 分钟，每 4 个长休息一次；启动器搜「番茄钟」或从 Knot 菜单开始，菜单栏显示倒计时，到点发通知；小组件里可以加一张番茄钟卡，卡片上直接开始、暂停、跳过 · Pomodoro timer: focus for 25 minutes, break for 5, with a long break after every 4. Start it from the launcher or the Knot menu, watch the countdown in the menu bar, and get notified when time's up; add a Pomodoro card to your widgets to start, pause and skip right there
+
 ### 改进 · Improved
 
 ### 修复 · Fixed

@@ -210,7 +210,7 @@ final class WidgetDataStore: ObservableObject {
         case .weather: try await WeatherWidget.load(city: config)
         case .calendar: try await CalendarWidget.load()
         case .aiQuota: try await AIQuota.load()
-        case .system: throw WidgetError.message(String(localized: "系统卡不走这里"))
+        case .system, .pomodoro: throw WidgetError.message(String(localized: "系统卡不走这里"))
         }
     }
 
@@ -285,7 +285,7 @@ final class WidgetDataStore: ObservableObject {
 
     /// 天气、日历：过了间隔或配置变了就重新取，各自独立跑
     private func refreshBuiltins(force: Bool, now: Date, cached: [String: PluginOutput]) {
-        let kinds = activeIDs.compactMap(BuiltinWidget.init(id:)).filter { $0 != .system }
+        let kinds = activeIDs.compactMap(BuiltinWidget.init(id:)).filter { $0 != .system && $0 != .pomodoro }
         let old = Dictionary(uniqueKeysWithValues: builtins.map { ($0.id, $0) })
         builtins = kinds.map { k in
             var s = old[k.id] ?? PluginState(builtin: k)

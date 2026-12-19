@@ -91,6 +91,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self?.captions.toggle()
         }
         actions.stopKeepAwake = { [weak self] in self?.keepAwake.stop() }
+        actions.pomodoroToggle = { PomodoroNotifier.prepare(); Pomodoro.shared.toggle() }
+        actions.pomodoroSkip = { Pomodoro.shared.skip() }
+        actions.pomodoroStop = { Pomodoro.shared.stop() }
         actions.toggleMenuBarItems = { [weak self] all in
             MemoryWatch.shared.note(HotkeyAction.toggleMenuBarItems.rawValue)
             self?.menuBarHider?.toggle(includingAlwaysHidden: all)
@@ -178,6 +181,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         keepAwake.onChange = { [weak self] in
             guard let self else { return }
             self.menuBar?.setKeepAwake(active: self.keepAwake.isActive, endsAt: self.keepAwake.endsAt)
+        }
+        let pomodoro = Pomodoro.shared
+        pomodoro.onChange = { [weak self] in
+            self?.menuBar?.setPomodoro(menuTitle: pomodoro.menuTitle(), status: pomodoro.statusText(), state: pomodoro.state)
+        }
+        pomodoro.onPhaseEnd = { ended in
+            let msg = pomodoro.endMessage(ended)
+            PomodoroNotifier.notify(title: msg.title, body: msg.body)
+            knotLog("pomodoro \(ended.rawValue) ended")
         }
         setHandler(.toggleMenuBarItems) { [weak self] in
             guard let self else { return }
@@ -547,6 +559,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if id == ToolCommands.convert.id {
                 // 启动器不激活 Knot，访达还在最前面，能读到它选中的文件
                 ConvertPanel.shared.show(files: FinderSelection.current())
+                return
+            }
+            if id == ToolCommands.pomodoro.id {
+                PomodoroNotifier.prepare()
+                Pomodoro.shared.toggle()
+                ScriptAlert.show(Pomodoro.shared.menuTitle())
                 return
             }
             if id == ToolCommands.keepAwake.id {

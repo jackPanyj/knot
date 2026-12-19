@@ -41,6 +41,11 @@ enum ToolCommands {
     static let keepAwake = ToolCommand(id: "keepAwake", title: String(localized: "保持唤醒"), subtitle: String(localized: "不让 Mac 休眠、熄屏；开着时再选一次就关"), icon: "cup.and.saucer",
                                        aliases: ["防休眠", "不休眠", "不锁屏", "防止休眠", "咖啡因", "caffeinate", "awake", "keep awake", "amphetamine", "no sleep"])
 
+    static let pomodoro = ToolCommand(id: "pomodoro", title: String(localized: "番茄钟"), subtitle: String(localized: "专注 25 分钟、休息 5 分钟；停着时开始，在跑时暂停，暂停时继续"), icon: "timer",
+                                      // 系统把「茄」读成 jia（茄克），自动生成的拼音是 fanjiazhong，所以手动补上正确的拼音
+                                      aliases: ["番茄", "番茄工作法", "专注", "专注模式", "计时", "倒计时", "fanqie", "fanqiezhong", "fqz",
+                                                "pomodoro", "tomato", "focus", "timer"])
+
     static let meetingCaptions = ToolCommand(id: "meetingCaptions", title: String(localized: "双语字幕"), subtitle: String(localized: "把电脑里播放的英文或中文实时转成中英字幕；开着时再选一次就关"), icon: "captions.bubble",
                                              aliases: ["会议字幕", "字幕", "实时字幕", "会议翻译", "视频翻译", "同传", "同声传译", "captions", "bilingual", "live captions", "subtitles", "meeting"])
 
@@ -51,5 +56,5 @@ enum ToolCommands {
     /// 这些命令打开的是 Knot 设置窗口（两步验证码没有账号时也是去设置页）
     static let opensSettingsWindow: Set<String> = [settings.id, twoFactor.id]
 
-    static let all = [capture, record, captureTranslate, inputTranslate, clipboard, twoFactor, meetingCaptions, convert, keepAwake, menuBarItems, settings]
+    static let all = [capture, record, captureTranslate, inputTranslate, clipboard, twoFactor, meetingCaptions, convert, keepAwake, pomodoro, menuBarItems, settings]
 }

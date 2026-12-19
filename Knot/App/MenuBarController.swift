@@ -22,6 +22,10 @@ struct MenuActions {
     var stopKeepAwake: () -> Void = {}
     /// 双语字幕开 / 关
     var toggleCaptions: () -> Void = {}
+    /// 番茄钟：开始 / 暂停 / 继续、跳过、停止
+    var pomodoroToggle: () -> Void = {}
+    var pomodoroSkip: () -> Void = {}
+    var pomodoroStop: () -> Void = {}
 }
 
 /// 菜单栏图标和菜单
@@ -40,6 +44,14 @@ final class MenuBarController: NSObject {
     private var keepAwakeState: (active: Bool, endsAt: Date?) = (false, nil)
     var keepAwakeTitleForTesting: String? { keepAwakeItem?.title }
     private var captionsItem: NSMenuItem?
+    private var pomodoroItem: NSMenuItem?
+    private var pomodoroState: Pomodoro.State = .idle
+    /// 菜单栏图标旁边的番茄钟倒计时；nil = 不显示
+    private var pomodoroStatus: String?
+    private var recording = false
+    var pomodoroTitleForTesting: String? { pomodoroItem?.title }
+    var pomodoroItemTitlesForTesting: [String] { pomodoroItem?.submenu?.items.filter { !$0.isSeparatorItem }.map(\.title) ?? [] }
+    var statusTitleForTesting: String { statusItem.button?.title ?? "" }
     var captionsItemForTesting: NSMenuItem? { captionsItem }
     private(set) var closeRequestsForTesting = 0
     var warningItemVisibleForTesting: Bool { warningItem.map { !$0.isHidden } ?? false }
@@ -151,6 +163,7 @@ final class MenuBarController: NSObject {
     /// elapsed 为空 = 没在录
     func setRecording(_ elapsed: String?) {
         guard let button = statusItem.button else { return }
+        recording = elapsed != nil
         if let elapsed {
             statusItem.menu = nil
             let dot = NSImage(systemSymbolName: "record.circle.fill", accessibilityDescription: String(localized: "录屏中"))?
@@ -175,10 +188,14 @@ final class MenuBarController: NSObject {
 
 
     private func updateIcon() {
+        guard !recording else { return }
         var image = NSImage(named: "MenuBarIcon")
         image?.isTemplate = true
         if whatsNewPending, let base = image { image = Self.badged(base) }
         statusItem.button?.image = image
+        statusItem.button?.imagePosition = .imageLeading
+        statusItem.button?.title = pomodoroStatus.map { " " + $0 } ?? ""
+        statusItem.button?.font = .monospacedDigitSystemFont(ofSize: 12, weight: .medium)
         statusItem.button?.toolTip = warning ? String(localized: "Knot：快捷键有冲突，点开菜单查看") : "Knot"
     }
 
@@ -214,6 +231,7 @@ final class MenuBarController: NSObject {
             if index == Self.settingsIndex {
                 addCaptions(to: menu)
                 addKeepAwake(to: menu)
+                addPomodoro(to: menu)
                 menu.addItem(.separator())
             }
             let item = NSMenuItem(title: Self.entryTitles[index], action: selector, keyEquivalent: index == Self.settingsIndex ? "," : "")
@@ -297,6 +315,52 @@ final class MenuBarController: NSObject {
             sub.addItem(off)
         }
     }
+
+    // MARK: 番茄钟
+
+    private func addPomodoro(to menu: NSMenu) {
+        let parent = NSMenuItem(title: String(localized: "番茄钟"), action: nil, keyEquivalent: "")
+        parent.submenu = NSMenu()
+        menu.addItem(parent)
+        pomodoroItem = parent
+        refreshPomodoro()
+    }
+
+    /// 番茄钟状态变了、或者每秒走一下
+    func setPomodoro(menuTitle: String, status: String?, state: Pomodoro.State) {
+        pomodoroItem?.title = menuTitle
+        let stateChanged = state != pomodoroState
+        pomodoroState = state
+        if pomodoroStatus != status {
+            pomodoroStatus = status
+            updateIcon()
+        }
+        if stateChanged { refreshPomodoro() }
+    }
+
+    private func refreshPomodoro() {
+        guard let parent = pomodoroItem, let sub = parent.submenu else { return }
+        parent.state = pomodoroState == .idle ? .off : .on
+        sub.removeAllItems()
+        func add(_ title: String, _ sel: Selector) {
+            let item = NSMenuItem(title: title, action: sel, keyEquivalent: "")
+            item.target = self
+            sub.addItem(item)
+        }
+        switch pomodoroState {
+        case .idle: add(String(localized: "开始专注"), #selector(pomodoroToggle))
+        case .running: add(String(localized: "暂停"), #selector(pomodoroToggle))
+        case .paused: add(String(localized: "继续"), #selector(pomodoroToggle))
+        }
+        if pomodoroState != .idle {
+            add(String(localized: "跳过"), #selector(pomodoroSkip))
+            add(String(localized: "停止"), #selector(pomodoroStop))
+        }
+    }
+
+    @objc private func pomodoroToggle() { actions.pomodoroToggle() }
+    @objc private func pomodoroSkip() { actions.pomodoroSkip() }
+    @objc private func pomodoroStop() { actions.pomodoroStop() }
 
     @objc private func keepAwakeChosen(_ sender: NSMenuItem) { actions.keepAwake(KeepAwake.durations[sender.tag]) }
     @objc private func keepAwakeOff() { actions.stopKeepAwake() }

@@ -2,7 +2,7 @@ import Foundation
 
 /// App 自带的小组件（不用写脚本）。插件文件夹里的脚本是另一种来源
 enum BuiltinWidget: String, CaseIterable, Sendable {
-    case system, weather, calendar, aiQuota
+    case system, weather, calendar, aiQuota, pomodoro
 
     var id: String { "builtin." + rawValue }
     init?(id: String) {
@@ -16,6 +16,7 @@ enum BuiltinWidget: String, CaseIterable, Sendable {
         case .weather: String(localized: "天气")
         case .calendar: String(localized: "日历")
         case .aiQuota: String(localized: "AI 额度")
+        case .pomodoro: String(localized: "番茄钟")
         }
     }
 
@@ -25,6 +26,7 @@ enum BuiltinWidget: String, CaseIterable, Sendable {
         case .weather: "cloud.sun.fill"
         case .calendar: "calendar"
         case .aiQuota: "gauge.with.needle"
+        case .pomodoro: "timer"
         }
     }
 
@@ -34,6 +36,7 @@ enum BuiltinWidget: String, CaseIterable, Sendable {
         case .weather: String(localized: "当前天气、24 小时气温、7 天预报（Open-Meteo，免费）")
         case .calendar: String(localized: "今天接下来的日程、未来 7 天（读系统日历，要日历权限）")
         case .aiQuota: String(localized: "Claude Code、Codex 订阅的 5 小时和每周额度用了多少（读本机登录，不上传）")
+        case .pomodoro: String(localized: "专注 25 分钟、休息 5 分钟；卡片上直接开始、暂停，菜单栏显示倒计时")
         }
     }
 
@@ -44,6 +47,7 @@ enum BuiltinWidget: String, CaseIterable, Sendable {
         case .weather: 1800
         case .calendar: 300
         case .aiQuota: 300
+        case .pomodoro: 86400   // 自己每秒走，不走刷新
         }
     }
 }

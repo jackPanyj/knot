@@ -43,6 +43,9 @@ struct GeneralTab: View {
                     Text(s == .standard ? String(localized: "标准（和 Raycast 默认一样）") : s.title).tag(s)
                 }
             }
+            Section("番茄钟") {
+                PomodoroDurations(pomodoro: .shared)
+            }
             Section {
                 LabeledContent("命令行工具") {
                     HStack {
@@ -80,5 +83,16 @@ struct GeneralTab: View {
 
     private func installSkill() {
         skillInstalled = (try? CLIInstaller.installSkill(into: CLIInstaller.claudeSkillsDirectory)) != nil
+    }
+}
+
+/// 番茄钟的三个时长（分钟）
+private struct PomodoroDurations: View {
+    @ObservedObject var pomodoro: Pomodoro
+
+    var body: some View {
+        Stepper(value: $pomodoro.focusMinutes, in: 5...120, step: 5) { Text("专注 \(pomodoro.focusMinutes) 分钟") }
+        Stepper(value: $pomodoro.shortBreakMinutes, in: 1...30) { Text("短休息 \(pomodoro.shortBreakMinutes) 分钟") }
+        Stepper(value: $pomodoro.longBreakMinutes, in: 5...60, step: 5) { Text("每 4 个番茄后长休息 \(pomodoro.longBreakMinutes) 分钟") }
     }
 }

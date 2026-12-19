@@ -1,6 +1,6 @@
 # Knot
 
-macOS 原生菜单栏工具：启动器 + 小组件、截图、录屏、翻译、双语字幕、格式转换、剪贴板历史、钉图、两步验证码、问 AI。Swift 6（AppKit + SwiftUI），不依赖第三方库，最低 macOS 14。面向用户的说明见 `README.md` / `README.zh-CN.md`，更新历史见 `CHANGELOG.md`。
+macOS 原生菜单栏工具：启动器 + 小组件、截图、录屏、翻译、双语字幕、格式转换、剪贴板历史、钉图、两步验证码、番茄钟、问 AI。Swift 6（AppKit + SwiftUI），不依赖第三方库，最低 macOS 14。面向用户的说明见 `README.md` / `README.zh-CN.md`，更新历史见 `CHANGELOG.md`。
 
 ## 目录
 
@@ -22,6 +22,7 @@ macOS 原生菜单栏工具：启动器 + 小组件、截图、录屏、翻译�
 | `Knot/OCR` | 文字识别 |
 | `Knot/Convert` | 格式转换：图片（ImageIO）、视频转 MP4 / 压缩 / GIF（AVFoundation），读访达选中的文件 |
 | `Knot/CLI` | 命令行 `knot`（同一个可执行文件带命令参数时不开界面）、`knot://` 网址、安装命令行脚本和 AI 技能（`skill/SKILL.md`） |
+| `Knot/Pomodoro` | 番茄钟：计时（专注、短 / 长休息，今天完成几个）、小组件卡、到点通知 |
 | `Knot/Captions` | 双语字幕：抓系统声音、离线语音识别（macOS 26 的 SpeechTranscriber）、停顿处断句、说完一句再系统翻译、底部字幕条 |
 | `KnotTests` | Swift Testing 单元测试 |
 | `examples/widgets` | 小组件插件示例 |
