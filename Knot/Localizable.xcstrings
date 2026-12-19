@@ -445,6 +445,22 @@
         }
       }
     },
+    "%lld 人中前 %lld%%": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Top %2$lld%% of %1$lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 人中前 %lld%%"
+          }
+        }
+      }
+    },
     "%lld 分钟": {
       "localizations": {
         "en": {
@@ -1309,6 +1325,22 @@
         }
       }
     },
+    "Knot 只读榜单，不上传你的数据": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Knot only reads the leaderboard and never uploads your data"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Knot 只读榜单，不上传你的数据"
+          }
+        }
+      }
+    },
     "Knot 没有摄像头权限": {
       "localizations": {
         "en": {
@@ -1657,6 +1689,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "knot：Knot 的命令行（macOS 菜单栏工具 Knot 自带）\n\n处理文件（结果存在原文件旁边，不覆盖原文件）：\n  knot compress <文件…>               压缩视频（硬件 HEVC）或图片（保持原格式）；没明显变小就不留结果\n      --size 1080|720                视频缩到 1080p / 720p\n      --quality 1-100                质量，图片默认 80，视频默认 50\n      --max <像素>                    图片最长边\n      --force                        没变小也保留结果\n  knot convert <文件…> --to jpg|png|heic|mp4|gif\n      --quality、--max 同上；转 gif 时可用 --fps、--size\n  knot gif <视频…> [--fps 10] [--size 720]   转 GIF，--size 是最长边\n  knot ocr <图片…>                    识别图片里的文字，打印出来\n\n通用选项：\n  -o, --output <路径>                 只有一个文件时，指定结果放哪（可以是文件夹）\n  --json                             输出 JSON，方便脚本和 AI 读取\n\n让正在运行的 Knot 做事：\n  knot capture | record | captions | launcher\n\n其他：\n  knot skill                         打印给 AI 用的说明（SKILL.md）\n  knot skill install [--dir <目录>]   装到 Claude Code（默认 ~/.claude/skills/knot）\n  knot --version\n\n退出码：0 成功（没变小也算成功），1 有文件失败，2 用法错误"
+          }
+        }
+      }
+    },
+    "tokscale 周榜": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tokscale weekly"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tokscale 周榜"
+          }
+        }
+      }
+    },
+    "tokscale 是公开的 AI 用量榜，榜上都是主动上传用量的重度用户": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tokscale is a public AI usage leaderboard; everyone on it chose to upload their usage, and most are heavy users"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tokscale 是公开的 AI 用量榜，榜上都是主动上传用量的重度用户"
           }
         }
       }
@@ -6481,6 +6545,22 @@
         }
       }
     },
+    "按现在的榜单": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At current standings"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按现在的榜单"
+          }
+        }
+      }
+    },
     "换行": {
       "localizations": {
         "en": {
@@ -7149,6 +7229,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "暂停记录剪贴板"
+          }
+        }
+      }
+    },
+    "暂时读不到": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unavailable right now"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂时读不到"
           }
         }
       }
@@ -8929,6 +9025,22 @@
         }
       }
     },
+    "第 %lld 名": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "#%lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第 %lld 名"
+          }
+        }
+      }
+    },
     "第一次显示天气时会请求定位权限": {
       "localizations": {
         "en": {
@@ -10513,6 +10625,22 @@
         }
       }
     },
+    "近 7 天": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last 7 days"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "近 7 天"
+          }
+        }
+      }
+    },
     "返回": {
       "localizations": {
         "en": {
@@ -10781,6 +10909,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "这种文件不能这样转"
+          }
+        }
+      }
+    },
+    "进前 %lld 名还差": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To reach top %lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "进前 %lld 名还差"
           }
         }
       }

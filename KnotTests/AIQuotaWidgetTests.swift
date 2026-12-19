@@ -354,3 +354,112 @@ struct ClaudeFallbackTests {
         #expect(AIQuota.claudeFallback(.ok(usage(0)), transient: false, last: usage(60), now: now) == .ok(usage(0)))
     }
 }
+
+/// 近 7 天的用量：今天的照旧单独算，7 天前的不算
+struct WeekTokenTests {
+    var cal: Calendar { var c = Calendar(identifier: .gregorian); c.timeZone = TimeZone(identifier: "Asia/Shanghai")!; return c }
+    let now = ISO8601DateFormatter().date(from: "2026-12-16T04:00:00Z")!   // 上海 12-16 12:00
+
+    func claudeLine(_ id: String, _ ts: String) -> String {
+        #"{"type":"assistant","timestamp":"\#(ts)","requestId":"r\#(id)","message":{"id":"m\#(id)","model":"claude-opus-5-5","usage":{"input_tokens":1,"output_tokens":9,"cache_creation_input_tokens":0,"cache_read_input_tokens":90}}}"# + "\n"
+    }
+
+    @Test func claudeWeek() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("knot-week-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let f = dir.appendingPathComponent("a.jsonl")
+        // 今天、3 天前、6 天前（12-10，还在 7 天里）、7 天前（12-09，不算）；今天那条重复一次
+        let log = claudeLine("1", "2026-12-16T01:00:00.000Z") + claudeLine("1", "2026-12-16T01:00:00.000Z")
+            + claudeLine("2", "2026-12-13T01:00:00.000Z") + claudeLine("3", "2026-12-09T17:00:00.000Z")
+            + claudeLine("4", "2026-12-09T15:00:00.000Z")
+        try log.write(to: f, atomically: true, encoding: .utf8)
+        let s = try #require(TodayTokenCounter().count(claude: [f], codex: [], now: now, calendar: cal)["Claude"])
+        #expect(s.tokens == 100)
+        #expect(s.messages == 1)
+        #expect(s.week == 300)
+    }
+
+    @Test func codexWeek() throws {
+        func ev(_ ts: String, _ total: Int) -> String {
+            #"{"timestamp":"\#(ts)","type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"total_tokens":\#(total)}}}}"#
+        }
+        // 12-09 15:00Z（上海 23:00，7 天前）只定起点；12-12 加 300；今天加 200
+        let log = [ev("2026-12-09T15:00:00.000Z", 500), ev("2026-12-12T01:00:00.000Z", 800), ev("2026-12-16T01:00:00.000Z", 1000)].joined(separator: "\n") + "\n"
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("knot-week-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let f = dir.appendingPathComponent("s.jsonl")
+        try log.write(to: f, atomically: true, encoding: .utf8)
+        let s = try #require(TodayTokenCounter().count(claude: [], codex: [f], now: now, calendar: cal)["Codex"])
+        #expect(s.tokens == 200)
+        #expect(s.week == 500)
+    }
+}
+
+/// tokscale 周榜：读一页、算名次、离下一档还差多少
+struct TokscaleBoardTests {
+    @Test func parsesPage() throws {
+        let json = #"{"users":[{"rank":1,"username":"a","totalTokens":900},{"rank":2,"username":"b","totalTokens":500}],"pagination":{"page":1,"limit":100,"totalUsers":755,"hasNext":true}}"#
+        let p = try #require(TokscaleBoard.page(Data(json.utf8)))
+        #expect(p.tokens == [900, 500])
+        #expect(p.total == 755)
+        #expect(p.hasNext)
+        #expect(TokscaleBoard.page(Data("oops".utf8)) == nil)
+    }
+
+    /// 读到的还都比我多、后面还有：不知道名次；读到比我少的就能算
+    @Test func placeNeedsEnoughEntries() {
+        let at = Date(timeIntervalSince1970: 0)
+        let top = (1...300).map { 1000 - $0 }   // 999 … 700
+        let partial = TokscaleBoard(tokens: Array(top.prefix(100)), total: 755, complete: false, fetched: at)
+        #expect(partial.place(750) == nil)
+        let more = TokscaleBoard(tokens: top, total: 755, complete: false, fetched: at)
+        let p = more.place(748)   // 比我多的是 999…749 这 251 个（并列的 748 不算）：第 252 名
+        #expect(p == TokscaleBoard.Place(rank: 252, total: 755, percent: 34, nextRank: 200, gap: 1000 - 200 - 748 + 1))
+        // 名次进了前 10：没有下一档
+        #expect(more.place(995)?.nextRank == nil)
+        #expect(more.place(995)?.rank == 5)
+        // 整个榜都读完了，比谁都少：最后一名之后
+        let all = TokscaleBoard(tokens: [30, 20], total: 2, complete: true, fetched: at)
+        #expect(all.place(10)?.rank == 3)
+    }
+}
+
+/// 详情里的「近 7 天」：总量、周榜名次、进下一档还差多少
+struct AIQuotaWeekDetailTests {
+    let now = Date(timeIntervalSince1970: 1_800_000_000)
+
+    func stats(_ today: Int, week: Int) -> AIQuota.TokenStats {
+        var t = AIQuota.TokenStats(); t.tokens = today; t.messages = 10; t.week = week; return t
+    }
+
+    @Test func weekItemWithRank() throws {
+        let board = TokscaleBoard(tokens: (1...300).map { 6_000_000_000 - $0 * 10_000_000 }, total: 755, complete: false, fetched: now)
+        let out = AIQuota.output(claude: .missing, codex: .missing, now: now,
+                                 tokens: ["Claude": stats(220_000_000, week: 3_900_000_000), "Codex": stats(0, week: 2_800_000)],
+                                 board: board)
+        let it = try #require(out.detail?.items.last)
+        #expect(it.title == "近 7 天")
+        #expect(it.value == "39 亿")
+        #expect(it.stats?.map(\.title) == ["近 7 天", "tokscale 周榜", "进前 200 名还差"])
+        #expect(it.stats?[0].sub == "Claude + Codex")
+        #expect(it.stats?[1].value == "第 210 名")
+        #expect(it.stats?[1].sub == "755 人中前 28%")
+        #expect(it.stats?[2].value == "9720 万")
+    }
+
+    /// 榜单读不到：照样显示用量，名次那格说读不到
+    @Test func weekItemWithoutBoard() throws {
+        let out = AIQuota.output(claude: .missing, codex: .missing, now: now, tokens: ["Claude": stats(1, week: 50_000_000)], board: nil)
+        let it = try #require(out.detail?.items.last)
+        #expect(it.stats?.map(\.title) == ["近 7 天", "tokscale 周榜"])
+        #expect(it.stats?[1].value == "暂时读不到")
+    }
+
+    /// 没有用量：不加这一项
+    @Test func noWeekItemWithoutTokens() {
+        let out = AIQuota.output(claude: .missing, codex: .missing, now: now, tokens: [:])
+        #expect(out.detail == nil)
+    }
+}
