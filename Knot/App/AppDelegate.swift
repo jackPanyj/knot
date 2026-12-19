@@ -184,7 +184,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         let pomodoro = Pomodoro.shared
         pomodoro.onChange = { [weak self] in
-            self?.menuBar?.setPomodoro(menuTitle: pomodoro.menuTitle(), status: pomodoro.statusText(), state: pomodoro.state)
+            self?.menuBar?.setPomodoro(menuTitle: pomodoro.menuTitle(), status: pomodoro.status(), state: pomodoro.state)
         }
         pomodoro.onPhaseEnd = { ended in
             let msg = pomodoro.endMessage(ended)

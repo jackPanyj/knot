@@ -105,16 +105,19 @@ final class PomodoroTests {
         #expect(p.completedToday(now: t0.addingTimeInterval(86400 * 2)) == 0)
     }
 
-    /// 菜单栏上的字：专注 🍅、休息 ☕，没开就不显示
-    @Test func statusText() {
+    /// 菜单栏：单色图标（专注计时器、休息杯子、暂停）＋只显示分钟，最后一分钟显示秒；没开就不显示
+    @Test func status() {
         let (p, _, _) = make()
-        #expect(p.statusText(now: t0) == nil)
+        #expect(p.status(now: t0) == nil)
         p.start(now: t0)
-        #expect(p.statusText(now: t0.addingTimeInterval(65)) == "🍅 23:55")
+        #expect(p.status(now: t0.addingTimeInterval(10)) == .init(symbol: "timer", text: "25'"))      // 24:50 → 25'
+        #expect(p.status(now: t0.addingTimeInterval(61)) == .init(symbol: "timer", text: "24'"))      // 23:59 → 24'
+        #expect(p.status(now: t0.addingTimeInterval(25 * 60 - 45)) == .init(symbol: "timer", text: "0:45"))
+        p.pause(now: t0.addingTimeInterval(65))
+        #expect(p.status(now: t0.addingTimeInterval(65))?.symbol == "pause.fill")
+        p.resume(now: t0.addingTimeInterval(65))
         p.skip(now: t0.addingTimeInterval(70))
-        #expect(p.statusText(now: t0.addingTimeInterval(70))?.hasPrefix("☕") == true)
-        p.pause(now: t0.addingTimeInterval(80))
-        #expect(p.statusText(now: t0.addingTimeInterval(80))?.contains("⏸") == true)
+        #expect(p.status(now: t0.addingTimeInterval(70)) == .init(symbol: "cup.and.saucer.fill", text: "5'"))
     }
 
     /// Knot 菜单里的「番茄钟」跟着状态变；菜单栏图标旁边显示倒计时
@@ -124,9 +127,10 @@ final class PomodoroTests {
         let m = MenuBarController(actions: MenuActions(), defaults: UserDefaults(suiteName: name)!)
         #expect(m.pomodoroTitleForTesting == "番茄钟")
         #expect(m.statusTitleForTesting == "")
-        m.setPomodoro(menuTitle: "番茄钟：专注 24:00", status: "🍅 24:00", state: .running(endsAt: t0))
+        m.setPomodoro(menuTitle: "番茄钟：专注 24:00", status: .init(symbol: "timer", text: "24'"), state: .running(endsAt: t0))
         #expect(m.pomodoroTitleForTesting == "番茄钟：专注 24:00")
-        #expect(m.statusTitleForTesting == " 🍅 24:00")
+        #expect(m.statusTitleForTesting == " 24'")
+        #expect(m.statusIconIsTemplateForTesting)
         #expect(m.pomodoroItemTitlesForTesting == ["暂停", "跳过", "停止"])
         m.setPomodoro(menuTitle: "番茄钟", status: nil, state: .idle)
         #expect(m.statusTitleForTesting == "")

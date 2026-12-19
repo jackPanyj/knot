@@ -174,12 +174,22 @@ final class Pomodoro: ObservableObject {
         }
     }
 
-    /// 菜单栏图标旁边的字：🍅 18:32、☕ 03:10，暂停时带 ⏸；没开就不显示
-    func statusText(now: Date = Date()) -> String? {
+    /// 菜单栏图标旁边：一个单色图标（SF Symbols 名）＋剩余时间
+    struct Status: Equatable, Sendable {
+        var symbol: String
+        var text: String
+    }
+
+    /// 专注是计时器、休息是杯子、暂停是暂停符号；时间只显示分钟（每分钟变一次，不跳秒），最后一分钟显示秒。没开就不显示
+    func status(now: Date = Date()) -> Status? {
         guard state != .idle else { return nil }
-        let icon = phase == .focus ? "🍅" : "☕"
-        let paused = if case .paused = state { " ⏸" } else { "" }
-        return "\(icon) \(Self.clock(remaining(now: now)))\(paused)"
+        let symbol = if case .paused = state { "pause.fill" } else if phase == .focus { "timer" } else { "cup.and.saucer.fill" }
+        return Status(symbol: symbol, text: Self.short(remaining(now: now)))
+    }
+
+    /// 25'、24'…最后一分钟 0:45
+    static func short(_ seconds: TimeInterval) -> String {
+        seconds >= 60 ? "\(Int((seconds / 60).rounded(.up)))'" : String(format: "0:%02d", Int(seconds.rounded(.up)))
     }
 
     /// 菜单里那一行

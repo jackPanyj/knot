@@ -47,11 +47,12 @@ final class MenuBarController: NSObject {
     private var pomodoroItem: NSMenuItem?
     private var pomodoroState: Pomodoro.State = .idle
     /// 菜单栏图标旁边的番茄钟倒计时；nil = 不显示
-    private var pomodoroStatus: String?
+    private var pomodoroStatus: Pomodoro.Status?
     private var recording = false
     var pomodoroTitleForTesting: String? { pomodoroItem?.title }
     var pomodoroItemTitlesForTesting: [String] { pomodoroItem?.submenu?.items.filter { !$0.isSeparatorItem }.map(\.title) ?? [] }
     var statusTitleForTesting: String { statusItem.button?.title ?? "" }
+    var statusIconIsTemplateForTesting: Bool { statusItem.button?.image?.isTemplate ?? false }
     var captionsItemForTesting: NSMenuItem? { captionsItem }
     private(set) var closeRequestsForTesting = 0
     var warningItemVisibleForTesting: Bool { warningItem.map { !$0.isHidden } ?? false }
@@ -156,6 +157,22 @@ final class MenuBarController: NSObject {
         return image
     }
 
+    /// Knot 图标右边接一个单色小图标（番茄钟计时中）；整张图仍是模板图，颜色跟着菜单栏走
+    static func withSymbol(_ base: NSImage, _ symbol: String) -> NSImage {
+        guard let sym = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?
+            .withSymbolConfiguration(.init(pointSize: 12, weight: .semibold)) else { return base }
+        let gap: CGFloat = 5
+        let h = max(base.size.height, sym.size.height)
+        let size = NSSize(width: base.size.width + gap + sym.size.width, height: h)
+        let image = NSImage(size: size, flipped: false) { _ in
+            base.draw(in: NSRect(x: 0, y: (h - base.size.height) / 2, width: base.size.width, height: base.size.height))
+            sym.draw(in: NSRect(x: base.size.width + gap, y: (h - sym.size.height) / 2, width: sym.size.width, height: sym.size.height))
+            return true
+        }
+        image.isTemplate = true
+        return image
+    }
+
     func setClipboardPaused(_ paused: Bool) {
         if items.count > Self.pauseIndex { items[Self.pauseIndex].state = paused ? .on : .off }
     }
@@ -191,10 +208,11 @@ final class MenuBarController: NSObject {
         guard !recording else { return }
         var image = NSImage(named: "MenuBarIcon")
         image?.isTemplate = true
+        if let s = pomodoroStatus, let base = image { image = Self.withSymbol(base, s.symbol) }
         if whatsNewPending, let base = image { image = Self.badged(base) }
         statusItem.button?.image = image
         statusItem.button?.imagePosition = .imageLeading
-        statusItem.button?.title = pomodoroStatus.map { " " + $0 } ?? ""
+        statusItem.button?.title = pomodoroStatus.map { " " + $0.text } ?? ""
         statusItem.button?.font = .monospacedDigitSystemFont(ofSize: 12, weight: .medium)
         statusItem.button?.toolTip = warning ? String(localized: "Knot：快捷键有冲突，点开菜单查看") : "Knot"
     }
@@ -327,7 +345,7 @@ final class MenuBarController: NSObject {
     }
 
     /// 番茄钟状态变了、或者每秒走一下
-    func setPomodoro(menuTitle: String, status: String?, state: Pomodoro.State) {
+    func setPomodoro(menuTitle: String, status: Pomodoro.Status?, state: Pomodoro.State) {
         pomodoroItem?.title = menuTitle
         let stateChanged = state != pomodoroState
         pomodoroState = state
