@@ -16,4 +16,13 @@ enum PanelPlacement {
         y = min(y, visibleFrame.maxY - min(size.height, visibleFrame.height))
         return CGPoint(x: x, y: y)
     }
+
+    /// 窗口不在鼠标所在的屏幕上时，返回挪到那块屏幕正中的位置（屏幕放不下就缩小）；已经在那块屏上、或鼠标不在任何屏上时返回 nil。
+    /// screens 传各屏幕的可用区域（visibleFrame）。
+    static func frameOnScreen(of window: CGRect, mouse: CGPoint, screens: [CGRect]) -> CGRect? {
+        guard let target = screens.first(where: { $0.contains(mouse) }) else { return nil }
+        if target.contains(CGPoint(x: window.midX, y: window.midY)) { return nil }
+        let w = min(window.width, target.width), h = min(window.height, target.height)
+        return CGRect(x: target.minX + (target.width - w) / 2, y: target.minY + (target.height - h) / 2, width: w, height: h)
+    }
 }

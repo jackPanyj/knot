@@ -143,14 +143,31 @@ final class SettingsWindowController {
             w.collectionBehavior.insert(.moveToActiveSpace)
             w.contentView = NSHostingView(rootView: root)
             w.center()
+            // 关掉设置就变回菜单栏 App（Dock 图标消失）
+            NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: w, queue: .main) { _ in
+                MainActor.assumeIsolated { _ = NSApp.setActivationPolicy(.accessory) }
+            }
             window = w
         }
         if let w = window {
             AppLog.shared.write("settings show: visible=\(w.isVisible) onActiveSpace=\(w.isOnActiveSpace) appActive=\(NSApp.isActive)")
+            // 接了外接显示器时，跟着鼠标开在你正在看的那块屏上
+            if let f = PanelPlacement.frameOnScreen(of: w.frame, mouse: NSEvent.mouseLocation, screens: NSScreen.screens.map(\.visibleFrame)) {
+                w.setFrame(f, display: false)
+            }
             // Knot 不是前台 App 时（启动器是不激活的浮窗）激活请求可能被系统拒绝；先强制放到最前
             w.orderFrontRegardless()
         }
+        // 菜单栏 App（accessory）的窗口常被系统排到正在用的 App 后面；打开设置期间临时当普通 App（Ice、Raycast 等也这么做）
+        NSApp.setActivationPolicy(.regular)
         NSApp.activate()
         window?.makeKeyAndOrderFront(nil)
+        // 从启动器打开时，启动器收起来会把焦点还给原来的 App；稍等一下再抢一次
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [weak self] in
+            guard let w = self?.window, w.isVisible, !(NSApp.isActive && w.isKeyWindow) else { return }
+            NSApp.activate(ignoringOtherApps: true)
+            w.orderFrontRegardless()
+            w.makeKeyAndOrderFront(nil)
+        }
     }
 }

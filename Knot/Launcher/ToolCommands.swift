@@ -48,5 +48,8 @@ enum ToolCommands {
                                      aliases: ["转换格式", "压缩图片", "压缩视频", "图片压缩", "视频压缩", "图片转换", "视频转换", "转 jpg", "转 mp4", "heic", "heic 转 jpg", "mov 转 mp4",
                                                "convert", "converter", "compress", "resize", "image convert", "video convert", "permute"])
 
+    /// 这些命令打开的是 Knot 设置窗口（两步验证码没有账号时也是去设置页）
+    static let opensSettingsWindow: Set<String> = [settings.id, twoFactor.id]
+
     static let all = [capture, record, captureTranslate, inputTranslate, clipboard, twoFactor, meetingCaptions, convert, keepAwake, menuBarItems, settings]
 }

@@ -73,3 +73,29 @@ struct CommandHotkeyDisplayTests {
         c.close()
     }
 }
+
+@MainActor
+struct LauncherOpensWindowTests {
+    /// 「Knot 设置」要在启动器关掉之前打开：先关的话焦点还给原来的 App，设置窗口会被它盖住
+    @Test func settingsOpensBeforePanelCloses() {
+        let c = LauncherController(home: { EmptyView() }, detail: { _, _ in EmptyView() })
+        var calls: [(String, Bool)] = []
+        c.onToolCommand = { [weak c] id in calls.append((id, c?.isShown ?? false)) }
+        c.show()
+        c.activate(.command(ToolCommands.settings))
+        #expect(calls.count == 1)
+        #expect(calls.first?.0 == "settings")
+        #expect(calls.first?.1 == true, "打开设置时启动器还开着")
+        #expect(c.isShown == false)
+    }
+
+    /// 截图、录屏仍然等启动器收起来再执行（要先定格屏幕）
+    @Test func captureStillWaitsForPanelToClose() {
+        let c = LauncherController(home: { EmptyView() }, detail: { _, _ in EmptyView() })
+        var calls: [String] = []
+        c.onToolCommand = { calls.append($0) }
+        c.show()
+        c.activate(.command(ToolCommands.capture))
+        #expect(calls.isEmpty)
+    }
+}

@@ -12,6 +12,8 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 
 ### 修复 · Fixed
 
+- 接了外接显示器时，设置窗口会开在鼠标所在的屏幕上，不再开到另一块屏上；设置窗口不再被正在用的 App 盖住（打开设置期间 Dock 里会出现 Knot 图标，关掉就消失）。 · With more than one display, Settings now opens on the screen under the mouse, and it no longer opens behind the app you are using (Knot shows a Dock icon while Settings is open).
+
 ## 0.8.2 · 2026-12-18
 
 ### 修复 · Fixed

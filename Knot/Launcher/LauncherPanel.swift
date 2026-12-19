@@ -431,6 +431,7 @@ final class LauncherController<Home: View, Detail: View> {
     }
 
     func close() { panel?.close() }
+    var isShown: Bool { panel?.isVisible == true }
 
     /// 命令 id → 当前快捷键（显示在搜索结果右侧）
     var commandHotkey: (String) -> String? = { _ in nil }
@@ -591,6 +592,12 @@ final class LauncherController<Home: View, Detail: View> {
         case .command(let c):
             // 两步验证码：有账号就留在启动器里进入 2fa 模式，没有账号走下面去打开设置页
             if c.id == ToolCommands.twoFactor.id, model.enterTwoFactorMode() { return }
+            // 打开设置窗口的：先开窗口再关启动器。反过来的话焦点先还给原来的 App，设置窗口会被它盖在下面
+            if ToolCommands.opensSettingsWindow.contains(c.id) {
+                onToolCommand?(c.id)
+                panel?.close()
+                return
+            }
             panel?.close()
             // 等启动器收起来再执行（截图 / 录屏要先定格屏幕）
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in self?.onToolCommand?(c.id) }
