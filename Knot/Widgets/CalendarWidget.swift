@@ -30,7 +30,7 @@ enum CalendarWidget {
 
     private static func time(_ e: CalEvent, _ cal: Calendar) -> String { e.allDay ? String(localized: "全天") : DayText.hm(e.start, cal) }
 
-    static func output(events: [CalEvent], now: Date, calendar cal: Calendar = .current) -> PluginOutput {
+    static func output(events: [CalEvent], holidays: [Holidays.Event] = [], now: Date, calendar cal: Calendar = .current) -> PluginOutput {
         let today = sorted(events.filter { onDay($0, now, cal) })
         let upcoming = today.filter { $0.allDay || $0.end > now }
         let tomorrowDate = cal.date(byAdding: .day, value: 1, to: now)!
@@ -49,10 +49,20 @@ enum CalendarWidget {
         let items: [PluginOutput.DetailItem] = (0..<7).map { k in
             let d = cal.date(byAdding: .day, value: k, to: now)!
             let es = sorted(events.filter { onDay($0, d, cal) })
-            return .init(title: DayText.md(d, cal), subtitle: DayText.weekday(d, cal), badge: DayText.badge(d, now: now, cal),
+            // 周六 · 冬月十一 · 冬至
+            let sub = ([DayText.weekday(d, cal), Lunar.text(d, calendar: cal)] + Holidays.festivals(holidays, on: d, calendar: cal))
+                .filter { !$0.isEmpty }.joined(separator: " · ")
+            let mark: String? = switch Holidays.mark(holidays, on: d, calendar: cal) {
+            case .off?: String(localized: "放假")
+            case .work?: String(localized: "调休上班")
+            default: nil
+            }
+            let note = ([mark] + [es.isEmpty ? String(localized: "没有日程") : nil]).compactMap { $0 }.joined(separator: " · ")
+            return .init(title: DayText.md(d, cal), subtitle: sub,
+                         badge: DayText.badge(d, now: now, cal) ?? Holidays.mark(holidays, on: d, calendar: cal).map { $0 == .off ? String(localized: "休") : String(localized: "班") },
                          warning: nil, value: String(localized: "\(es.count) 项"), tint: nil, stats: nil,
                          table: es.isEmpty ? nil : .init(columns: [String(localized: "时间"), String(localized: "日程"), String(localized: "日历")], rows: es.map { [time($0, cal), $0.title, $0.calendar] }),
-                         note: es.isEmpty ? String(localized: "没有日程") : nil)
+                         note: note.isEmpty ? nil : note)
         }
         return PluginOutput(title: String(localized: "日历"), icon: "calendar", tint: "red", pages: [page], detail: .init(items: items))
     }
@@ -61,11 +71,16 @@ enum CalendarWidget {
 
     /// 第一次用会弹系统的日历授权；拒绝了就显示一张去设置的卡
     static func load(now: Date = Date()) async throws -> PluginOutput {
+        let holidays = await MainActor.run { HolidayStore.shared.events }
+        // 没有日历权限：卡片照样显示日期、农历、节假日；详情是 7 天的节假日，卡片上有一行去开权限
+        var noAccess = output(events: [], holidays: holidays, now: now)
+        noAccess.pages = permissionOutput.pages
+        noAccess.open = permissionOutput.open
         switch EKEventStore.authorizationStatus(for: .event) {
         case .fullAccess: break
         case .notDetermined:
-            guard (try? await store.requestFullAccessToEvents()) == true else { return permissionOutput }
-        default: return permissionOutput
+            guard (try? await store.requestFullAccessToEvents()) == true else { return noAccess }
+        default: return noAccess
         }
         let start = Calendar.current.startOfDay(for: now)
         let end = Calendar.current.date(byAdding: .day, value: 8, to: start)!
@@ -74,7 +89,7 @@ enum CalendarWidget {
             CalEvent(title: e.title ?? String(localized: "（无标题）"), start: e.startDate, end: e.endDate, allDay: e.isAllDay,
                      calendar: e.calendar?.title ?? "", color: e.calendar?.color.flatMap(hex))
         }
-        return output(events: events, now: now)
+        return output(events: events, holidays: holidays, now: now)
     }
 
     private static func hex(_ c: NSColor) -> String? {

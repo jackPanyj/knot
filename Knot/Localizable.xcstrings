@@ -97,6 +97,38 @@
         }
       }
     },
+    "%@ %@要上班": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workday %1$@ %2$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ %@要上班"
+          }
+        }
+      }
+    },
+    "%@ · %lld 天后 · 放 %lld 天": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · in %2$lld days · %3$lld days off"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · %lld 天后 · 放 %lld 天"
+          }
+        }
+      }
+    },
     "%@ · 体感 %@ · %@": {
       "localizations": {
         "en": {
@@ -109,6 +141,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ · 体感 %@ · %@"
+          }
+        }
+      }
+    },
+    "%@ · 明天开始 · 放 %lld 天": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · starts tomorrow · %2$lld days off"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · 明天开始 · 放 %lld 天"
           }
         }
       }
@@ -237,6 +285,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ 要填 %lld～%lld 的整数，收到的是 %@"
+          }
+        }
+      }
+    },
+    "%@放假中 · 还剩 %lld 天": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ holiday · %2$lld days left"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@放假中 · 还剩 %lld 天"
           }
         }
       }
@@ -521,6 +585,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld 帧/秒"
+          }
+        }
+      }
+    },
+    "%lld 月 · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Month %1$lld · %2$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 月 · %@"
           }
         }
       }
@@ -2253,18 +2333,18 @@
         }
       }
     },
-    "今天接下来的日程、未来 7 天（读系统日历，要日历权限）": {
+    "今天几号、农历、下一个假期和调休上班日；给了日历权限再显示日程": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Upcoming events today and the next 7 days (reads the system calendar; needs Calendar access)"
+            "value": "Today's date, the Chinese lunar date, the next public holiday and make-up workdays; with calendar access, today's events too"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "今天接下来的日程、未来 7 天（读系统日历，要日历权限）"
+            "value": "今天几号、农历、下一个假期和调休上班日；给了日历权限再显示日程"
           }
         }
       }
@@ -2281,6 +2361,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "今天没日程"
+          }
+        }
+      }
+    },
+    "今天（%@）要上班": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workday today (%@)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今天（%@）要上班"
           }
         }
       }
@@ -2377,6 +2473,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "以后再说"
+          }
+        }
+      }
+    },
+    "休": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "休"
           }
         }
       }
@@ -5345,6 +5457,22 @@
         }
       }
     },
+    "开日历权限，这里显示日程": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allow calendar access to see events here"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开日历权限，这里显示日程"
+          }
+        }
+      }
+    },
     "开机自动启动": {
       "localizations": {
         "en": {
@@ -6561,6 +6689,22 @@
         }
       }
     },
+    "放假": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Day off"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "放假"
+          }
+        }
+      }
+    },
     "数据大小": {
       "localizations": {
         "en": {
@@ -6845,6 +6989,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "明天也没有"
+          }
+        }
+      }
+    },
+    "明天（%@）要上班": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workday tomorrow (%@)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "明天（%@）要上班"
           }
         }
       }
@@ -8253,6 +8413,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "现在"
+          }
+        }
+      }
+    },
+    "班": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Work"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "班"
           }
         }
       }
@@ -9805,6 +9981,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "读不出这个文件"
+          }
+        }
+      }
+    },
+    "调休上班": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Make-up workday"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "调休上班"
           }
         }
       }

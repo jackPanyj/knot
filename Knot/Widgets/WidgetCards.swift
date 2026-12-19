@@ -95,6 +95,8 @@ struct WidgetCardView: View {
                 .help(tappable ? String(localized: "点击看 CPU、内存占用排行") : "")
         } else if id == BuiltinWidget.aiQuota.id {
             AIQuotaCard(state: store.plugin(id))
+        } else if id == BuiltinWidget.calendar.id {
+            CalendarCard(state: store.plugin(id), holidays: .shared)
         } else if id == BuiltinWidget.pomodoro.id {
             PomodoroCard(pomodoro: .shared)
         } else if let p = store.plugin(id) {

@@ -101,6 +101,18 @@ struct CalendarWidgetTests {
         #expect(out.pages[0].stat?.subtitle == "明天 1 项 · 09:30 周会")
     }
 
+    /// 详情里每天带农历和节日，放假 / 调休上班的日子标「休」「班」（今天、明天照旧标今天、明天）
+    @Test func detailHasLunarAndHolidays() throws {
+        let hol = [Holidays.Event(name: "冬至", start: cal.startOfDay(for: at(22, 0)), end: cal.startOfDay(for: at(23, 0)), kind: .festival),
+                   Holidays.Event(name: "调休", start: cal.startOfDay(for: at(20, 0)), end: cal.startOfDay(for: at(21, 0)), kind: .work)]
+        let out = CalendarWidget.output(events: [], holidays: hol, now: at(19, 10), calendar: cal)
+        let items = try #require(out.detail?.items)
+        #expect(items[0].subtitle == "周六 · 冬月十一")
+        #expect(items[1].badge == "明天")
+        #expect(items[3].subtitle == "周二 · 冬月十四 · 冬至")
+        #expect(items[1].note == "调休上班 · 没有日程")
+    }
+
     @Test func noPermissionLinksToSettings() {
         let out = CalendarWidget.permissionOutput
         #expect(out.open?.absoluteString.hasPrefix("x-apple.systempreferences:") == true)

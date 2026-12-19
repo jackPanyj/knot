@@ -12,6 +12,8 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 
 ### 改进 · Improved
 
+- 日历小组件改成「日历 + 节假日」：显示今天几号、农历和节气，下一个假期还有几天、放几天，最近的调休上班日；大卡片带两周日历条，放假标「休」、调休标「班」。不给日历权限也能用，给了再显示日程 · The Calendar widget now shows today's date, the Chinese lunar date and solar terms, days until the next public holiday and how long it lasts, and upcoming make-up workdays; the large card adds a two-week strip marking days off and workdays. It works without calendar access and adds your events when allowed
+
 ### 修复 · Fixed
 
 - AI 额度的 Claude 偶尔显示「暂时读不到」：网络断一下或接口限流时，先显示 30 分钟内上次读到的额度，连接失败会自动再试一次 · Claude in AI Limits no longer flips to "temporarily unavailable" on a brief network drop or rate limit: it keeps showing the last reading from the past 30 minutes and retries a failed connection once
