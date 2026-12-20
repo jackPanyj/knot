@@ -2237,6 +2237,22 @@
         }
       }
     },
+    "两步验证二维码": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two-factor QR code"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "两步验证二维码"
+          }
+        }
+      }
+    },
     "两步验证码": {
       "localizations": {
         "en": {
@@ -2249,6 +2265,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "两步验证码"
+          }
+        }
+      }
+    },
+    "两步验证账号：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two-factor account: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "两步验证账号：%@"
+          }
+        }
+      }
+    },
+    "两步验证账号：%@（%@）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two-factor account: %@ (%@)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "两步验证账号：%@（%@）"
           }
         }
       }
@@ -2313,6 +2361,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "中雨"
+          }
+        }
+      }
+    },
+    "二维码": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "QR Code"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "二维码"
           }
         }
       }
@@ -3097,6 +3161,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "内存压力%@"
+          }
+        }
+      }
+    },
+    "内容太长，二维码装不下": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Too long to fit in a QR code"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "内容太长，二维码装不下"
           }
         }
       }
@@ -4349,6 +4429,22 @@
         }
       }
     },
+    "回车钉到屏幕，用手机扫；钉图上右键可以复制、保存": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Press Return to pin it on screen and scan it with your phone; right-click the pin to copy or save"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回车钉到屏幕，用手机扫；钉图上右键可以复制、保存"
+          }
+        }
+      }
+    },
     "图片": {
       "localizations": {
         "en": {
@@ -5253,6 +5349,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "已暂停 %@"
+          }
+        }
+      }
+    },
+    "已添加 %lld 个两步验证账号": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Added %lld two-factor accounts"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已添加 %lld 个两步验证账号"
           }
         }
       }
@@ -6353,6 +6465,22 @@
         }
       }
     },
+    "扫二维码": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scan QR Code"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "扫二维码"
+          }
+        }
+      }
+    },
     "扫描两步验证二维码": {
       "localizations": {
         "en": {
@@ -6381,6 +6509,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "扫描屏幕上的二维码"
+          }
+        }
+      }
+    },
+    "扫码结果": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scan Result"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "扫码结果"
           }
         }
       }
@@ -7665,6 +7809,22 @@
         }
       }
     },
+    "框选屏幕上的二维码，打开链接或复制内容": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select a QR code on screen to open its link or copy its contents"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "框选屏幕上的二维码，打开链接或复制内容"
+          }
+        }
+      }
+    },
     "框选屏幕上的文字直接翻译": {
       "localizations": {
         "en": {
@@ -7985,6 +8145,22 @@
         }
       }
     },
+    "没找到二维码": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No QR code found"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没找到二维码"
+          }
+        }
+      }
+    },
     "没找到要录的窗口或屏幕，换个区域再试一次。": {
       "localizations": {
         "en": {
@@ -8173,6 +8349,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "消息"
+          }
+        }
+      }
+    },
+    "添加到两步验证": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add to Two-Factor"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加到两步验证"
           }
         }
       }
@@ -10897,6 +11089,22 @@
         }
       }
     },
+    "这个二维码里没有能用的两步验证账号": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This QR code has no usable two-factor account"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个二维码里没有能用的两步验证账号"
+          }
+        }
+      }
+    },
     "这个插件已经不在了": {
       "localizations": {
         "en": {
@@ -10909,6 +11117,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "这个插件已经不在了"
+          }
+        }
+      }
+    },
+    "这个账号已经添加过了": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This account has already been added"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个账号已经添加过了"
           }
         }
       }

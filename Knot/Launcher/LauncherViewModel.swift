@@ -16,6 +16,8 @@ enum LauncherItem: Equatable, Identifiable {
     case continueAI(String)
     /// 文件或文件夹（输入路径，或按文件名搜到的）
     case file(FileHit)
+    /// 输入「qr 内容」「二维码 内容」：生成二维码
+    case qr(String)
 
     var id: String {
         switch self {
@@ -30,6 +32,7 @@ enum LauncherItem: Equatable, Identifiable {
         case .askAI(let t): "ai:" + t
         case .continueAI(let t): "aic:" + t
         case .file(let f): "file:" + f.url.path
+        case .qr(let t): "qr:" + t
         }
     }
 }
@@ -121,6 +124,7 @@ final class LauncherViewModel: ObservableObject {
             }
         }
         var out: [LauncherItem] = []
+        if let content = QRQuery.parse(q) { out.append(.qr(content)) }
         if let c = CurrencyQuery.parse(q) { out.append(.currency(CurrencyResult(query: c, rates: rates))) }
         else if let u = UnitConversion.convert(q) { out.append(.unit(u)) }
         if let v = Calculator.evaluate(q) { out.append(.calc(Calculator.format(v))) }
@@ -222,5 +226,16 @@ final class LauncherViewModel: ObservableObject {
                 self?.ai.turns[index].state = .failed(error.localizedDescription)
             }
         }
+    }
+}
+
+/// 「qr 内容」「qrcode 内容」「二维码 内容」：前缀后面的内容拿去生成二维码
+enum QRQuery {
+    static func parse(_ q: String) -> String? {
+        for prefix in ["qr ", "qrcode ", "二维码 ", "二维码：", "二维码:"] where q.lowercased().hasPrefix(prefix) {
+            let rest = q.dropFirst(prefix.count).trimmingCharacters(in: .whitespacesAndNewlines)
+            return rest.isEmpty ? nil : rest
+        }
+        return nil
     }
 }

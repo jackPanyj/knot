@@ -181,10 +181,11 @@ struct LauncherView<Home: View, Detail: View>: View {
     }
 
     private var sections: [Section] {
-        var money: [(Int, LauncherItem)] = [], units: [(Int, LauncherItem)] = [], otp: [(Int, LauncherItem)] = [], calc: [(Int, LauncherItem)] = [], tools: [(Int, LauncherItem)] = [],
+        var qr: [(Int, LauncherItem)] = [], money: [(Int, LauncherItem)] = [], units: [(Int, LauncherItem)] = [], otp: [(Int, LauncherItem)] = [], calc: [(Int, LauncherItem)] = [], tools: [(Int, LauncherItem)] = [],
             apps: [(Int, LauncherItem)] = [], files: [(Int, LauncherItem)] = [], other: [(Int, LauncherItem)] = []
         for (i, item) in model.items.enumerated() {
             switch item {
+            case .qr: qr.append((i, item))
             case .currency: money.append((i, item))
             case .unit: units.append((i, item))
             case .otp, .otpHint: otp.append((i, item))
@@ -195,7 +196,7 @@ struct LauncherView<Home: View, Detail: View>: View {
             case .translate, .askAI, .continueAI: other.append((i, item))
             }
         }
-        return [Section(title: String(localized: "货币换算"), rows: money), Section(title: String(localized: "单位换算"), rows: units), Section(title: String(localized: "计算器"), rows: calc),
+        return [Section(title: String(localized: "二维码"), rows: qr), Section(title: String(localized: "货币换算"), rows: money), Section(title: String(localized: "单位换算"), rows: units), Section(title: String(localized: "计算器"), rows: calc),
                 Section(title: String(localized: "两步验证"), rows: otp), Section(title: "Knot", rows: tools),
                 Section(title: String(localized: "应用"), rows: apps), Section(title: String(localized: "文件"), rows: files),
                 Section(title: String(localized: "命令"), rows: other)]
@@ -251,6 +252,8 @@ struct LauncherView<Home: View, Detail: View>: View {
             .frame(height: UIScale.s(120))
             .background(RoundedRectangle(cornerRadius: 10).fill(Color.primary.opacity(selected ? 0.1 : 0.04)))
             .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.primary.opacity(selected ? 0.15 : 0), lineWidth: 1))
+        case .qr(let t):
+            QRRow(text: t, selected: selected)
         case .otp(let a):
             OTPRow(account: a, selected: selected)
         case .otpHint(let title, let q):
@@ -417,6 +420,7 @@ struct LauncherView<Home: View, Detail: View>: View {
             return [(String(localized: "执行"), "↩")]
         case .calc?, .currency?, .unit?: return [(String(localized: "复制结果"), "↩")]
         case .otp?: return [(String(localized: "复制验证码"), "↩")]
+        case .qr?: return [(String(localized: "钉到屏幕"), "↩")]
         case .otpHint?: return [(String(localized: "查看验证码"), "↩")]
         case .translate?: return [(String(localized: "翻译"), "↩"), (String(localized: "问 AI"), "Tab")]
         case .askAI?: return [(String(localized: "问 AI"), "↩")]
@@ -643,6 +647,13 @@ final class LauncherController<Home: View, Detail: View> {
             panel?.close()
         case .otpHint(_, let q):
             model.query = "2fa \(q)"
+        case .qr(let t):
+            guard let image = QRCodeImage.make(t, pixels: 640) else { NSSound.beep(); return }
+            panel?.close()
+            // 钉在鼠标所在屏的正中间，300 点见方，手机好扫；钉图上右键可以复制、保存
+            let screen = NSScreen.screens.first { $0.frame.contains(NSEvent.mouseLocation) } ?? NSScreen.main
+            let f = screen?.visibleFrame ?? CGRect(x: 0, y: 0, width: 800, height: 600)
+            PinWindow.pin(image, scale: CGFloat(image.width) / 300, at: CGRect(x: f.midX - 150, y: f.midY - 150, width: 300, height: 300))
         case .command(let c):
             // 两步验证码：有账号就留在启动器里进入 2fa 模式，没有账号走下面去打开设置页
             if c.id == ToolCommands.twoFactor.id, model.enterTwoFactorMode() { return }
@@ -730,6 +741,38 @@ final class LauncherController<Home: View, Detail: View> {
         DispatchQueue.main.async { [weak self] in
             guard let p = self?.panel, let field = Self.findField(in: p.contentView) else { return }
             p.makeFirstResponder(field)
+        }
+    }
+}
+
+/// 启动器里「qr 内容」的那一行：左边二维码预览，右边内容和用法
+struct QRRow: View {
+    let text: String
+    let selected: Bool
+    @State private var image: CGImage?
+    @State private var tooLong = false
+
+    var body: some View {
+        HStack(spacing: 14) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 6).fill(Color.white)
+                if let image { Image(decorative: image, scale: 1).interpolation(.none).resizable().padding(2) }
+                if tooLong { Image(systemName: "exclamationmark.triangle").foregroundStyle(.orange) }
+            }
+            .frame(width: UIScale.s(84), height: UIScale.s(84))
+            VStack(alignment: .leading, spacing: 6) {
+                Text(text).font(.ks(size: 13)).lineLimit(2).truncationMode(.middle)
+                Text(tooLong ? String(localized: "内容太长，二维码装不下") : String(localized: "回车钉到屏幕，用手机扫；钉图上右键可以复制、保存"))
+                    .font(.ks(size: 11)).foregroundStyle(tooLong ? .orange : .secondary)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(10)
+        .background(RoundedRectangle(cornerRadius: 10).fill(Color.primary.opacity(selected ? 0.1 : 0.04)))
+        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.primary.opacity(selected ? 0.15 : 0), lineWidth: 1))
+        .task(id: text) {
+            image = QRCodeImage.make(text, pixels: 168)
+            tooLong = image == nil
         }
     }
 }

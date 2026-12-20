@@ -1,9 +1,10 @@
 import AppKit
 
-enum CaptureMode { case annotate, translate, record }
+/// scan：扫二维码，框选完就结束
+enum CaptureMode { case annotate, translate, record, scan }
 
 /// 截完要做什么（工具条上的按钮）
-enum CaptureAction: Sendable { case copy, save, pin, ocr, translate, beautify, scroll }
+enum CaptureAction: Sendable { case copy, save, pin, ocr, translate, beautify, scroll, scanQR }
 
 struct CaptureResult {
     let image: CGImage
@@ -217,7 +218,7 @@ final class CaptureSession {
             phase = .idle
             return
         }
-        if mode == .translate || mode == .record { complete(); return }
+        if mode == .translate || mode == .record || mode == .scan { complete(); return }
         if annotation == nil, let overlay = selectionOverlay {
             annotation = AnnotationController(session: self, overlay: overlay)
         }

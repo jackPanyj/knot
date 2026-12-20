@@ -8,6 +8,10 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 
 ### 新功能 · New
 
+- 扫二维码：启动器里搜「扫二维码」（或「扫码」），框选屏幕上的二维码，直接打开链接或复制内容；两步验证的二维码可以一键添加 · Scan QR codes: search "Scan QR Code" in the launcher, select a QR code on screen, then open its link or copy its contents; two-factor QR codes can be added in one click
+- 截图识别文字时顺带找出链接和二维码，结果窗口里可以直接打开、复制 · Screenshot OCR also picks out links and QR codes, which you can open or copy right from the result window
+- 生成二维码：启动器里输入 `qr 内容` 或 `二维码 内容`，回车把二维码钉到屏幕上，用手机扫；钉图上右键可以复制、保存 · Make QR codes: type `qr <text>` in the launcher and press Return to pin the code on screen for your phone to scan; right-click the pin to copy or save it
+
 ### 改进 · Improved
 
 ### 修复 · Fixed

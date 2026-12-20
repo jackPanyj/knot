@@ -336,6 +336,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
         OCRResultPanel.shared.onTranslate = { [weak self] text in self?.translationPanel.show(text: text, near: NSEvent.mouseLocation) }
+        OCRResultPanel.shared.onAddOTP = { text in
+            let accounts = OTPImport.parse(text)
+            let added = TwoFactorStore.shared.add(accounts)
+            ScriptAlert.show(accounts.isEmpty ? String(localized: "这个二维码里没有能用的两步验证账号")
+                             : added > 0 ? String(localized: "已添加 \(added) 个两步验证账号") : String(localized: "这个账号已经添加过了"))
+        }
     }
 
     // MARK: 录屏
@@ -509,8 +515,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 if action == .translate, LanguageRouter.isTranslatable(text) {
                     self.translationPanel.show(text: text, near: anchor)
                 } else {
-                    OCRResultPanel.shared.show(text)
+                    // 顺带找链接和二维码，结果窗口里给「打开」「复制」
+                    OCRResultPanel.shared.show(text, findings: CodeFinder.findings(text: text, codes: CodeFinder.codes(in: image)))
                 }
+            }
+        case .scanQR:
+            let codes = CodeFinder.codes(in: result.image)
+            if codes.isEmpty {
+                ScriptAlert.show(String(localized: "没找到二维码"))
+            } else {
+                OCRResultPanel.shared.show(codes.joined(separator: "\n"), findings: CodeFinder.findings(text: "", codes: codes),
+                                           title: String(localized: "扫码结果"))
             }
         }
     }
@@ -566,6 +581,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 PomodoroNotifier.prepare()
                 Pomodoro.shared.toggle()
                 ScriptAlert.show(Pomodoro.shared.menuTitle())
+                return
+            }
+            if id == ToolCommands.scanQR.id {
+                CaptureSession.start(mode: .scan, settings: self.settings) { [weak self] result in
+                    guard let self, var result else { return }
+                    result.action = .scanQR
+                    self.handle(result)
+                }
                 return
             }
             if id == ToolCommands.keepAwake.id {
