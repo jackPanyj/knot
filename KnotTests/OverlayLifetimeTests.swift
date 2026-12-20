@@ -67,4 +67,31 @@ struct CaptureMemoryTests {
         w.releaseFrozenImage()
         #expect(w.contentView == nil)
     }
+
+    /// 系统还拿着遮罩上的视图时：它那份整屏画面要放掉，它也要离开窗口（否则两块整屏大小的绘制缓冲一直留着，
+    /// 实测每截一次图多留约 45 MB）
+    @Test func closedOverlayViewDropsImageAndLeavesWindow() throws {
+        let screen = FrozenScreen(displayID: 1, frame: CGRect(x: 0, y: 0, width: 100, height: 100), scale: 1, image: image(100, 100))
+        let s = CaptureSession(mode: .annotate, settings: AppSettings(defaults: UserDefaults(suiteName: "knot-mem-\(UUID().uuidString)")!)) { _ in }
+        let w = OverlayWindow(session: s, screen: screen)
+        let view = try #require(w.chrome)   // 模拟被系统引用着
+        #expect(view.frozenImage != nil)
+        w.releaseFrozenImage()
+        #expect(view.frozenImage == nil)
+        #expect(view.superview == nil)
+        #expect(view.window == nil)
+    }
+
+    /// 截完以后会话里不再留着选区所在屏（它带着整屏画面）
+    @Test func finishedSessionDropsSelectionScreen() {
+        let screen = FrozenScreen(displayID: 1, frame: CGRect(x: 0, y: 0, width: 1000, height: 800), scale: 1, image: image(1000, 800))
+        let s = CaptureSession(mode: .annotate, settings: AppSettings(defaults: UserDefaults(suiteName: "knot-mem-\(UUID().uuidString)")!)) { _ in }
+        s.screens = [screen]
+        s.mouseDown(at: CGPoint(x: 100, y: 100), clickCount: 1)
+        s.mouseDragged(to: CGPoint(x: 300, y: 250))
+        s.mouseUp(at: CGPoint(x: 300, y: 250))
+        #expect(s.selectionScreen != nil)
+        s.complete()
+        #expect(s.selectionScreen == nil)
+    }
 }

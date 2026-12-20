@@ -36,8 +36,12 @@ final class OverlayWindow: NSPanel {
 
     private weak var session: CaptureSession?
 
-    /// 关遮罩前调用：关掉的窗口可能还被系统引用着（见 CLAUDE.md），整屏画面要主动放掉
+    /// 关遮罩前调用：关掉的窗口可能还被系统引用着（见 CLAUDE.md），连同上面的视图一起。
+    /// 所以整屏画面要主动放掉，视图也要拿出窗口：不然它那两块整屏大小的绘制缓冲一直留着（每截一次多约 45 MB）
     func releaseFrozenImage() {
+        chrome?.releaseImage()
+        chrome?.layer?.contents = nil
+        chrome?.removeFromSuperview()
         contentView?.layer?.contents = nil
         contentView = nil
     }

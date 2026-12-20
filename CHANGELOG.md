@@ -12,6 +12,8 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 
 ### 修复 · Fixed
 
+- 截图后内存不再越截越多：以前每截一次图可能多留约 45 MB 的整屏缓冲，现在截完就放掉 · Screenshots no longer pile up memory: each capture could leave about 45 MB of full-screen buffers behind, and now they are released when the capture ends
+
 ## 0.9.1 · 2026-12-19
 
 ### 新功能 · New

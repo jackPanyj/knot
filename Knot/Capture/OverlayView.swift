@@ -4,14 +4,21 @@ import AppKit
 final class OverlayView: NSView {
     /// weak：录屏 / 截图翻译选完区域会话就结束释放了，系统可能还会再画一次遮罩
     private weak var session: CaptureSession?
-    let screen: FrozenScreen
+    /// 只留位置；整屏画面单独放在 frozenImage，关遮罩时放掉（这个视图可能还被系统引用着）
+    let screen: ScreenGeometry
+    /// 放大镜、取色用的整屏定格画面
+    private(set) var frozenImage: CGImage?
 
     @MainActor
     init(session: CaptureSession, screen: FrozenScreen) {
         self.session = session
-        self.screen = screen
+        self.screen = screen.geometry
+        frozenImage = screen.image
         super.init(frame: .zero)
     }
+
+    /// 关遮罩时调用：放掉整屏画面
+    func releaseImage() { frozenImage = nil }
 
     required init?(coder: NSCoder) { fatalError() }
 
@@ -145,7 +152,8 @@ final class OverlayView: NSView {
         let cx = Int((p.x * screen.scale).rounded(.down))
         let cy = Int(((bounds.height - p.y) * screen.scale).rounded(.down))
         let src = CGRect(x: cx - px / 2, y: cy - px / 2, width: px, height: px)
-        guard let crop = screen.image.cropping(to: src.intersection(CGRect(x: 0, y: 0, width: screen.image.width, height: screen.image.height))) else { return }
+        guard let image = frozenImage,
+              let crop = image.cropping(to: src.intersection(CGRect(x: 0, y: 0, width: image.width, height: image.height))) else { return }
 
         var origin = CGPoint(x: p.x + 20, y: p.y - 20 - side)
         if origin.x + side > bounds.maxX { origin.x = p.x - 20 - side }
@@ -182,7 +190,7 @@ final class OverlayView: NSView {
     }
 
     private func hexColor(atPixel p: CGPoint) -> String {
-        guard let one = screen.image.cropping(to: CGRect(x: p.x, y: p.y, width: 1, height: 1)) else { return "" }
+        guard let one = frozenImage?.cropping(to: CGRect(x: p.x, y: p.y, width: 1, height: 1)) else { return "" }
         var data = [UInt8](repeating: 0, count: 4)
         guard let ctx = CGContext(data: &data, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
                                   space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return "" }

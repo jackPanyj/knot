@@ -278,6 +278,7 @@ final class CaptureSession {
         screens = []
         windows = []
         windowImage = nil
+        selectionScreen = nil
         Self.current = nil
         NSCursor.arrow.set()
         FloatingPanel.holdOpen = false
