@@ -10,11 +10,11 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 
 ### 改进 · Improved
 
+- AI 用量按天存下统计结果：启动和换天时只读新增的记录，不再把 7 天的记录重读一遍；启动时内存峰值从 110～140 MB 降到 30 多 MB，记录文件被删了已经算过的数也不会变少 · AI usage is now saved per day: on launch and at midnight Knot reads only new log lines instead of rereading 7 days of logs, so launch memory peaks at about 35 MB instead of 110–140 MB, and counted days no longer shrink when old log files are deleted
 - 启动器底栏显示 Knot 自己占了多少内存（和活动监视器同一个数） · The launcher's bottom bar shows how much memory Knot itself is using (the same number as Activity Monitor)
 
 ### 修复 · Fixed
 
-- 启动后统计 AI 用量用完的内存会还给系统，待机内存从约 100 MB 降到约 45 MB · Memory used while counting AI usage at startup is now returned to the system, bringing idle memory down from about 100 MB to about 45 MB
 - 截图省内存：截图时 Knot 的内存从约 220 MB 降到约 50 MB，截完也不再留下约 45 MB 的整屏缓冲（以前还会越截越多） · Screenshots use far less memory: about 50 MB instead of about 220 MB while capturing, and no 45 MB full-screen buffer is left behind afterwards (it used to grow with every capture)
 
 ## 0.9.1 · 2026-12-19

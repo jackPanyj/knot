@@ -477,3 +477,82 @@ struct AIQuotaWeekDetailTests {
         #expect(out.detail == nil)
     }
 }
+
+/// 按天存下的统计：重启后接着上次读到的地方读，不用把 7 天的记录重读一遍
+struct TokenLedgerTests {
+    var cal: Calendar { var c = Calendar(identifier: .gregorian); c.timeZone = TimeZone(identifier: "Asia/Shanghai")!; return c }
+    let now = ISO8601DateFormatter().date(from: "2026-12-16T04:00:00Z")!
+
+    func line(_ id: String, _ ts: String, input: Int = 1) -> String {
+        #"{"type":"assistant","timestamp":"\#(ts)","requestId":"r\#(id)","message":{"id":"m\#(id)","model":"claude-opus-5-5","usage":{"input_tokens":\#(input),"output_tokens":9,"cache_creation_input_tokens":0,"cache_read_input_tokens":90}}}"# + "\n"
+    }
+
+    func tempDir() throws -> URL {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("knot-ledger-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir
+    }
+
+    /// 重启后（新的计数器、同一个存档）只读新加的：前面的行就算被改了也不会再读
+    @Test func resumesFromSavedOffset() throws {
+        let dir = try tempDir(); defer { try? FileManager.default.removeItem(at: dir) }
+        let store = dir.appendingPathComponent("ledger.json")
+        let f = dir.appendingPathComponent("a.jsonl")
+        try (line("1", "2026-12-13T01:00:00.000Z") + line("2", "2026-12-16T01:00:00.000Z")).write(to: f, atomically: true, encoding: .utf8)
+        let a = TodayTokenCounter(store: store).count(claude: [f], codex: [], now: now, calendar: cal)["Claude"]
+        #expect(a?.tokens == 100 && a?.week == 200)
+
+        // 把已经读过的第一行原地改掉（长度不变），再追加一条今天的
+        var text = try String(contentsOf: f, encoding: .utf8)
+        text = text.replacingOccurrences(of: #""input_tokens":1,"output_tokens":9,"cache_creation_input_tokens":0,"cache_read_input_tokens":90}}}"# + "\n" + #"{"type":"assistant","timestamp":"2026-12-16"#,
+                                         with: #""input_tokens":9,"output_tokens":9,"cache_creation_input_tokens":0,"cache_read_input_tokens":90}}}"# + "\n" + #"{"type":"assistant","timestamp":"2026-12-16"#)
+        try (text + line("3", "2026-12-16T02:00:00.000Z")).write(to: f, atomically: true, encoding: .utf8)
+        let b = TodayTokenCounter(store: store).count(claude: [f], codex: [], now: now, calendar: cal)["Claude"]
+        #expect(b?.tokens == 200)
+        #expect(b?.week == 300)
+        #expect(b?.messages == 2)
+        #expect(b?.models["claude-opus-5-5"]?.tokens == 200)
+    }
+
+    /// 过了 7 天的不算，也不再存
+    @Test func dropsOldDays() throws {
+        let dir = try tempDir(); defer { try? FileManager.default.removeItem(at: dir) }
+        let store = dir.appendingPathComponent("ledger.json")
+        let f = dir.appendingPathComponent("a.jsonl")
+        try line("1", "2026-12-16T01:00:00.000Z").write(to: f, atomically: true, encoding: .utf8)
+        let counter = TodayTokenCounter(store: store)
+        #expect(counter.count(claude: [f], codex: [], now: now, calendar: cal)["Claude"]?.week == 100)
+        let later = now.addingTimeInterval(8 * 86400)
+        let s = TodayTokenCounter(store: store).count(claude: [], codex: [], now: later, calendar: cal)["Claude"]
+        #expect(s?.week == 0 && s?.tokens == 0)
+    }
+
+    /// 同一条回复被复制到另一个记录文件（比如续接的会话）：重启后也只算一次
+    @Test func dedupesAcrossRestarts() throws {
+        let dir = try tempDir(); defer { try? FileManager.default.removeItem(at: dir) }
+        let store = dir.appendingPathComponent("ledger.json")
+        let f1 = dir.appendingPathComponent("a.jsonl"), f2 = dir.appendingPathComponent("b.jsonl")
+        try line("1", "2026-12-16T01:00:00.000Z").write(to: f1, atomically: true, encoding: .utf8)
+        _ = TodayTokenCounter(store: store).count(claude: [f1], codex: [], now: now, calendar: cal)
+        try (line("1", "2026-12-16T01:00:00.000Z") + line("2", "2026-12-16T03:00:00.000Z")).write(to: f2, atomically: true, encoding: .utf8)
+        let s = TodayTokenCounter(store: store).count(claude: [f1, f2], codex: [], now: now, calendar: cal)["Claude"]
+        #expect(s?.tokens == 200)
+        #expect(s?.messages == 2)
+    }
+
+    /// Codex：重启后接着用上次的累计数算增量
+    @Test func codexResumes() throws {
+        let dir = try tempDir(); defer { try? FileManager.default.removeItem(at: dir) }
+        let store = dir.appendingPathComponent("ledger.json")
+        let f = dir.appendingPathComponent("s.jsonl")
+        func ev(_ ts: String, _ total: Int) -> String {
+            #"{"timestamp":"\#(ts)","type":"event_msg","payload":{"type":"token_count","info":{"total_token_usage":{"total_tokens":\#(total)}}}}"# + "\n"
+        }
+        try (ev("2026-12-16T01:00:00.000Z", 500)).write(to: f, atomically: true, encoding: .utf8)
+        #expect(TodayTokenCounter(store: store).count(claude: [], codex: [f], now: now, calendar: cal)["Codex"]?.tokens == 500)
+        try (ev("2026-12-16T01:00:00.000Z", 500) + ev("2026-12-16T02:00:00.000Z", 800)).write(to: f, atomically: true, encoding: .utf8)
+        let s = TodayTokenCounter(store: store).count(claude: [], codex: [f], now: now, calendar: cal)["Codex"]
+        #expect(s?.tokens == 800)
+        #expect(s?.week == 800)
+    }
+}
