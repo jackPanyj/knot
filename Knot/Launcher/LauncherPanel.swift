@@ -327,7 +327,8 @@ struct LauncherView<Home: View, Detail: View>: View {
                 // Knot 自己占多少内存，开着启动器时 5 秒刷新一次
                 TimelineView(.periodic(from: .now, by: 5)) { _ in
                     if let mem = MemoryStats.text(mb: MemoryStats.current().now) {
-                        Text("· \(mem)").font(.ks(size: 12)).monospacedDigit().foregroundStyle(.tertiary).lineLimit(1)
+                        Label(String(localized: "内存 \(mem)"), systemImage: "memorychip")
+                            .font(.ks(size: 11)).monospacedDigit().foregroundStyle(.tertiary).lineLimit(1)
                             .help(String(localized: "Knot 现在占用的内存，和活动监视器「内存」一栏是同一个数"))
                     }
                 }

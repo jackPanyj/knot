@@ -556,3 +556,15 @@ struct TokenLedgerTests {
         #expect(s?.week == 800)
     }
 }
+
+/// 每小时在后台读一次新增的用量记录：记录被删之前先记下来
+struct TokenUsageScheduleTests {
+    @Test func hourlyLowPriority() {
+        let s = TokenUsageSchedule.makeScheduler()
+        #expect(s.interval == 3600)
+        #expect(s.tolerance == 600)
+        #expect(s.repeats)
+        #expect(s.qualityOfService == .utility)
+        #expect(s.identifier == "com.jack.knot.token-usage")
+    }
+}

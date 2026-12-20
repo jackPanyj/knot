@@ -3085,6 +3085,22 @@
         }
       }
     },
+    "内存 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Memory %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "内存 %@"
+          }
+        }
+      }
+    },
     "内存压力%@": {
       "localizations": {
         "en": {

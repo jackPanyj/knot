@@ -101,6 +101,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let usedBefore = settings.hasUsedBefore
         FeedbackController.checkCrashOnLaunch(settings: settings)
         MemoryWatch.shared.start()
+        TokenUsageSchedule.start()
         let updates = UpdateManager(settings: settings)
         UpdateManager.shared = updates
         updates.start()
