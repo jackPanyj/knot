@@ -515,8 +515,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 if action == .translate, LanguageRouter.isTranslatable(text) {
                     self.translationPanel.show(text: text, near: anchor)
                 } else {
-                    // 顺带找链接和二维码，结果窗口里给「打开」「复制」
-                    OCRResultPanel.shared.show(text, findings: CodeFinder.findings(text: text, codes: CodeFinder.codes(in: image)))
+                    // 只从文字里找链接（给「打开」「复制」）；二维码留给「扫二维码」：检测二维码要加载系统模型，瞬间多占约 70 MB
+                    OCRResultPanel.shared.show(text, findings: CodeFinder.findings(text: text, codes: []))
                 }
             }
         case .scanQR:
