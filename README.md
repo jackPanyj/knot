@@ -184,13 +184,15 @@ knot compress *.png --max 1920            # compress and shrink images, keeping 
 knot convert IMG_2041.HEIC --to jpg       # convert: jpg / png / heic / mp4 / gif
 knot gif demo.mov --fps 12 --size 960     # make a GIF
 knot ocr screenshot.png                   # print the text in an image
+knot qr https://example.com               # make a QR code as qr.png (pbpaste | knot qr works too)
+knot scan image.png                       # read the QR codes in an image; with no image, select one on screen
 knot capture                              # ask the running Knot to take a screenshot (also record, captions, launcher)
 knot help                                 # every command and option
 ```
 
-**AI skill**: click Install for Claude Code in Settings (or run `knot skill install`) to put [`skill/SKILL.md`](skill/SKILL.md) in `~/.claude/skills/knot`. Then just tell Claude Code “compress this recording” or “read the text in this image”. Other AI tools can use the same file.
+**AI skill**: click Install for Claude Code in Settings (or run `knot skill install`) to put [`skill/SKILL.md`](skill/SKILL.md) in `~/.claude/skills/knot`. Then just tell Claude Code “compress this recording” or “read the text in this image” or “turn this link into a QR code”. Other AI tools can use the same file.
 
-Screenshots, recordings and more can also be triggered by URL: `open "knot://capture"` (also `record`, `capture-translate`, `translate`, `launcher`, `captions`, `convert?file=<path>`). Two-factor codes and clipboard history are never exposed.
+Screenshots, recordings and more can also be triggered by URL: `open "knot://capture"` (also `record`, `capture-translate`, `translate`, `launcher`, `captions`, `scan-qr`, `convert?file=<path>`). Two-factor codes and clipboard history are never exposed.
 
 ## Reporting problems
 

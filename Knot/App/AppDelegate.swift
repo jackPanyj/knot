@@ -583,14 +583,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 ScriptAlert.show(Pomodoro.shared.menuTitle())
                 return
             }
-            if id == ToolCommands.scanQR.id {
-                CaptureSession.start(mode: .scan, settings: self.settings) { [weak self] result in
-                    guard let self, var result else { return }
-                    result.action = .scanQR
-                    self.handle(result)
-                }
-                return
-            }
+            if id == ToolCommands.scanQR.id { self.startScanQR(); return }
             if id == ToolCommands.keepAwake.id {
                 self.keepAwake.toggle()
                 ScriptAlert.show(self.keepAwake.isActive ? String(localized: "保持唤醒：已打开") : String(localized: "保持唤醒：已关闭"))
@@ -621,6 +614,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         setHandler(.launcher) { launcher.toggle() }
     }
 
+    /// 扫二维码：框选屏幕上的二维码（启动器命令、knot scan、knot://scan-qr）
+    private func startScanQR() {
+        CaptureSession.start(mode: .scan, settings: settings) { [weak self] result in
+            guard let self, var result else { return }
+            result.action = .scanQR
+            self.handle(result)
+        }
+    }
+
     /// knot:// 网址（命令行 `knot capture` 等也走这里）
     func application(_ application: NSApplication, open urls: [URL]) {
         for url in urls {
@@ -630,6 +632,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             case .hotkey(let a): handlers[a]?()
             case .captions: captions.toggle()
             case .convert(let files): ConvertPanel.shared.show(files: files)
+            case .scanQR: startScanQR()
             }
         }
     }

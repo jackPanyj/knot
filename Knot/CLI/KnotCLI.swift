@@ -2,17 +2,18 @@ import Foundation
 import ImageIO
 
 /// 命令行 `knot`：和 App 是同一个可执行文件。带命令参数运行时不开界面，做完就退出。
-/// 压缩、转格式、转 GIF、识别文字直接在这个进程里做；截图、录屏这些要界面的动作转给正在运行的 Knot（knot:// 网址）。
+/// 压缩、转格式、转 GIF、识别文字、生成和读取二维码直接在这个进程里做；截图、录屏这些要界面的动作转给正在运行的 Knot（knot:// 网址）。
 /// 两步验证码、剪贴板历史不开放。
 enum KnotCLI {
     enum Command: String, CaseIterable, Sendable {
-        case compress, convert, gif, ocr
+        case compress, convert, gif, ocr, qr, scan
         case capture, record, captions, launcher
         case skill, help, version
         /// 要界面的动作 → knot:// 网址
         var uiURL: URL? {
             switch self {
             case .capture, .record, .captions, .launcher: URL(string: "knot://\(rawValue)")
+            case .scan: URL(string: "knot://scan-qr")   // 不给图片时：框选屏幕上的二维码
             default: nil
             }
         }
@@ -21,6 +22,8 @@ enum KnotCLI {
     struct Invocation: Equatable, Sendable {
         var command: Command
         var files: [URL] = []
+        /// 原样的位置参数（knot qr 的内容不是路径）
+        var texts: [String] = []
         var to: String?
         var quality: Int?
         var max: Int?
@@ -91,12 +94,15 @@ enum KnotCLI {
             default:
                 if a.hasPrefix("-") && a.count > 1 { throw UsageError(message: String(localized: "不认识的选项：\(a)")) }
                 inv.files.append(resolve(a, cwd: cwd))
+                inv.texts.append(a)
             }
         }
         switch cmd {
         case .compress, .convert, .gif, .ocr:
             if inv.files.isEmpty { throw UsageError(message: String(localized: "要给至少一个文件，比如 knot \(cmd.rawValue) 录屏.mov")) }
             if inv.output != nil && inv.files.count > 1 { throw UsageError(message: String(localized: "-o 只能用在一个文件上")) }
+        case .scan:
+            if inv.output != nil { throw UsageError(message: String(localized: "scan 不写文件，不用 -o")) }
         default: break
         }
         if cmd == .convert {
@@ -116,7 +122,9 @@ enum KnotCLI {
         return await run(args, cwd: cwd,
                          out: { FileHandle.standardOutput.write(Data(($0 + "\n").utf8)) },
                          err: { FileHandle.standardError.write(Data(($0 + "\n").utf8)) },
-                         open: openInApp)
+                         open: openInApp,
+                         // 管道进来的才读（pbpaste | knot qr）；在终端里直接敲不等输入
+                         stdin: { isatty(0) == 0 ? String(decoding: FileHandle.standardInput.readDataToEndOfFile(), as: UTF8.self) : nil })
     }
 
     struct FileResult {
@@ -128,9 +136,12 @@ enum KnotCLI {
         var after: Int64?
         var message: String?
         var text: String?
+        /// knot scan 读到的二维码 / 条形码
+        var codes: [String]?
     }
 
-    static func run(_ args: [String], cwd: URL, out: (String) -> Void, err: (String) -> Void, open: (URL) -> Bool) async -> Int32 {
+    static func run(_ args: [String], cwd: URL, out: (String) -> Void, err: (String) -> Void, open: (URL) -> Bool,
+                    stdin: () -> String? = { nil }) async -> Int32 {
         let inv: Invocation
         do { inv = try parse(args, cwd: cwd) } catch let e as UsageError {
             err("knot: " + e.message)
@@ -158,13 +169,15 @@ enum KnotCLI {
             guard let text = CLIInstaller.skillText else { err("knot: SKILL.md missing"); return 1 }
             out(text)
             return 0
-        case .capture, .record, .captions, .launcher:
+        case .qr:
+            return makeQR(inv, cwd: cwd, stdin: stdin, out: out, err: err)
+        case .scan where inv.files.isEmpty, .capture, .record, .captions, .launcher:
             guard let url = inv.command.uiURL, open(url) else {
                 err(String(localized: "knot: 没能打开 Knot"))
                 return 1
             }
             return 0
-        case .compress, .convert, .gif, .ocr:
+        case .compress, .convert, .gif, .ocr, .scan:
             var results: [FileResult] = []
             for file in inv.files {
                 let r = await process(file, inv)
@@ -192,6 +205,13 @@ enum KnotCLI {
             var produced: URL
             let quality = inv.quality.map { Double($0) / 100 }
             switch (inv.command, kind) {
+            case (.scan, .image):
+                guard let src = CGImageSourceCreateWithURL(file as CFURL, nil), let image = CGImageSourceCreateImageAtIndex(src, 0, nil) else {
+                    throw MediaConverter.ConvertError.unreadable
+                }
+                r.codes = CodeFinder.codes(in: image)
+                r.status = .done
+                return r
             case (.ocr, .image):
                 guard let src = CGImageSourceCreateWithURL(file as CFURL, nil), let image = CGImageSourceCreateImageAtIndex(src, 0, nil) else {
                     throw MediaConverter.ConvertError.unreadable
@@ -250,7 +270,10 @@ enum KnotCLI {
     private static func report(_ r: FileResult, ocr: Bool, many: Bool, out: (String) -> Void, err: (String) -> Void) {
         switch r.status {
         case .done:
-            if ocr {
+            if let codes = r.codes {
+                if many { out("==> \(r.input.path) <==") }
+                out(codes.isEmpty ? String(localized: "没找到二维码") : codes.joined(separator: "\n"))
+            } else if ocr {
                 if many { out("==> \(r.input.path) <==") }
                 out(r.text ?? "")
             } else if let o = r.output {
@@ -270,10 +293,46 @@ enum KnotCLI {
             if let a = r.after { d["after"] = a }
             if let m = r.message { d["message"] = m }
             if ocr, let t = r.text { d["text"] = t }
+            if let c = r.codes { d["codes"] = c }
             return d
         }
         let data = (try? JSONSerialization.data(withJSONObject: items, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])) ?? Data("[]".utf8)
         return String(decoding: data, as: UTF8.self)
+    }
+
+    /// knot qr：内容是参数（多个用空格连起来），没给就读管道；默认存成当前文件夹的 qr.png（重名加编号）
+    private static func makeQR(_ inv: Invocation, cwd: URL, stdin: () -> String?, out: (String) -> Void, err: (String) -> Void) -> Int32 {
+        var text = inv.texts.joined(separator: " ")
+        if text.isEmpty, let piped = stdin() { text = piped.trimmingCharacters(in: .newlines) }
+        guard !text.isEmpty else {
+            err("knot: " + String(localized: "qr 要给内容，比如 knot qr https://example.com，或者 pbpaste | knot qr"))
+            return 2
+        }
+        guard let image = QRCodeImage.make(text, pixels: inv.size ?? 512) else {
+            err("knot: " + String(localized: "内容太长，二维码装不下"))
+            return 1
+        }
+        var dest = MediaConverter.outputURL(for: cwd.appendingPathComponent("qr.png"), ext: "png")
+        if let o = inv.output {
+            var isDir: ObjCBool = false
+            dest = FileManager.default.fileExists(atPath: o.path, isDirectory: &isDir) && isDir.boolValue
+                ? MediaConverter.outputURL(for: o.appendingPathComponent("qr.png"), ext: "png") : o
+        }
+        try? FileManager.default.createDirectory(at: dest.deletingLastPathComponent(), withIntermediateDirectories: true)
+        guard let d = CGImageDestinationCreateWithURL(dest as CFURL, "public.png" as CFString, 1, nil) else {
+            err("knot: " + String(localized: "写不了文件：\(dest.path)")); return 1
+        }
+        CGImageDestinationAddImage(d, image, nil)
+        guard CGImageDestinationFinalize(d) else { err("knot: " + String(localized: "写不了文件：\(dest.path)")); return 1 }
+        let path = dest.resolvingSymlinksInPath().path
+        if inv.json {
+            let obj: [String: Any] = ["output": path, "text": text, "size": image.width]
+            let data = (try? JSONSerialization.data(withJSONObject: obj, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])) ?? Data("{}".utf8)
+            out(String(decoding: data, as: UTF8.self))
+        } else {
+            out(path)
+        }
+        return 0
     }
 
     /// 交给这份 Knot.app 处理 knot:// 网址（没开着会先启动）
@@ -302,6 +361,8 @@ enum KnotCLI {
               --quality、--max 同上；转 gif 时可用 --fps、--size
           knot gif <视频…> [--fps 10] [--size 720]   转 GIF，--size 是最长边
           knot ocr <图片…>                    识别图片里的文字，打印出来
+          knot scan <图片…>                   读出图片里的二维码 / 条形码内容
+          knot qr <内容> [--size 512]         生成二维码 PNG（默认存成 qr.png）；不给内容就读管道，比如 pbpaste | knot qr
 
         通用选项：
           -o, --output <路径>                 只有一个文件时，指定结果放哪（可以是文件夹）
@@ -309,6 +370,7 @@ enum KnotCLI {
 
         让正在运行的 Knot 做事：
           knot capture | record | captions | launcher
+          knot scan                          不给图片：框选屏幕上的二维码
 
         其他：
           knot skill                         打印给 AI 用的说明（SKILL.md）
@@ -326,6 +388,7 @@ enum KnotURL {
         case hotkey(HotkeyAction)
         case captions
         case convert([URL])
+        case scanQR
     }
 
     static func action(_ url: URL) -> Action? {
@@ -337,6 +400,7 @@ enum KnotURL {
         case "translate": return .hotkey(.inputTranslate)
         case "launcher": return .hotkey(.launcher)
         case "captions": return .captions
+        case "scan-qr": return .scanQR
         case "convert":
             let files = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?
                 .filter { $0.name == "file" }.compactMap(\.value).map { URL(fileURLWithPath: $0) } ?? []

@@ -184,13 +184,15 @@ knot compress *.png --max 1920            # 压缩、缩小图片，保持原格
 knot convert IMG_2041.HEIC --to jpg       # 转格式：jpg / png / heic / mp4 / gif
 knot gif demo.mov --fps 12 --size 960     # 转 GIF
 knot ocr 截图.png                          # 识别图片里的文字
+knot qr https://example.com               # 生成二维码 qr.png（pbpaste | knot qr 也行）
+knot scan 图片.png                         # 读出图片里的二维码；不给图片就框选屏幕上的二维码
 knot capture                              # 让正在运行的 Knot 截图（还有 record、captions、launcher）
 knot help                                 # 全部命令和选项
 ```
 
-**AI 技能**：设置里点「装到 Claude Code」（或运行 `knot skill install`），会把 [`skill/SKILL.md`](skill/SKILL.md) 装到 `~/.claude/skills/knot`，之后可以直接对 Claude Code 说「把这个录屏压一下」「识别这张图里的字」。其他 AI 工具也可以读这份说明。
+**AI 技能**：设置里点「装到 Claude Code」（或运行 `knot skill install`），会把 [`skill/SKILL.md`](skill/SKILL.md) 装到 `~/.claude/skills/knot`，之后可以直接对 Claude Code 说「把这个录屏压一下」「识别这张图里的字」「把这个链接做成二维码」。其他 AI 工具也可以读这份说明。
 
-截图、录屏等动作也能用网址触发：`open "knot://capture"`（还有 `record`、`capture-translate`、`translate`、`launcher`、`captions`、`convert?file=<路径>`）。两步验证码和剪贴板历史不对外开放。
+截图、录屏等动作也能用网址触发：`open "knot://capture"`（还有 `record`、`capture-translate`、`translate`、`launcher`、`captions`、`scan-qr`、`convert?file=<路径>`）。两步验证码和剪贴板历史不对外开放。
 
 ## 反馈问题
 
