@@ -563,8 +563,15 @@ final class TodayTokenCounter: @unchecked Sendable {
             s.week = acc.week
             return r + s
         }
+        // 一次读了很多（换一天要把 7 天的记录重读一遍，几个 GB）：读文件用过的大块内存分配器不会马上还给系统，
+        // 实测会多占 50 MB 以上，这里主动还掉
+        if bytesThisRound > 64 << 20 { malloc_zone_pressure_relief(nil, 0) }
+        bytesThisRound = 0
         return ["Claude": c, "Codex": x]
     }
+
+    /// 这一轮读了多少字节（决定要不要把空出来的内存还给系统）
+    private var bytesThisRound = 0
 
     func bytesReadForTesting(_ url: URL) -> Int {
         lock.lock(); defer { lock.unlock() }
@@ -626,6 +633,7 @@ final class TodayTokenCounter: @unchecked Sendable {
                     }
                 }
                 st.offset += UInt64(complete.count)
+                bytesThisRound += complete.count
                 pending = Data(pending[pending.index(after: lastNL)...])
             }
         }
