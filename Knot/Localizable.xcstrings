@@ -10353,6 +10353,22 @@
         }
       }
     },
+    "识别二维码": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scan QR Code"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "识别二维码"
+          }
+        }
+      }
+    },
     "识别文字": {
       "localizations": {
         "en": {

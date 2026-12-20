@@ -26,6 +26,7 @@ struct AnnotationToolbar: View {
                 button("scroll", String(localized: "长截图：往下滚动拼成一张长图")) { controller.finish(.scroll) }
                 button("wand.and.stars", String(localized: "背景美化：加渐变背景，预览后复制 / 保存 / 钉住")) { controller.finish(.beautify) }
                 button("text.viewfinder", String(localized: "识别文字")) { controller.finish(.ocr) }
+                button("qrcode.viewfinder", String(localized: "识别二维码")) { controller.finish(.scanQR) }
                 button("character.bubble", String(localized: "翻译")) { controller.finish(.translate) }
                 button("square.and.arrow.down", String(localized: "保存 ⌘S")) { controller.finish(.save) }
                 divider
