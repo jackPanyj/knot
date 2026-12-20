@@ -1325,6 +1325,22 @@
         }
       }
     },
+    "Knot 占用的内存": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Memory used by Knot"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Knot 占用的内存"
+          }
+        }
+      }
+    },
     "Knot 只读榜单，不上传你的数据": {
       "localizations": {
         "en": {
@@ -1353,22 +1369,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Knot 没有摄像头权限"
-          }
-        }
-      }
-    },
-    "Knot 现在占用的内存，和活动监视器「内存」一栏是同一个数": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "How much memory Knot is using now, the same number as the Memory column in Activity Monitor"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Knot 现在占用的内存，和活动监视器「内存」一栏是同一个数"
           }
         }
       }
