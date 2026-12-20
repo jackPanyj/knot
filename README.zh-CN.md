@@ -186,6 +186,9 @@ knot gif demo.mov --fps 12 --size 960     # 转 GIF
 knot ocr 截图.png                          # 识别图片里的文字
 knot qr https://example.com               # 生成二维码 qr.png（pbpaste | knot qr 也行）
 knot scan 图片.png                         # 读出图片里的二维码；不给图片就框选屏幕上的二维码
+knot ocr                                  # 不给图片：识别剪贴板里的图（截图复制后直接用）
+knot info 录屏.mov                         # 看图片、视频的尺寸、时长、帧率、编码、大小
+knot notify "任务跑完了" --title "Claude Code"   # 发一条系统通知
 knot capture                              # 让正在运行的 Knot 截图（还有 record、captions、launcher）
 knot help                                 # 全部命令和选项
 ```

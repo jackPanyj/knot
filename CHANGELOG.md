@@ -8,6 +8,8 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 
 ### 新功能 · New
 
+- 命令行新增三个给 AI 和脚本用的命令：`knot ocr` 不给图片就识别剪贴板里的图（`knot scan --clipboard` 读剪贴板图片上的二维码），`knot info` 看图片和视频的尺寸、时长、帧率、编码，`knot notify` 发一条系统通知（比如 AI 任务跑完了）；AI 技能说明同步更新 · Three new commands for AI tools and scripts: `knot ocr` with no image reads the image on the clipboard (`knot scan --clipboard` reads its QR codes), `knot info` shows the size, duration, frame rate and codec of images and videos, and `knot notify` posts a system notification (say, when an AI task is done); the AI skill covers them too
+
 ### 改进 · Improved
 
 - 剪贴板历史换成和启动器一样的深色圆角样子：每条显示来源 App 和多久前，图片有缩略图、网址有链接图标，底栏用按键提示 · Clipboard history now matches the launcher: a dark rounded panel where each item shows its source app and age, images get thumbnails, links get a link icon, and the bottom bar shows key hints

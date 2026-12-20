@@ -633,6 +633,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             case .captions: captions.toggle()
             case .convert(let files): ConvertPanel.shared.show(files: files)
             case .scanQR: startScanQR()
+            case .notify(let title, let body): KnotNotifier.post(title: title, body: body)
             }
         }
     }

@@ -186,6 +186,9 @@ knot gif demo.mov --fps 12 --size 960     # make a GIF
 knot ocr screenshot.png                   # print the text in an image
 knot qr https://example.com               # make a QR code as qr.png (pbpaste | knot qr works too)
 knot scan image.png                       # read the QR codes in an image; with no image, select one on screen
+knot ocr                                  # with no image: read the text in the image on the clipboard
+knot info recording.mov                   # size, duration, frame rate, codec and file size of images and videos
+knot notify "Task finished" --title "Claude Code"   # post a system notification
 knot capture                              # ask the running Knot to take a screenshot (also record, captions, launcher)
 knot help                                 # every command and option
 ```

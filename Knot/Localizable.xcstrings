@@ -605,6 +605,22 @@
         }
       }
     },
+    "%lld 帧": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld frames"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 帧"
+          }
+        }
+      }
+    },
     "%lld 帧/秒": {
       "localizations": {
         "en": {
@@ -1709,18 +1725,34 @@
         }
       }
     },
-    "knot：Knot 的命令行（macOS 菜单栏工具 Knot 自带）\n\n处理文件（结果存在原文件旁边，不覆盖原文件）：\n  knot compress <文件…>               压缩视频（硬件 HEVC）或图片（保持原格式）；没明显变小就不留结果\n      --size 1080|720                视频缩到 1080p / 720p\n      --quality 1-100                质量，图片默认 80，视频默认 50\n      --max <像素>                    图片最长边\n      --force                        没变小也保留结果\n  knot convert <文件…> --to jpg|png|heic|mp4|gif\n      --quality、--max 同上；转 gif 时可用 --fps、--size\n  knot gif <视频…> [--fps 10] [--size 720]   转 GIF，--size 是最长边\n  knot ocr <图片…>                    识别图片里的文字，打印出来\n  knot scan <图片…>                   读出图片里的二维码 / 条形码内容\n  knot qr <内容> [--size 512]         生成二维码 PNG（默认存成 qr.png）；不给内容就读管道，比如 pbpaste | knot qr\n\n通用选项：\n  -o, --output <路径>                 只有一个文件时，指定结果放哪（可以是文件夹）\n  --json                             输出 JSON，方便脚本和 AI 读取\n\n让正在运行的 Knot 做事：\n  knot capture | record | captions | launcher\n  knot scan                          不给图片：框选屏幕上的二维码\n\n其他：\n  knot skill                         打印给 AI 用的说明（SKILL.md）\n  knot skill install [--dir <目录>]   装到 Claude Code（默认 ~/.claude/skills/knot）\n  knot --version\n\n退出码：0 成功（没变小也算成功），1 有文件失败，2 用法错误": {
+    "knot：Knot 的命令行（macOS 菜单栏工具 Knot 自带）\n\n处理文件（结果存在原文件旁边，不覆盖原文件）：\n  knot compress <文件…>               压缩视频（硬件 HEVC）或图片（保持原格式）；没明显变小就不留结果\n      --size 1080|720                视频缩到 1080p / 720p\n      --quality 1-100                质量，图片默认 80，视频默认 50\n      --max <像素>                    图片最长边\n      --force                        没变小也保留结果\n  knot convert <文件…> --to jpg|png|heic|mp4|gif\n      --quality、--max 同上；转 gif 时可用 --fps、--size\n  knot gif <视频…> [--fps 10] [--size 720]   转 GIF，--size 是最长边\n  knot ocr <图片…>                    识别图片里的文字，打印出来\n  knot scan <图片…>                   读出图片里的二维码 / 条形码内容\n  knot qr <内容> [--size 512]         生成二维码 PNG（默认存成 qr.png）；不给内容就读管道，比如 pbpaste | knot qr\n  knot info <文件…>                   看图片、视频的尺寸、时长、帧率、编码、大小\n  knot ocr                           不给图片：识别剪贴板里的图（截图复制后直接用）\n  knot scan --clipboard              读剪贴板里图片上的二维码\n\n通用选项：\n  -o, --output <路径>                 只有一个文件时，指定结果放哪（可以是文件夹）\n  --json                             输出 JSON，方便脚本和 AI 读取\n\n让正在运行的 Knot 做事：\n  knot capture | record | captions | launcher\n  knot scan                          不给图片：框选屏幕上的二维码\n  knot notify <消息> [--title <标题>]   发一条系统通知（比如 AI 任务跑完了）\n\n其他：\n  knot skill                         打印给 AI 用的说明（SKILL.md）\n  knot skill install [--dir <目录>]   装到 Claude Code（默认 ~/.claude/skills/knot）\n  knot --version\n\n退出码：0 成功（没变小也算成功），1 有文件失败，2 用法错误": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "knot: the command line for Knot (comes with the Knot menu bar app for macOS)\n\nProcess files (results are saved next to the originals, which are never overwritten):\n  knot compress <files…>              Compress videos (hardware HEVC) or images (same format); nothing is kept if it isn't clearly smaller\n      --size 1080|720                Downscale videos to 1080p / 720p\n      --quality 1-100                Quality, 80 for images and 50 for videos by default\n      --max <px>                     Longest edge for images\n      --force                        Keep the result even if it isn't smaller\n  knot convert <files…> --to jpg|png|heic|mp4|gif\n      --quality and --max as above; --fps and --size when converting to gif\n  knot gif <videos…> [--fps 10] [--size 720]   Make a GIF; --size is the longest edge\n  knot ocr <images…>                  Print the text recognized in images\n  knot scan <images…>                 Print the QR codes / barcodes found in images\n  knot qr <text> [--size 512]         Make a QR code PNG (qr.png by default); reads a pipe when no text is given, e.g. pbpaste | knot qr\n\nCommon options:\n  -o, --output <path>                With a single file, where to put the result (can be a folder)\n  --json                             Print JSON for scripts and AI tools\n\nAsk the running Knot to do something:\n  knot capture | record | captions | launcher\n  knot scan                          With no images: select a QR code on screen\n\nOther:\n  knot skill                         Print the instructions for AI tools (SKILL.md)\n  knot skill install [--dir <folder>]   Install them for Claude Code (default ~/.claude/skills/knot)\n  knot --version\n\nExit codes: 0 success (not smaller counts as success), 1 some files failed, 2 usage error"
+            "value": "knot: the command line for Knot (comes with the Knot menu bar app for macOS)\n\nProcess files (results are saved next to the originals, which are never overwritten):\n  knot compress <files…>              Compress videos (hardware HEVC) or images (same format); nothing is kept if it isn't clearly smaller\n      --size 1080|720                Downscale videos to 1080p / 720p\n      --quality 1-100                Quality, 80 for images and 50 for videos by default\n      --max <px>                     Longest edge for images\n      --force                        Keep the result even if it isn't smaller\n  knot convert <files…> --to jpg|png|heic|mp4|gif\n      --quality and --max as above; --fps and --size when converting to gif\n  knot gif <videos…> [--fps 10] [--size 720]   Make a GIF; --size is the longest edge\n  knot ocr <images…>                  Print the text recognized in images\n  knot scan <images…>                 Print the QR codes / barcodes found in images\n  knot qr <text> [--size 512]         Make a QR code PNG (qr.png by default); reads a pipe when no text is given, e.g. pbpaste | knot qr\n  knot info <files…>                  Show the size, duration, frame rate, codec and file size of images and videos\n  knot ocr                           With no images: read the text in the image on the clipboard\n  knot scan --clipboard              Read the QR codes in the image on the clipboard\n\nCommon options:\n  -o, --output <path>                With a single file, where to put the result (can be a folder)\n  --json                             Print JSON for scripts and AI tools\n\nAsk the running Knot to do something:\n  knot capture | record | captions | launcher\n  knot scan                          With no images: select a QR code on screen\n  knot notify <message> [--title <title>]   Post a system notification (for example when an AI task is done)\n\nOther:\n  knot skill                         Print the instructions for AI tools (SKILL.md)\n  knot skill install [--dir <folder>]   Install them for Claude Code (default ~/.claude/skills/knot)\n  knot --version\n\nExit codes: 0 success (not smaller counts as success), 1 some files failed, 2 usage error"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "knot：Knot 的命令行（macOS 菜单栏工具 Knot 自带）\n\n处理文件（结果存在原文件旁边，不覆盖原文件）：\n  knot compress <文件…>               压缩视频（硬件 HEVC）或图片（保持原格式）；没明显变小就不留结果\n      --size 1080|720                视频缩到 1080p / 720p\n      --quality 1-100                质量，图片默认 80，视频默认 50\n      --max <像素>                    图片最长边\n      --force                        没变小也保留结果\n  knot convert <文件…> --to jpg|png|heic|mp4|gif\n      --quality、--max 同上；转 gif 时可用 --fps、--size\n  knot gif <视频…> [--fps 10] [--size 720]   转 GIF，--size 是最长边\n  knot ocr <图片…>                    识别图片里的文字，打印出来\n  knot scan <图片…>                   读出图片里的二维码 / 条形码内容\n  knot qr <内容> [--size 512]         生成二维码 PNG（默认存成 qr.png）；不给内容就读管道，比如 pbpaste | knot qr\n\n通用选项：\n  -o, --output <路径>                 只有一个文件时，指定结果放哪（可以是文件夹）\n  --json                             输出 JSON，方便脚本和 AI 读取\n\n让正在运行的 Knot 做事：\n  knot capture | record | captions | launcher\n  knot scan                          不给图片：框选屏幕上的二维码\n\n其他：\n  knot skill                         打印给 AI 用的说明（SKILL.md）\n  knot skill install [--dir <目录>]   装到 Claude Code（默认 ~/.claude/skills/knot）\n  knot --version\n\n退出码：0 成功（没变小也算成功），1 有文件失败，2 用法错误"
+            "value": "knot：Knot 的命令行（macOS 菜单栏工具 Knot 自带）\n\n处理文件（结果存在原文件旁边，不覆盖原文件）：\n  knot compress <文件…>               压缩视频（硬件 HEVC）或图片（保持原格式）；没明显变小就不留结果\n      --size 1080|720                视频缩到 1080p / 720p\n      --quality 1-100                质量，图片默认 80，视频默认 50\n      --max <像素>                    图片最长边\n      --force                        没变小也保留结果\n  knot convert <文件…> --to jpg|png|heic|mp4|gif\n      --quality、--max 同上；转 gif 时可用 --fps、--size\n  knot gif <视频…> [--fps 10] [--size 720]   转 GIF，--size 是最长边\n  knot ocr <图片…>                    识别图片里的文字，打印出来\n  knot scan <图片…>                   读出图片里的二维码 / 条形码内容\n  knot qr <内容> [--size 512]         生成二维码 PNG（默认存成 qr.png）；不给内容就读管道，比如 pbpaste | knot qr\n  knot info <文件…>                   看图片、视频的尺寸、时长、帧率、编码、大小\n  knot ocr                           不给图片：识别剪贴板里的图（截图复制后直接用）\n  knot scan --clipboard              读剪贴板里图片上的二维码\n\n通用选项：\n  -o, --output <路径>                 只有一个文件时，指定结果放哪（可以是文件夹）\n  --json                             输出 JSON，方便脚本和 AI 读取\n\n让正在运行的 Knot 做事：\n  knot capture | record | captions | launcher\n  knot scan                          不给图片：框选屏幕上的二维码\n  knot notify <消息> [--title <标题>]   发一条系统通知（比如 AI 任务跑完了）\n\n其他：\n  knot skill                         打印给 AI 用的说明（SKILL.md）\n  knot skill install [--dir <目录>]   装到 Claude Code（默认 ~/.claude/skills/knot）\n  knot --version\n\n退出码：0 成功（没变小也算成功），1 有文件失败，2 用法错误"
+          }
+        }
+      }
+    },
+    "notify 要给消息，比如 knot notify \"任务跑完了\" --title \"Claude Code\"": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "notify needs a message, e.g. knot notify \"Task finished\" --title \"Claude Code\""
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "notify 要给消息，比如 knot notify \"任务跑完了\" --title \"Claude Code\""
           }
         }
       }
@@ -3561,6 +3593,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "剪贴板贴到屏幕"
+          }
+        }
+      }
+    },
+    "剪贴板里没有图片（先截图复制，或复制一张图片）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There's no image on the clipboard (take a screenshot and copy it, or copy an image)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剪贴板里没有图片（先截图复制，或复制一张图片）"
           }
         }
       }
@@ -7201,6 +7249,22 @@
         }
       }
     },
+    "无声音": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no audio"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无声音"
+          }
+        }
+      }
+    },
     "日历": {
       "localizations": {
         "en": {
@@ -7613,6 +7677,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "最高"
+          }
+        }
+      }
+    },
+    "有声音": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "with audio"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有声音"
           }
         }
       }

@@ -1,13 +1,16 @@
 import Foundation
 import ImageIO
+import AppKit
+import AVFoundation
+import UniformTypeIdentifiers
 
 /// 命令行 `knot`：和 App 是同一个可执行文件。带命令参数运行时不开界面，做完就退出。
 /// 压缩、转格式、转 GIF、识别文字、生成和读取二维码直接在这个进程里做；截图、录屏这些要界面的动作转给正在运行的 Knot（knot:// 网址）。
 /// 两步验证码、剪贴板历史不开放。
 enum KnotCLI {
     enum Command: String, CaseIterable, Sendable {
-        case compress, convert, gif, ocr, qr, scan
-        case capture, record, captions, launcher
+        case compress, convert, gif, ocr, qr, scan, info
+        case capture, record, captions, launcher, notify
         case skill, help, version
         /// 要界面的动作 → knot:// 网址
         var uiURL: URL? {
@@ -34,6 +37,10 @@ enum KnotCLI {
         var force = false
         var install = false
         var dir: URL?
+        /// ocr / scan 读剪贴板里的图
+        var clipboard = false
+        /// notify 的标题
+        var title: String?
     }
 
     struct UsageError: Error, Equatable { let message: String }
@@ -90,6 +97,8 @@ enum KnotCLI {
             case "--dir": inv.dir = resolve(try value(a), cwd: cwd)
             case "--json": inv.json = true
             case "--force", "-f": inv.force = true
+            case "--clipboard": inv.clipboard = true
+            case "--title": inv.title = try value(a)
             case "install" where cmd == .skill: inv.install = true
             default:
                 if a.hasPrefix("-") && a.count > 1 { throw UsageError(message: String(localized: "不认识的选项：\(a)")) }
@@ -98,8 +107,12 @@ enum KnotCLI {
             }
         }
         switch cmd {
-        case .compress, .convert, .gif, .ocr:
+        case .compress, .convert, .gif, .info:
             if inv.files.isEmpty { throw UsageError(message: String(localized: "要给至少一个文件，比如 knot \(cmd.rawValue) 录屏.mov")) }
+            if inv.output != nil && inv.files.count > 1 { throw UsageError(message: String(localized: "-o 只能用在一个文件上")) }
+        case .notify:
+            if inv.texts.isEmpty { throw UsageError(message: String(localized: "notify 要给消息，比如 knot notify \"任务跑完了\" --title \"Claude Code\"")) }
+        case .ocr:
             if inv.output != nil && inv.files.count > 1 { throw UsageError(message: String(localized: "-o 只能用在一个文件上")) }
         case .scan:
             if inv.output != nil { throw UsageError(message: String(localized: "scan 不写文件，不用 -o")) }
@@ -117,9 +130,22 @@ enum KnotCLI {
     // MARK: - 运行
 
     /// 进程入口：打印到终端，返回退出码（0 成功，1 有文件失败，2 用法错误）
+    /// 剪贴板里的图：图片本身（截图复制的），或者复制的图片文件
+    static func clipboardImage() -> CGImage? {
+        let pb = NSPasteboard.general
+        if let urls = pb.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL], let u = urls.first,
+           let src = CGImageSourceCreateWithURL(u as CFURL, nil), let img = CGImageSourceCreateImageAtIndex(src, 0, nil) { return img }
+        for t in [NSPasteboard.PasteboardType.png, .tiff] {
+            if let d = pb.data(forType: t), let src = CGImageSourceCreateWithData(d as CFData, nil),
+               let img = CGImageSourceCreateImageAtIndex(src, 0, nil) { return img }
+        }
+        return nil
+    }
+
     static func main(_ args: [String]) async -> Int32 {
         let cwd = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
         return await run(args, cwd: cwd,
+                         clipboard: clipboardImage,
                          out: { FileHandle.standardOutput.write(Data(($0 + "\n").utf8)) },
                          err: { FileHandle.standardError.write(Data(($0 + "\n").utf8)) },
                          open: openInApp,
@@ -140,7 +166,7 @@ enum KnotCLI {
         var codes: [String]?
     }
 
-    static func run(_ args: [String], cwd: URL, out: (String) -> Void, err: (String) -> Void, open: (URL) -> Bool,
+    static func run(_ args: [String], cwd: URL, clipboard: () -> CGImage? = { nil }, out: (String) -> Void, err: (String) -> Void, open: (URL) -> Bool,
                     stdin: () -> String? = { nil }) async -> Int32 {
         let inv: Invocation
         do { inv = try parse(args, cwd: cwd) } catch let e as UsageError {
@@ -171,6 +197,39 @@ enum KnotCLI {
             return 0
         case .qr:
             return makeQR(inv, cwd: cwd, stdin: stdin, out: out, err: err)
+        case .ocr where inv.files.isEmpty, .scan where inv.clipboard:
+            // 不给文件的 ocr、scan --clipboard：认剪贴板里的图
+            guard let image = clipboard() else {
+                err("knot: " + String(localized: "剪贴板里没有图片（先截图复制，或复制一张图片）"))
+                return 1
+            }
+            var r = FileResult(input: URL(string: "clipboard:")!, status: .done)
+            if inv.command == .ocr { r.text = (try? await TextRecognizer.recognize(image)) ?? "" } else { r.codes = CodeFinder.codes(in: image) }
+            if inv.json { out(json([r], ocr: inv.command == .ocr)) } else { report(r, ocr: inv.command == .ocr, many: false, out: out, err: err) }
+            return 0
+        case .info:
+            var items: [[String: Any]] = []
+            var failed = false
+            for file in inv.files {
+                let d = await info(file)
+                if d["status"] as? String == "failed" { failed = true }
+                items.append(d)
+                if !inv.json {
+                    if let line = d["line"] as? String { out(line) } else { err("knot: \(file.path): \(d["message"] as? String ?? "")") }
+                }
+            }
+            if inv.json {
+                let clean = items.map { $0.filter { $0.key != "line" } }
+                let data = (try? JSONSerialization.data(withJSONObject: clean, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])) ?? Data("[]".utf8)
+                out(String(decoding: data, as: UTF8.self))
+            }
+            return failed ? 1 : 0
+        case .notify:
+            var c = URLComponents()
+            c.scheme = "knot"; c.host = "notify"
+            c.queryItems = [URLQueryItem(name: "body", value: inv.texts.joined(separator: " "))] + (inv.title.map { [URLQueryItem(name: "title", value: $0)] } ?? [])
+            guard let url = c.url, open(url) else { err(String(localized: "knot: 没能打开 Knot")); return 1 }
+            return 0
         case .scan where inv.files.isEmpty, .capture, .record, .captions, .launcher:
             guard let url = inv.command.uiURL, open(url) else {
                 err(String(localized: "knot: 没能打开 Knot"))
@@ -267,6 +326,9 @@ enum KnotCLI {
         return target
     }
 
+    /// 剪贴板来的显示成 clipboard
+    private static func name(_ u: URL) -> String { u.scheme == "clipboard" ? "clipboard" : u.path }
+
     private static func report(_ r: FileResult, ocr: Bool, many: Bool, out: (String) -> Void, err: (String) -> Void) {
         switch r.status {
         case .done:
@@ -287,7 +349,7 @@ enum KnotCLI {
 
     private static func json(_ results: [FileResult], ocr: Bool) -> String {
         let items: [[String: Any]] = results.map { r in
-            var d: [String: Any] = ["input": r.input.path, "status": r.status.rawValue]
+            var d: [String: Any] = ["input": name(r.input), "status": r.status.rawValue]
             if let o = r.output { d["output"] = o.path }
             if let b = r.before { d["before"] = b }
             if let a = r.after { d["after"] = a }
@@ -298,6 +360,61 @@ enum KnotCLI {
         }
         let data = (try? JSONSerialization.data(withJSONObject: items, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])) ?? Data("[]".utf8)
         return String(decoding: data, as: UTF8.self)
+    }
+
+    /// knot info：图片的尺寸、格式；视频的尺寸、时长、帧率、编码、有没有声音。line 是给人看的一行
+    private static func info(_ file: URL) async -> [String: Any] {
+        let path = file.resolvingSymlinksInPath().path
+        guard FileManager.default.fileExists(atPath: file.path) else { return ["input": path, "status": "failed", "message": String(localized: "文件不存在")] }
+        let bytes = size(file)
+        var d: [String: Any] = ["input": path, "status": "done", "bytes": bytes ?? 0]
+        let sizeText = MediaConverter.sizeText(bytes)
+        switch MediaConverter.kind(of: file) {
+        case .image?:
+            guard let src = CGImageSourceCreateWithURL(file as CFURL, nil),
+                  let p = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any] else {
+                return ["input": path, "status": "failed", "message": MediaConverter.ConvertError.unreadable.localizedDescription]
+            }
+            let w = p[kCGImagePropertyPixelWidth] as? Int ?? 0, h = p[kCGImagePropertyPixelHeight] as? Int ?? 0
+            let format = (CGImageSourceGetType(src) as String?).flatMap { UTType($0)?.preferredFilenameExtension } ?? file.pathExtension.lowercased()
+            let frames = CGImageSourceGetCount(src)
+            d["kind"] = "image"; d["width"] = w; d["height"] = h; d["format"] = format
+            if frames > 1 { d["frames"] = frames }
+            d["line"] = "\(file.lastPathComponent)  " + [String(localized: "图片"), "\(w)×\(h)", format.uppercased(), frames > 1 ? String(localized: "\(frames) 帧") : nil, sizeText]
+                .compactMap { $0 }.joined(separator: " · ")
+        case .video?:
+            let asset = AVURLAsset(url: file)
+            guard let track = try? await asset.loadTracks(withMediaType: .video).first,
+                  let (natural, transform, fps, formats) = try? await track.load(.naturalSize, .preferredTransform, .nominalFrameRate, .formatDescriptions) else {
+                return ["input": path, "status": "failed", "message": MediaConverter.ConvertError.unreadable.localizedDescription]
+            }
+            let sz = natural.applying(transform)
+            let w = Int(abs(sz.width).rounded()), h = Int(abs(sz.height).rounded())
+            let seconds = (try? await asset.load(.duration)).map(CMTimeGetSeconds) ?? 0
+            let audio = !((try? await asset.loadTracks(withMediaType: .audio)) ?? []).isEmpty
+            let codec = formats.first.map { codecName(CMFormatDescriptionGetMediaSubType($0)) } ?? "?"
+            d["kind"] = "video"; d["width"] = w; d["height"] = h; d["duration"] = (seconds * 1000).rounded() / 1000
+            d["fps"] = (Double(fps) * 100).rounded() / 100; d["codec"] = codec; d["audio"] = audio
+            let t = Int(seconds.rounded())
+            let dur = t >= 3600 ? String(format: "%d:%02d:%02d", t / 3600, t / 60 % 60, t % 60) : String(format: "%d:%02d", t / 60, t % 60)
+            d["line"] = "\(file.lastPathComponent)  " + [String(localized: "视频"), "\(w)×\(h)", "\(Int(Double(fps).rounded())) fps", codec.uppercased(), dur, sizeText,
+                                                           audio ? String(localized: "有声音") : String(localized: "无声音")].joined(separator: " · ")
+        case nil:
+            d["kind"] = "other"
+            d["line"] = "\(file.lastPathComponent)  \(sizeText)"
+        }
+        return d
+    }
+
+    /// 视频编码的四字码 → 常见名字
+    static func codecName(_ code: FourCharCode) -> String {
+        let s = String(bytes: [24, 16, 8, 0].map { UInt8((code >> $0) & 0xFF) }, encoding: .ascii)?.trimmingCharacters(in: .whitespaces) ?? "?"
+        switch s {
+        case "avc1", "avc3": return "h264"
+        case "hvc1", "hev1": return "hevc"
+        case "ap4h", "ap4x", "apch", "apcn", "apcs", "apco": return "prores"
+        default: return s
+        }
     }
 
     /// knot qr：内容是参数（多个用空格连起来），没给就读管道；默认存成当前文件夹的 qr.png（重名加编号）
@@ -363,6 +480,9 @@ enum KnotCLI {
           knot ocr <图片…>                    识别图片里的文字，打印出来
           knot scan <图片…>                   读出图片里的二维码 / 条形码内容
           knot qr <内容> [--size 512]         生成二维码 PNG（默认存成 qr.png）；不给内容就读管道，比如 pbpaste | knot qr
+          knot info <文件…>                   看图片、视频的尺寸、时长、帧率、编码、大小
+          knot ocr                           不给图片：识别剪贴板里的图（截图复制后直接用）
+          knot scan --clipboard              读剪贴板里图片上的二维码
 
         通用选项：
           -o, --output <路径>                 只有一个文件时，指定结果放哪（可以是文件夹）
@@ -371,6 +491,7 @@ enum KnotCLI {
         让正在运行的 Knot 做事：
           knot capture | record | captions | launcher
           knot scan                          不给图片：框选屏幕上的二维码
+          knot notify <消息> [--title <标题>]   发一条系统通知（比如 AI 任务跑完了）
 
         其他：
           knot skill                         打印给 AI 用的说明（SKILL.md）
@@ -389,6 +510,7 @@ enum KnotURL {
         case captions
         case convert([URL])
         case scanQR
+        case notify(title: String, body: String)
     }
 
     static func action(_ url: URL) -> Action? {
@@ -401,6 +523,11 @@ enum KnotURL {
         case "launcher": return .hotkey(.launcher)
         case "captions": return .captions
         case "scan-qr": return .scanQR
+        case "notify":
+            let q = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+            guard let body = q.first(where: { $0.name == "body" })?.value, !body.isEmpty else { return nil }
+            let title = q.first(where: { $0.name == "title" })?.value.flatMap { $0.isEmpty ? nil : $0 } ?? "Knot"
+            return .notify(title: title, body: body)
         case "convert":
             let files = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?
                 .filter { $0.name == "file" }.compactMap(\.value).map { URL(fileURLWithPath: $0) } ?? []
