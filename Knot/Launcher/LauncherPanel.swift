@@ -375,7 +375,7 @@ struct LauncherView<Home: View, Detail: View>: View {
                     }
                 }
                 .contentShape(Rectangle())
-                .hoverTip(String(localized: "Knot 现在占用的内存，和活动监视器「内存」一栏是同一个数"))
+                .hoverTip(String(localized: "Knot 占用的内存"))
             }
             Spacer()
             if let notice = model.notice {
