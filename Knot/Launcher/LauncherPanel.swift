@@ -325,13 +325,15 @@ struct LauncherView<Home: View, Detail: View>: View {
             Text(footerTitle).font(.ks(size: 12)).foregroundStyle(.secondary).lineLimit(1)
             if model.route == .home {
                 // Knot 自己占多少内存，开着启动器时 5 秒刷新一次
+                // 提示挂在外层：TimelineView 里的内容每 5 秒重建一次，挂在里面的提示会被打断、弹不出来
                 TimelineView(.periodic(from: .now, by: 5)) { _ in
                     if let mem = MemoryStats.text(mb: MemoryStats.current().now) {
                         Label(mem, systemImage: "memorychip")
                             .font(.ks(size: 11)).monospacedDigit().foregroundStyle(.tertiary).lineLimit(1)
-                            .help(String(localized: "Knot 现在占用的内存，和活动监视器「内存」一栏是同一个数"))
                     }
                 }
+                .contentShape(Rectangle())
+                .help(String(localized: "Knot 现在占用的内存，和活动监视器「内存」一栏是同一个数"))
             }
             Spacer()
             if let notice = model.notice {
