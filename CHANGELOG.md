@@ -13,7 +13,7 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 ### 修复 · Fixed
 
 - 启动后统计 AI 用量用完的内存会还给系统，待机内存从约 100 MB 降到约 45 MB · Memory used while counting AI usage at startup is now returned to the system, bringing idle memory down from about 100 MB to about 45 MB
-- 截图后内存不再越截越多：以前每截一次图可能多留约 45 MB 的整屏缓冲，现在截完就放掉 · Screenshots no longer pile up memory: each capture could leave about 45 MB of full-screen buffers behind, and now they are released when the capture ends
+- 截图省内存：截图时 Knot 的内存从约 220 MB 降到约 50 MB，截完也不再留下约 45 MB 的整屏缓冲（以前还会越截越多） · Screenshots use far less memory: about 50 MB instead of about 220 MB while capturing, and no 45 MB full-screen buffer is left behind afterwards (it used to grow with every capture)
 
 ## 0.9.1 · 2026-12-19
 

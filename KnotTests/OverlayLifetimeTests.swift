@@ -95,3 +95,62 @@ struct CaptureMemoryTests {
         #expect(s.selectionScreen == nil)
     }
 }
+
+/// 遮罩不再整屏自绘：蒙层、选框是形状图层，放大镜和尺寸标签是小图，整屏不留绘制缓冲
+@MainActor
+struct OverlayLayersTests {
+    private func image(_ w: Int, _ h: Int) -> CGImage {
+        CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!.makeImage()!
+    }
+
+    private func make() -> (CaptureSession, OverlayView) {
+        let screen = FrozenScreen(displayID: 1, frame: CGRect(x: 0, y: 0, width: 1000, height: 800), scale: 2, image: image(2000, 1600))
+        let s = CaptureSession(mode: .annotate, settings: AppSettings(defaults: UserDefaults(suiteName: "knot-layers-\(UUID().uuidString)")!)) { _ in }
+        s.screens = [screen]
+        let v = OverlayView(session: s, screen: screen)
+        v.frame = CGRect(x: 0, y: 0, width: 1000, height: 800)
+        return (s, v)
+    }
+
+    @Test func noFullScreenBacking() {
+        let (s, v) = make()
+        s.mouseDown(at: CGPoint(x: 100, y: 100), clickCount: 1)
+        s.mouseDragged(to: CGPoint(x: 300, y: 250))
+        s.mouseUp(at: CGPoint(x: 300, y: 250))
+        v.refreshLayers()
+        #expect(v.wantsUpdateLayer)
+        #expect(v.layer?.contents == nil)
+        // 带图片内容的子图层都很小（尺寸标签、放大镜）
+        let withContents = (v.layer?.sublayers ?? []).filter { $0.contents != nil && !$0.isHidden }
+        #expect(!withContents.isEmpty)
+        for l in withContents { #expect(l.frame.width * l.frame.height < 300 * 300) }
+    }
+
+    @Test func dimHasHoleAtSelection() throws {
+        let (s, v) = make()
+        s.mouseDown(at: CGPoint(x: 100, y: 100), clickCount: 1)
+        s.mouseDragged(to: CGPoint(x: 300, y: 250))
+        s.mouseUp(at: CGPoint(x: 300, y: 250))
+        v.refreshLayers()
+        let dim = try #require(v.dimLayer.path)
+        #expect(v.dimLayer.fillRule == .evenOdd)
+        #expect(dim.boundingBox == CGRect(x: 0, y: 0, width: 1000, height: 800))
+        #expect(!dim.contains(CGPoint(x: 200, y: 200), using: .evenOdd))   // 选区里挖空
+        #expect(dim.contains(CGPoint(x: 500, y: 500), using: .evenOdd))
+        let border = try #require(v.selectionLayer.path)
+        #expect(abs(border.boundingBox.width - 201) < 0.01)
+        #expect(!v.sizeLabelLayer.isHidden)
+    }
+
+    /// 没选区时：蒙层整块，不显示选框和尺寸
+    @Test func idleShowsNoSelection() throws {
+        let (s, v) = make()
+        v.refreshLayers()
+        defer { withExtendedLifetime(s) {} }   // 遮罩对会话是弱引用
+        let dim = try #require(v.dimLayer.path)
+        #expect(dim.contains(CGPoint(x: 200, y: 200), using: .evenOdd))
+        #expect(v.selectionLayer.isHidden)
+        #expect(v.sizeLabelLayer.isHidden)
+    }
+}
