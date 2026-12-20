@@ -12,7 +12,7 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 
 - 装了 Claude Code 或 Codex 时，Knot 每小时在后台记一次新增的 AI 用量（只读本机记录、不联网），记录文件被删之前就先记下来 · With Claude Code or Codex installed, Knot records new AI usage in the background every hour (local logs only, no network), so usage is counted before log files get deleted
 - AI 用量按天存下统计结果：启动和换天时只读新增的记录，不再把 7 天的记录重读一遍；启动时内存峰值从 110～140 MB 降到 30 多 MB，记录文件被删了已经算过的数也不会变少 · AI usage is now saved per day: on launch and at midnight Knot reads only new log lines instead of rereading 7 days of logs, so launch memory peaks at about 35 MB instead of 110–140 MB, and counted days no longer shrink when old log files are deleted
-- 启动器底栏显示「内存 47 MB」这样的 Knot 自己占用的内存（和活动监视器同一个数） · The launcher's bottom bar shows how much memory Knot itself is using, such as "Memory 47 MB" (the same number as Activity Monitor)
+- 启动器底栏用一个内存图标加数字显示 Knot 自己占用的内存（和活动监视器同一个数） · The launcher's bottom bar shows how much memory Knot itself is using, next to a memory icon (the same number as Activity Monitor)
 
 ### 修复 · Fixed
 
