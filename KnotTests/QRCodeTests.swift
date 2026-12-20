@@ -95,3 +95,16 @@ struct OTPLabelTests {
         #expect(OCRResultView.otpLabel("otpauth://bad") == "两步验证二维码")
     }
 }
+
+/// 只找到链接或二维码、没有文字时，结果窗口缩到正好放下这几行
+@MainActor
+struct OCRPanelSizeTests {
+    @Test func compactWhenOnlyFindings() {
+        let one = [Finding(kind: .code, text: "https://x", url: URL(string: "https://x"))]
+        let compact = OCRResultPanel.contentHeight(text: "", findings: one)
+        #expect(compact < 120)
+        #expect(OCRResultPanel.contentHeight(text: "", findings: Array(repeating: one[0], count: 5)) > compact)
+        #expect(OCRResultPanel.contentHeight(text: "有字", findings: one) == 300)
+        #expect(OCRResultPanel.contentHeight(text: "", findings: []) == 300)
+    }
+}

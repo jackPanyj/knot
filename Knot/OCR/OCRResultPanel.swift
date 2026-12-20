@@ -17,18 +17,26 @@ final class OCRResultPanel {
         @Published var title = ""
     }
 
+    /// 只找到链接或二维码、没有文字：窗口缩到正好放下这几行；否则 300 高，放得下文字和按钮
+    static func contentHeight(text: String, findings: [Finding]) -> CGFloat {
+        guard text.isEmpty, !findings.isEmpty else { return 300 }
+        let rows = findings.count > 3 ? 118 : CGFloat(findings.count) * 33
+        return 28 + 4 + 20 + 8 + rows + 12   // 标题栏、上边距、标题行、间距、几行、下边距
+    }
+
     func show(_ text: String, findings: [Finding] = [], title: String = String(localized: "识别结果")) {
         model.text = text
         model.findings = findings
         model.title = title
         let p = panel ?? make()
         panel = p
+        p.setContentSize(NSSize(width: max(p.frame.width, 420), height: Self.contentHeight(text: text, findings: findings)))
         p.showNearMouse()
     }
 
     private func make() -> FloatingPanel {
         let p = FloatingPanel(contentRect: NSRect(x: 0, y: 0, width: 420, height: 300), closesOnResignKey: false)
-        p.minSize = NSSize(width: 300, height: 180)
+        p.minSize = NSSize(width: 300, height: 90)
         p.contentView = NSHostingView(rootView: OCRResultView(model: model, copy: { [weak self] in
             guard let self else { return }
             NSPasteboard.general.clearContents()
@@ -80,19 +88,25 @@ struct OCRResultView: View {
                 .frame(maxHeight: model.findings.count > 3 ? 118 : CGFloat(model.findings.count) * 33)
             }
             if model.text.isEmpty {
-                Spacer()
-                Text("没有识别到文字").foregroundStyle(.secondary)
-                Spacer()
+                // 只找到链接或二维码时不占地方说「没有文字」
+                if model.findings.isEmpty {
+                    Spacer()
+                    Text("没有识别到文字").foregroundStyle(.secondary)
+                    Spacer()
+                }
             } else {
                 TextEditor(text: $model.text).font(.system(size: 13)).scrollContentBackground(.hidden)
             }
-            HStack {
-                Spacer()
-                Button("翻译", action: translate).disabled(model.text.isEmpty)
-                Button("复制", action: copy).keyboardShortcut(.defaultAction).disabled(model.text.isEmpty)
+            if !(model.text.isEmpty && !model.findings.isEmpty) {
+                HStack {
+                    Spacer()
+                    Button("翻译", action: translate).disabled(model.text.isEmpty)
+                    Button("复制", action: copy).keyboardShortcut(.defaultAction).disabled(model.text.isEmpty)
+                }
             }
         }
-        .padding(.horizontal, 12).padding(.bottom, 12).padding(.top, 26)
+        // 窗口标题栏是透明的，系统已经在顶上让出了标题栏的高度，这里只留一点
+        .padding(.horizontal, 12).padding(.bottom, 12).padding(.top, 4)
         .background(.regularMaterial)
     }
 
