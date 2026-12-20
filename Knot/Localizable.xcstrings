@@ -1357,6 +1357,22 @@
         }
       }
     },
+    "Knot 现在占用的内存，和活动监视器「内存」一栏是同一个数": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How much memory Knot is using now, the same number as the Memory column in Activity Monitor"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Knot 现在占用的内存，和活动监视器「内存」一栏是同一个数"
+          }
+        }
+      }
+    },
     "Knot 设置": {
       "localizations": {
         "en": {

@@ -13,6 +13,15 @@ enum MemoryStats {
         let now = Int(info.phys_footprint / 1_048_576)
         return (now, max(now, Int(info.ledger_phys_footprint_peak / 1_048_576)))
     }
+
+    /// 32 MB、1.3 GB；读不到（0）就不显示
+    static func text(mb: Int) -> String? {
+        guard mb > 0 else { return nil }
+        if mb < 1024 { return "\(mb) MB" }
+        var s = String(format: "%.1f", Double(mb) / 1024)
+        if s.hasSuffix(".0") { s.removeLast(2) }
+        return s + " GB"
+    }
 }
 
 /// 内存峰值明显上涨时写一行日志，带上最近做过的操作，方便查是哪个功能涨上去的

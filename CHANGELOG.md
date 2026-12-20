@@ -10,6 +10,8 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 
 ### 改进 · Improved
 
+- 启动器底栏显示 Knot 自己占了多少内存（和活动监视器同一个数） · The launcher's bottom bar shows how much memory Knot itself is using (the same number as Activity Monitor)
+
 ### 修复 · Fixed
 
 - 启动后统计 AI 用量用完的内存会还给系统，待机内存从约 100 MB 降到约 45 MB · Memory used while counting AI usage at startup is now returned to the system, bringing idle memory down from about 100 MB to about 45 MB

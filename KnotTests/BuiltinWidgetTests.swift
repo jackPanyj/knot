@@ -306,3 +306,13 @@ struct PinnedWeatherRetiredTests {
         #expect(AppSettings(defaults: d).pinnedWidgets.map(\.id) == [BuiltinWidget.calendar.id])
     }
 }
+
+/// 启动器底栏：Knot 自己占多少内存
+struct KnotMemoryTextTests {
+    @Test func formats() {
+        #expect(MemoryStats.text(mb: 32) == "32 MB")
+        #expect(MemoryStats.text(mb: 1024) == "1 GB")
+        #expect(MemoryStats.text(mb: 1300) == "1.3 GB")
+        #expect(MemoryStats.text(mb: 0) == nil)
+    }
+}
