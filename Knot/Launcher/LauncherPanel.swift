@@ -66,6 +66,48 @@ struct FrostedBackground: View {
 }
 
 /// 按键提示：↩、esc、⌘1 之类
+/// 鼠标停 0.3 秒就在上方冒出的小提示（系统的 .help 要等 1～2 秒）
+struct HoverTip: ViewModifier {
+    let text: String
+    var delay: Duration = .milliseconds(300)
+    @State var shown = false
+    @State private var pending: Task<Void, Never>?
+
+    func body(content: Content) -> some View {
+        content
+            .onHover { inside in
+                pending?.cancel()
+                if inside {
+                    pending = Task { @MainActor in
+                        try? await Task.sleep(for: delay)
+                        if !Task.isCancelled { withAnimation(.easeOut(duration: 0.12)) { shown = true } }
+                    }
+                } else {
+                    withAnimation(.easeOut(duration: 0.08)) { shown = false }
+                }
+            }
+            .overlay(alignment: .bottomLeading) {
+                if shown {
+                    Text(text)
+                        .font(.ks(size: 11)).foregroundStyle(.primary)
+                        .fixedSize()
+                        .padding(.horizontal, 8).padding(.vertical, 5)
+                        .background(RoundedRectangle(cornerRadius: 6).fill(Color(white: 0.18)))
+                        .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.primary.opacity(0.12), lineWidth: 1))
+                        .shadow(color: .black.opacity(0.3), radius: 6, y: 2)
+                        .offset(y: -UIScale.s(24))
+                        .transition(.opacity)
+                        .allowsHitTesting(false)
+                }
+            }
+            .zIndex(shown ? 1 : 0)
+    }
+}
+
+extension View {
+    func hoverTip(_ text: String) -> some View { modifier(HoverTip(text: text)) }
+}
+
 struct KeyCap: View {
     var text: String
     var body: some View {
@@ -325,7 +367,7 @@ struct LauncherView<Home: View, Detail: View>: View {
             Text(footerTitle).font(.ks(size: 12)).foregroundStyle(.secondary).lineLimit(1)
             if model.route == .home {
                 // Knot 自己占多少内存，开着启动器时 5 秒刷新一次
-                // 提示挂在外层：TimelineView 里的内容每 5 秒重建一次，挂在里面的提示会被打断、弹不出来
+                // 提示挂在外层：TimelineView 里的内容每 5 秒重建一次；系统提示要等 1～2 秒，这里用自己画的，0.3 秒出来
                 TimelineView(.periodic(from: .now, by: 5)) { _ in
                     if let mem = MemoryStats.text(mb: MemoryStats.current().now) {
                         Label(mem, systemImage: "memorychip")
@@ -333,7 +375,7 @@ struct LauncherView<Home: View, Detail: View>: View {
                     }
                 }
                 .contentShape(Rectangle())
-                .help(String(localized: "Knot 现在占用的内存，和活动监视器「内存」一栏是同一个数"))
+                .hoverTip(String(localized: "Knot 现在占用的内存，和活动监视器「内存」一栏是同一个数"))
             }
             Spacer()
             if let notice = model.notice {
