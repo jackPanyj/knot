@@ -401,6 +401,22 @@
         }
       }
     },
+    "%lld 个字符": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld characters"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 个字符"
+          }
+        }
+      }
+    },
     "%lld 个文件": {
       "localizations": {
         "en": {
@@ -1785,22 +1801,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "↩ 立即开始 · esc 取消"
-          }
-        }
-      }
-    },
-    "↩ 粘贴   ⌘C 复制   ⌘T 贴到屏幕   ⌘1~9 快速粘贴   ⌘P 置顶   ⌘⌫ 删除   esc 关闭": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "↩ Paste   ⌘C Copy   ⌘T Pin to screen   ⌘1–9 Quick paste   ⌘P Keep on top   ⌘⌫ Delete   esc Close"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "↩ 粘贴   ⌘C 复制   ⌘T 贴到屏幕   ⌘1~9 快速粘贴   ⌘P 置顶   ⌘⌫ 删除   esc 关闭"
           }
         }
       }
@@ -3529,6 +3529,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "剪贴板历史"
+          }
+        }
+      }
+    },
+    "剪贴板历史 · %lld 条": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clipboard History · %lld items"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剪贴板历史 · %lld 条"
           }
         }
       }
@@ -9745,6 +9761,22 @@
         }
       }
     },
+    "置顶": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pin to Top"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "置顶"
+          }
+        }
+      }
+    },
     "美": {
       "localizations": {
         "en": {
@@ -10541,6 +10573,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "质量"
+          }
+        }
+      }
+    },
+    "贴到屏幕": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pin to Screen"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "贴到屏幕"
           }
         }
       }

@@ -10,6 +10,8 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 
 ### 改进 · Improved
 
+- 剪贴板历史换成和启动器一样的深色圆角样子：每条显示来源 App 和多久前，图片有缩略图、网址有链接图标，底栏用按键提示 · Clipboard history now matches the launcher: a dark rounded panel where each item shows its source app and age, images get thumbnails, links get a link icon, and the bottom bar shows key hints
+
 ### 修复 · Fixed
 
 ## 0.9.3 · 2026-12-20
