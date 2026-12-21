@@ -47,14 +47,19 @@ enum HyperKey {
     struct State {
         private(set) var held = false
 
-        mutating func handle(_ type: CGEventType, keyCode: Int64) -> Decision {
+        /// f18Down：系统报告的 F18 真实状态。监听被系统停过时会漏掉 F18 的按下，靠它补上
+        mutating func handle(_ type: CGEventType, keyCode: Int64, f18Down: Bool = false) -> Decision {
             guard type == .keyDown || type == .keyUp else { return .pass }
             if keyCode == Int64(kVK_F18) {
                 held = type == .keyDown
                 return .swallow
             }
+            if !held && f18Down { held = true }
             return held ? .addHyper : .pass
         }
+
+        /// 监听被系统停过：可能漏掉了 F18 的松开，清掉，下一个键再按真实状态判断
+        mutating func reset() { held = false }
     }
 
     // MARK: hidutil
@@ -73,8 +78,12 @@ enum HyperKey {
         return p.terminationStatus == 0 ? String(data: data, encoding: .utf8) : nil
     }
 
+    static func currentMapping() -> [Mapping] {
+        parseMapping(hidutil(["property", "--get", "UserKeyMapping"]) ?? "")
+    }
+
     static func applyMapping(_ enabled: Bool) {
-        let current = parseMapping(hidutil(["property", "--get", "UserKeyMapping"]) ?? "")
+        let current = currentMapping()
         let next = merged(current, enabled: enabled)
         guard next != current else { return }
         if hidutil(["property", "--set", json(next)]) == nil {
@@ -83,7 +92,7 @@ enum HyperKey {
     }
 }
 
-/// 事件回调里要用的状态（回调在主线程的 run loop 上跑）
+/// 事件回调里要用的状态（回调在 EventTapThread 上跑）
 private final class HyperTapBox: @unchecked Sendable {
     var state = HyperKey.State()
     var tap: CFMachPort?
@@ -122,12 +131,18 @@ final class HyperKeyController {
         let callback: CGEventTapCallBack = { _, type, event, refcon in
             guard let refcon else { return Unmanaged.passUnretained(event) }
             let box = Unmanaged<HyperTapBox>.fromOpaque(refcon).takeUnretainedValue()
-            // 系统觉得回调太慢会把监听停掉，重新打开
+            // 系统觉得回调太慢会把监听停掉，重新打开；停着的时候可能漏了 F18 的按下或松开
             if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
                 if let tap = box.tap { CGEvent.tapEnable(tap: tap, enable: true) }
+                box.state.reset()
+                let reason = type == .tapDisabledByTimeout ? "timeout" : "user input"
+                DispatchQueue.main.async { knotLog("hyper key: event tap was disabled (\(reason)), re-enabled", level: "warn") }
                 return Unmanaged.passUnretained(event)
             }
-            switch box.state.handle(type, keyCode: event.getIntegerValueField(.keyboardEventKeycode)) {
+            let keyCode = event.getIntegerValueField(.keyboardEventKeycode)
+            let f18Down = !box.state.held && keyCode != Int64(kVK_F18)
+                && CGEventSource.keyState(.hidSystemState, key: CGKeyCode(kVK_F18))
+            switch box.state.handle(type, keyCode: keyCode, f18Down: f18Down) {
             case .pass: return Unmanaged.passUnretained(event)
             case .swallow: return nil
             case .addHyper:
@@ -138,22 +153,57 @@ final class HyperKeyController {
         guard let tap = CGEvent.tapCreate(tap: .cgSessionEventTap, place: .headInsertEventTap, options: .defaultTap,
                                           eventsOfInterest: CGEventMask(mask), callback: callback, userInfo: refcon) else { return false }
         box.tap = tap
-        let src = CFMachPortCreateRunLoopSource(nil, tap, 0)
-        CFRunLoopAddSource(CFRunLoopGetMain(), src, .commonModes)
+        let src = CFMachPortCreateRunLoopSource(nil, tap, 0)!
+        // 挂在单独的线程上：主线程卡住时监听照常工作
+        EventTapThread.shared.add(src)
         CGEvent.tapEnable(tap: tap, enable: true)
         source = src
+        startWakeWatch()
         return true
     }
 
     private func stopTap() {
-        if let tap = box.tap {
+        let old = box.tap
+        if let tap = old {
             CGEvent.tapEnable(tap: tap, enable: false)
             CFMachPortInvalidate(tap)
         }
-        if let source { CFRunLoopRemoveSource(CFRunLoopGetMain(), source, .commonModes) }
-        box.tap = nil
+        if let source { EventTapThread.shared.remove(source) }
         source = nil
-        box.state = HyperKey.State()
+        let box = box
+        // 停了马上再开时，新的监听已经放进 box：只清自己这一个
+        let oldID = old.map(ObjectIdentifier.init)
+        EventTapThread.shared.perform {
+            guard box.tap.map(ObjectIdentifier.init) == oldID else { return }
+            box.tap = nil
+            box.state = HyperKey.State()
+        }
+        stopWakeWatch()
+    }
+
+    // MARK: 睡眠唤醒、接上键盘后改键可能被系统清掉，补上
+
+    private var wakeObserver: NSObjectProtocol?
+
+    private func startWakeWatch() {
+        guard wakeObserver == nil else { return }
+        wakeObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated { HyperKeyController.reapplyMapping() }
+        }
+    }
+
+    private func stopWakeWatch() {
+        if let wakeObserver { NSWorkspace.shared.notificationCenter.removeObserver(wakeObserver) }
+        wakeObserver = nil
+    }
+
+    /// 改键还在就什么都不做；丢了补上并记一笔
+    static func reapplyMapping() {
+        let current = HyperKey.currentMapping()
+        guard !current.contains(HyperKey.own) else { return }
+        knotLog("hyper key: caps lock mapping was lost, re-applying", level: "warn")
+        HyperKey.applyMapping(true)
     }
 
     /// Karabiner 也在改键时提醒（两个一起改 Caps Lock 会打架）

@@ -50,6 +50,9 @@ enum WindowPlacement {
 /// 用辅助功能接口找窗口、挪窗口
 @MainActor
 enum WindowMover {
+    /// 等别的 App 回应辅助功能接口的上限（系统默认 6 秒）。刚启动、正忙的 App 回应很慢，
+    /// 这些调用在主线程上，等久了整个 Knot 跟着卡
+    nonisolated static let messagingTimeout: Float = 1
     /// 当前最前面那个 App 的焦点窗口摆到指定位置
     static func moveFrontmost(_ p: ScriptPlacement) {
         guard Permissions.accessibility else {
@@ -64,6 +67,7 @@ enum WindowMover {
     static func mainWindow(of pid: pid_t) -> AXUIElement? {
         guard Permissions.accessibility else { return nil }
         let app = AXUIElementCreateApplication(pid)
+        AXUIElementSetMessagingTimeout(app, messagingTimeout)
         for attribute in [kAXFocusedWindowAttribute, kAXMainWindowAttribute] {
             var value: CFTypeRef?
             if AXUIElementCopyAttributeValue(app, attribute as CFString, &value) == .success, let value,
@@ -81,6 +85,7 @@ enum WindowMover {
 
     /// 先挪位置再改大小，再挪一次：跨屏时有的 App 会按旧屏幕限制尺寸
     static func place(_ window: AXUIElement, at rect: CGRect) {
+        AXUIElementSetMessagingTimeout(window, messagingTimeout)
         var origin = rect.origin, size = rect.size
         guard let pos = AXValueCreate(.cgPoint, &origin), let sz = AXValueCreate(.cgSize, &size) else { return }
         AXUIElementSetAttributeValue(window, kAXPositionAttribute as CFString, pos)

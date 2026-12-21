@@ -107,7 +107,7 @@ struct ModifierTapState {
     }
 }
 
-/// 事件回调里要用的状态（回调在主线程的 run loop 上跑）
+/// 事件回调里要用的状态（回调在 EventTapThread 上跑，通知回主线程）
 private final class ModifierTapBox: @unchecked Sendable {
     var state = ModifierTapState()
     var tap: CFMachPort?
@@ -120,11 +120,13 @@ private final class ModifierTapBox: @unchecked Sendable {
 final class ModifierWatcher {
     private let box = ModifierTapBox()
     private var source: CFRunLoopSource?
+    /// 主线程这边记着的监听（box.tap 在监听线程上异步清，停了马上再开时不能看它）
+    private var tap: CFMachPort?
 
     /// 没有辅助功能权限、开不起来时返回 false
     func start(_ onRelease: @escaping @MainActor (ModifierRelease) -> Void) -> Bool {
         box.onRelease = onRelease
-        if box.tap != nil { return true }
+        if tap != nil { return true }
         let types: [CGEventType] = [.flagsChanged, .keyDown, .leftMouseDown, .rightMouseDown, .otherMouseDown]
         let mask = types.reduce(CGEventMask(0)) { $0 | (1 << $1.rawValue) }
         let refcon = Unmanaged.passUnretained(box).toOpaque()
@@ -139,7 +141,7 @@ final class ModifierWatcher {
             let release = box.state.handle(type, keyCode: event.getIntegerValueField(.keyboardEventKeycode),
                                            flags: event.flags.rawValue, at: ProcessInfo.processInfo.systemUptime)
             if let release {
-                MainActor.assumeIsolated { box.onRelease?(release) }
+                DispatchQueue.main.async { MainActor.assumeIsolated { box.onRelease?(release) } }
             }
             return Unmanaged.passUnretained(event)
         }
@@ -149,8 +151,10 @@ final class ModifierWatcher {
             return false
         }
         box.tap = tap
-        let src = CFMachPortCreateRunLoopSource(nil, tap, 0)
-        CFRunLoopAddSource(CFRunLoopGetMain(), src, .commonModes)
+        self.tap = tap
+        let src = CFMachPortCreateRunLoopSource(nil, tap, 0)!
+        // 和 Hyper 键一样挂在单独的线程上：它拦着所有按键，主线程一卡就拖慢整台机器的打字
+        EventTapThread.shared.add(src)
         CGEvent.tapEnable(tap: tap, enable: true)
         source = src
         knotLog("script: modifier watch on")
@@ -159,13 +163,21 @@ final class ModifierWatcher {
 
     func stop() {
         box.onRelease = nil
-        guard let tap = box.tap else { return }
+        guard let tap else { return }
+        self.tap = nil
+        let old: CFMachPort? = tap
         CGEvent.tapEnable(tap: tap, enable: false)
         CFMachPortInvalidate(tap)
-        if let source { CFRunLoopRemoveSource(CFRunLoopGetMain(), source, .commonModes) }
-        box.tap = nil
+        if let source { EventTapThread.shared.remove(source) }
         source = nil
-        box.state = ModifierTapState()
+        let box = box
+        // 停了马上再开时，新的监听已经放进 box：只清自己这一个
+        let oldID = old.map(ObjectIdentifier.init)
+        EventTapThread.shared.perform {
+            guard box.tap.map(ObjectIdentifier.init) == oldID else { return }
+            box.tap = nil
+            box.state = ModifierTapState()
+        }
         knotLog("script: modifier watch off")
     }
 }

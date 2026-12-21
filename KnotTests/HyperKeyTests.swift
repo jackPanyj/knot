@@ -55,6 +55,34 @@ struct HyperKeyTests {
         #expect(s.handle(.flagsChanged, keyCode: Int64(kVK_Shift)) == .pass)
     }
 
+    /// 监听被系统停过一次、漏掉了 F18 的按下：按系统报告的真实按键状态补上
+    @Test func missedF18DownStillAddsHyper() {
+        var s = HyperKey.State()
+        #expect(s.handle(.keyDown, keyCode: Int64(kVK_ANSI_K), f18Down: true) == .addHyper)
+        #expect(s.held)
+    }
+
+    /// 漏掉了 F18 的松开：监听被停过后清掉，不会一直带着 Hyper
+    @Test func resetClearsStuckHold() {
+        var s = HyperKey.State()
+        _ = s.handle(.keyDown, keyCode: Int64(kVK_F18))
+        s.reset()
+        #expect(s.handle(.keyDown, keyCode: Int64(kVK_ANSI_K)) == .pass)
+    }
+
+    /// 按键监听跑在单独的线程上：主线程卡住（比如等别的 App 回应辅助功能接口）也不会被系统停掉
+    @Test func tapsRunOffTheMainThread() async {
+        let onMain = await withCheckedContinuation { (c: CheckedContinuation<Bool, Never>) in
+            EventTapThread.shared.perform { c.resume(returning: Thread.isMainThread) }
+        }
+        #expect(!onMain)
+    }
+
+    /// 挪窗口时等别的 App 回应最多 1 秒，不再按系统默认的 6 秒卡住 Knot
+    @Test func accessibilityTimeoutIsShort() {
+        #expect(WindowMover.messagingTimeout <= 1)
+    }
+
     @Test func hyperFlagsAreAllFour() {
         let f = HyperKey.hyperFlags
         #expect(f.contains(.maskCommand) && f.contains(.maskAlternate) && f.contains(.maskControl) && f.contains(.maskShift))

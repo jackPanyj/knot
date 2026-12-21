@@ -11,6 +11,7 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 ### 改进 · Improved
 
 ### 修复 · Fixed
+- Caps Lock 当 Hyper 键更稳：按键监听改到单独的线程，Knot 忙着挪窗口时连按 Hyper 组合不再没反应、响一声；唤醒后改键丢了会自动补上 · Caps Lock Hyper key is more reliable: the key listener runs on its own thread, so quick Hyper combos no longer fail with a beep while Knot is busy placing windows, and the Caps Lock mapping is restored after wake
 
 ## 0.9.4 · 2026-12-20
 
