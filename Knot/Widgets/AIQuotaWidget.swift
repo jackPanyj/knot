@@ -156,45 +156,26 @@ enum AIQuota {
 
     /// 同上，但带回这条回复的时间；accept 决定哪些时间要算
     static func claudeEntry(_ line: Substring, accept: (Date) -> Bool, seen: inout Set<String>) -> (date: Date, tokens: Int, model: String?, cost: Double?)? {
-        guard let e = claudeParse(line, accept: accept) else { return nil }
+        guard let e = Array(line.utf8).withUnsafeBytes({ claudeParse($0, accept: accept) }) else { return nil }
         if let key = e.key { guard seen.insert(key).inserted else { return nil } }
         return (e.date, e.tokens, e.model, e.cost)
     }
 
     /// 解析一条回复，不去重；key 是「消息 id|请求 id」，两个都没有时是 nil
-    static func claudeParse(_ line: Substring, accept: (Date) -> Bool) -> (date: Date, key: String?, tokens: Int, model: String?, cost: Double?)? {
-        guard line.contains("\"type\":\"assistant\""),
-              let ts = field(line, "\"timestamp\":\""), let date = parseDate(String(ts)), accept(date),
-              let usage = object(line, "\"usage\":"),
-              let u = try? JSONSerialization.jsonObject(with: Data(usage.utf8)) as? [String: Any] else { return nil }
-        let key = "\(field(line, "\"id\":\"msg_").map { String($0) } ?? "")|\(field(line, "\"requestId\":\"").map { String($0) } ?? "")"
+    static func claudeParse(_ line: UnsafeRawBufferPointer, accept: (Date) -> Bool) -> (date: Date, key: String?, tokens: Int, model: String?, cost: Double?)? {
+        guard line.offset(of: "\"type\":\"assistant\"") != nil,
+              let date = line.field("\"timestamp\":\"").flatMap(parseDate), accept(date),
+              let usage = line.object("\"usage\":"),
+              let u = try? JSONSerialization.jsonObject(with: usage) as? [String: Any] else { return nil }
+        let key = "\(line.field("\"id\":\"msg_") ?? "")|\(line.field("\"requestId\":\"") ?? "")"
         func int(_ d: [String: Any]?, _ k: String) -> Int { (d?[k] as? NSNumber)?.intValue ?? 0 }
         let write = int(u, "cache_creation_input_tokens")
         // 写缓存分 5 分钟和 1 小时两档，价格不同；没有分档的按 5 分钟
         let write1h = min(write, int(u["cache_creation"] as? [String: Any], "ephemeral_1h_input_tokens"))
         let used = TokenPricing.Usage(input: int(u, "input_tokens"), output: int(u, "output_tokens"),
                                       write5m: write - write1h, write1h: write1h, read: int(u, "cache_read_input_tokens"))
-        let model = field(line, "\"model\":\"").map(String.init)
+        let model = line.field("\"model\":\"")
         return (date, key == "|" ? nil : key, used.prompt + used.output, model, model.flatMap { TokenPricing.cost(used, model: $0) })
-    }
-
-    /// "key":"value" 里的 value（找第一个）
-    static func field(_ line: Substring, _ prefix: String) -> Substring? {
-        guard let r = line.range(of: prefix), let end = line[r.upperBound...].firstIndex(of: "\"") else { return nil }
-        return line[r.upperBound..<end]
-    }
-
-    /// "key":{...} 里的那个对象（按括号配对；usage 里没有带括号的字符串）
-    static func object(_ line: Substring, _ prefix: String) -> Substring? {
-        guard let r = line.range(of: prefix), line[r.upperBound...].first == "{" else { return nil }
-        var depth = 0
-        var i = r.upperBound
-        while i < line.endIndex {
-            let c = line[i]
-            if c == "{" { depth += 1 } else if c == "}" { depth -= 1; if depth == 0 { return line[r.upperBound...i] } }
-            i = line.index(after: i)
-        }
-        return nil
     }
 
     /// Codex 会话记录：累计用量，今天最后一次减去今天之前最后一次
@@ -218,16 +199,16 @@ enum AIQuota {
 
     /// 累计数每增加一次算一条，增加的部分记到当时的模型上；今天之前的只用来定起点
     static func codexLine(_ line: Substring, day: Date, calendar: Calendar, weekFrom: Date? = nil, into acc: inout CodexAcc) {
-        guard let d = codexDelta(line, into: &acc) else { return }
+        guard let d = Array(line.utf8).withUnsafeBytes({ codexDelta($0, into: &acc) }) else { return }
         if calendar.isDate(d.date, inSameDayAs: day) { acc.stats.add(d.tokens, model: d.model, cost: d.cost) }
         if let w = weekFrom, d.date >= w { acc.week += d.tokens }
     }
 
     /// 读一行：换模型就记下；累计数增加了就返回这次增加的量（什么时候、多少、哪个模型、多少钱），并更新累计数
-    static func codexDelta(_ line: Substring, into acc: inout CodexAcc) -> (date: Date, tokens: Int, model: String?, cost: Double?)? {
-        if line.contains("\"turn_context\""), let m = field(line, "\"model\":\"") { acc.model = String(m); return nil }
-        guard line.contains("\"total_token_usage\""),
-              let obj = try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any],
+    static func codexDelta(_ line: UnsafeRawBufferPointer, into acc: inout CodexAcc) -> (date: Date, tokens: Int, model: String?, cost: Double?)? {
+        if line.offset(of: "\"turn_context\"") != nil, let m = line.field("\"model\":\"") { acc.model = m; return nil }
+        guard line.offset(of: "\"total_token_usage\"") != nil, let base = line.baseAddress,
+              let obj = try? JSONSerialization.jsonObject(with: Data(bytesNoCopy: UnsafeMutableRawPointer(mutating: base), count: line.count, deallocator: .none)) as? [String: Any],
               let ts = (obj["timestamp"] as? String).flatMap(parseDate),
               let info = (obj["payload"] as? [String: Any])?["info"] as? [String: Any],
               let usage = info["total_token_usage"] as? [String: Any],
@@ -581,8 +562,6 @@ final class TodayTokenCounter: @unchecked Sendable {
     private let store: URL?
     private let lock = NSLock()
     private var ledger: Ledger?
-    /// 这一轮读了多少字节（决定要不要把空出来的内存还给系统）
-    private var bytesThisRound = 0
 
     /// store 为 nil 时只在内存里（测试用）
     init(store: URL? = nil) { self.store = store }
@@ -616,8 +595,9 @@ final class TodayTokenCounter: @unchecked Sendable {
         let from = Self.weekStart(now, calendar: calendar)
         let keep = Set((0..<7).compactMap { calendar.date(byAdding: .day, value: -$0, to: calendar.startOfDay(for: now)) }.map { Self.dayKey($0, calendar) })
         var changed = false
-        for url in claude { changed = advance(url, codex: false, from: from, calendar: calendar, ledger: &l) || changed }
-        for url in codex { changed = advance(url, codex: true, from: from, calendar: calendar, ledger: &l) || changed }
+        let reader = LogReader()
+        for url in claude { changed = advance(url, codex: false, from: from, calendar: calendar, reader: reader, ledger: &l) || changed }
+        for url in codex { changed = advance(url, codex: true, from: from, calendar: calendar, reader: reader, ledger: &l) || changed }
         // 重读出来的比存档少，说明那天有记录文件已经删了：那一天整个用旧数
         for (day, was) in old?.days ?? [:] {
             var d = l.days[day] ?? Ledger.Day()
@@ -635,9 +615,6 @@ final class TodayTokenCounter: @unchecked Sendable {
         if before != (l.days.count, l.seen.count, l.files.count) { changed = true }
         ledger = l
         if changed { save(l) }
-        // 一次读了很多（第一次要读 7 天的记录，几个 GB）：读文件用过的大块内存分配器不会马上还给系统，主动还掉
-        if bytesThisRound > 64 << 20 { malloc_zone_pressure_relief(nil, 0) }
-        bytesThisRound = 0
         let today = Self.dayKey(now, calendar)
         var c = l.days[today]?.claude ?? AIQuota.TokenStats()
         var x = l.days[today]?.codex ?? AIQuota.TokenStats()
@@ -663,35 +640,8 @@ final class TodayTokenCounter: @unchecked Sendable {
         try? data.write(to: store, options: .atomic)
     }
 
-    /// 含有关键字的那些行
-    static func matchingLines(_ data: Data, containing keys: [String]) -> [Substring] {
-        let needles = keys.map { [UInt8]($0.utf8) }
-        var out: [Substring] = []
-        data.withUnsafeBytes { (raw: UnsafeRawBufferPointer) -> Void in
-            guard let base = raw.baseAddress else { return }
-            var start = 0
-            while start < raw.count {
-                let p: UnsafeMutableRawPointer? = memchr(base + start, 0x0A, raw.count - start)
-                let nl: Int = p.map { UnsafeRawPointer($0) - base } ?? raw.count
-                let len = nl - start
-                let hit = needles.contains { needle -> Bool in
-                    guard len >= needle.count else { return false }
-                    let p: UnsafeMutableRawPointer? = needle.withUnsafeBytes { (n: UnsafeRawBufferPointer) -> UnsafeMutableRawPointer? in
-                        memmem(base + start, len, n.baseAddress!, n.count)
-                    }
-                    return p != nil
-                }
-                if hit {
-                    out.append(Substring(String(decoding: UnsafeRawBufferPointer(start: base + start, count: len), as: UTF8.self)))
-                }
-                start = nl + 1
-            }
-        }
-        return out
-    }
-
     /// 读一个文件新加的部分，算进按天的统计；返回有没有改动
-    private func advance(_ url: URL, codex: Bool, from: Date, calendar: Calendar, ledger l: inout Ledger) -> Bool {
+    private func advance(_ url: URL, codex: Bool, from: Date, calendar: Calendar, reader: LogReader, ledger l: inout Ledger) -> Bool {
         var m = l.files[url.path] ?? Ledger.Mark()
         guard let h = try? FileHandle(forReadingFrom: url) else { return false }
         defer { try? h.close() }
@@ -704,31 +654,15 @@ final class TodayTokenCounter: @unchecked Sendable {
         try? h.seek(toOffset: m.offset)
         var acc = AIQuota.CodexAcc()
         acc.last = m.codexLast; acc.parts = m.codexParts; acc.model = m.codexModel
-        var pending = Data()
-        // 每块单独一个 autoreleasepool：读文件、解析 JSON 产生的临时对象要等池子清空才释放，
-        // 不分块清的话一次读几 GB 的记录，内存会涨到好几 GB
-        var done = false
-        while !done {
-            autoreleasepool {
-                guard let chunk = try? h.read(upToCount: 4 << 20), !chunk.isEmpty else { done = true; return }
-                pending.append(chunk)
-                guard let lastNL = pending.lastIndex(of: 0x0A) else { return }
-                let complete = pending[pending.startIndex...lastNL]
-                // 在字节上找换行和关键字，只把用得上的行转成字符串（几百 MB 的记录整体转字符串太慢）
-                for line in Self.matchingLines(Data(complete), containing: codex ? ["\"total_token_usage\"", "\"turn_context\""] : ["\"type\":\"assistant\""]) {
-                    if codex {
-                        if let d = AIQuota.codexDelta(line, into: &acc), d.date >= from {
-                            l.days[Self.dayKey(d.date, calendar), default: Ledger.Day()].codex.add(d.tokens, model: d.model, cost: d.cost)
-                        }
-                    } else if let e = AIQuota.claudeParse(line, accept: { $0 >= from }) {
-                        let day = Self.dayKey(e.date, calendar)
-                        if let key = e.key { guard l.seen[day, default: []].insert(Self.hash(key)).inserted else { continue } }
-                        l.days[day, default: Ledger.Day()].claude.add(e.tokens, model: e.model, cost: e.cost)
-                    }
+        m.offset += reader.forEachLine(of: h, containing: codex ? ["\"total_token_usage\"", "\"turn_context\""] : ["\"type\":\"assistant\""]) { line in
+            if codex {
+                if let d = AIQuota.codexDelta(line, into: &acc), d.date >= from {
+                    l.days[Self.dayKey(d.date, calendar), default: Ledger.Day()].codex.add(d.tokens, model: d.model, cost: d.cost)
                 }
-                m.offset += UInt64(complete.count)
-                bytesThisRound += complete.count
-                pending = Data(pending[pending.index(after: lastNL)...])
+            } else if let e = AIQuota.claudeParse(line, accept: { $0 >= from }) {
+                let day = Self.dayKey(e.date, calendar)
+                if let key = e.key { guard l.seen[day, default: []].insert(Self.hash(key)).inserted else { return } }
+                l.days[day, default: Ledger.Day()].claude.add(e.tokens, model: e.model, cost: e.cost)
             }
         }
         m.codexLast = acc.last; m.codexParts = acc.parts; m.codexModel = acc.model

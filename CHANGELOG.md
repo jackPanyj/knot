@@ -42,6 +42,7 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 - 英文界面的大数字用 K / M / B；有负数的走势图能正常显示；钉在桌面的日历会更新节假日 · Large numbers use K / M / B in English, charts handle negative values, and a pinned calendar keeps its holidays up to date
 - 过了零点完成的番茄不再提示「第 0 个」 · A pomodoro finished after midnight no longer says "0"
 - 更新包下载失败时不再当成安装包打开；切换语言后的「重启生效」不再消失 · A failed update download is no longer opened as an installer, and the restart hint after changing language stays
+- 统计 AI 用量时少占约 120 MB 内存，读完不再一直居高不下 · Counting AI usage takes about 120 MB less memory, and memory no longer stays high afterwards
 - 双语字幕关掉后、番茄钟计时期间，Knot 不再在后台一直占用约 20% 的 CPU；录屏时的红点也更省电 · Knot no longer uses about 20% CPU in the background after closing bilingual captions or while a pomodoro is running; the recording indicator is lighter too
 - Caps Lock 当 Hyper 键更稳：按键监听改到单独的线程，Knot 忙着挪窗口时连按 Hyper 组合不再没反应、响一声；唤醒后改键丢了会自动补上 · Caps Lock Hyper key is more reliable: the key listener runs on its own thread, so quick Hyper combos no longer fail with a beep while Knot is busy placing windows, and the Caps Lock mapping is restored after wake
 
