@@ -15,17 +15,23 @@ final class StreamFileWriter: NSObject, SCStreamOutput, @unchecked Sendable {
     private var lastBuffer: CVPixelBuffer?
     private var lastTime: CMTime = .invalid
     private var clock = PauseClock()
+    private var pausedBuffer: CVPixelBuffer?
+    private var failed = false
 
     init(url: URL, width: Int, height: Int, systemAudio wantsAudio: Bool, microphone wantsMic: Bool) throws {
         writer = try AVAssetWriter(outputURL: url, fileType: .mp4)
+        // 每 3 秒落一次盘：Knot 崩了、被强制退出时，已经录下的部分也能打开。正常收尾后还是普通 mp4
+        writer.movieFragmentInterval = CMTime(value: 3, timescale: 1)
         video = AVAssetWriterInput(mediaType: .video, outputSettings: [
-            AVVideoCodecKey: AVVideoCodecType.h264,
+            AVVideoCodecKey: Self.codec(width: width, height: height),
             AVVideoWidthKey: width,
             AVVideoHeightKey: height,
             AVVideoCompressionPropertiesKey: [
                 AVVideoAverageBitRateKey: max(2_000_000, width * height * 6),
                 AVVideoExpectedSourceFrameRateKey: 30,
                 AVVideoMaxKeyFrameIntervalKey: 60,
+                // 屏幕常常好几秒才变一次：允许重排的话，帧间隔一大，分段落盘就会失败（-16341）
+                AVVideoAllowFrameReorderingKey: false,
             ],
         ])
         video.expectsMediaDataInRealTime = true
@@ -44,7 +50,15 @@ final class StreamFileWriter: NSObject, SCStreamOutput, @unchecked Sendable {
         [systemAudio, mic].compactMap { $0 }.forEach { writer.add($0) }
     }
 
-    func stream(_ stream: SCStream, didOutputSampleBuffer sb: CMSampleBuffer, of type: SCStreamOutputType) {
+    /// 写不下去了（比如硬盘满）：只报一次，在 queue 上回调
+    var onFailure: (@Sendable (Error?) -> Void)?
+
+    /// 硬件 H.264 最大 4096×2304，再大（5K、6K 屏）用 HEVC
+    static func codec(width: Int, height: Int) -> AVVideoCodecType { width <= 4096 && height <= 2304 ? .h264 : .hevc }
+
+    func stream(_ stream: SCStream, didOutputSampleBuffer sb: CMSampleBuffer, of type: SCStreamOutputType) { handle(sb, of: type) }
+
+    func handle(_ sb: CMSampleBuffer, of type: SCStreamOutputType) {
         guard sb.isValid else { return }
         switch type {
         case .screen:
@@ -52,20 +66,16 @@ final class StreamFileWriter: NSObject, SCStreamOutput, @unchecked Sendable {
             guard let attachments = CMSampleBufferGetSampleAttachmentsArray(sb, createIfNecessary: false) as? [[SCStreamFrameInfo: Any]],
                   let raw = attachments.first?[.status] as? Int, SCFrameStatus(rawValue: raw) == .complete,
                   let pb = sb.imageBuffer else { return }
-            guard let t = clock.map(sb.presentationTimeStamp) else { return }   // 暂停中的画面丢掉
-            if !started {
-                guard writer.startWriting() else { return }
-                writer.startSession(atSourceTime: t)
-                started = true
+            guard let t = clock.map(sb.presentationTimeStamp) else {
+                // 暂停中的画面不写，只记住最新的一张：继续后屏幕没再动的话，系统不会再送新画面
+                if clock.isPaused { pausedBuffer = pb }
+                return
             }
-            if video.isReadyForMoreMediaData, adaptor.append(pb, withPresentationTime: t) {
-                lastBuffer = pb
-                lastTime = t
-            }
+            write(pb, at: t)
         case .audio:
-            if started, let systemAudio, systemAudio.isReadyForMoreMediaData, let out = retimed(sb) { systemAudio.append(out) }
+            if started, let systemAudio, systemAudio.isReadyForMoreMediaData, let out = retimed(sb), !systemAudio.append(out) { checkFailure() }
         case .microphone:
-            if started, let mic, mic.isReadyForMoreMediaData, let out = retimed(sb) { mic.append(out) }
+            if started, let mic, mic.isReadyForMoreMediaData, let out = retimed(sb), !mic.append(out) { checkFailure() }
         @unknown default:
             break
         }
@@ -73,7 +83,35 @@ final class StreamFileWriter: NSObject, SCStreamOutput, @unchecked Sendable {
 
     /// 暂停 / 继续（主机时钟时间，和画面时间戳同一个时钟）
     func pause(at t: CMTime) { queue.async { [self] in clock.pause(at: t) } }
-    func resume(at t: CMTime) { queue.async { [self] in clock.resume(at: t) } }
+    func resume(at t: CMTime) {
+        queue.async { [self] in
+            clock.resume(at: t)
+            if let pb = pausedBuffer, let mapped = clock.map(t) { write(pb, at: mapped) }
+            pausedBuffer = nil
+        }
+    }
+
+    private func write(_ pb: CVPixelBuffer, at t: CMTime) {
+        if !started {
+            guard writer.startWriting() else { checkFailure(); return }
+            writer.startSession(atSourceTime: t)
+            started = true
+        }
+        guard video.isReadyForMoreMediaData else { checkFailure(); return }
+        if adaptor.append(pb, withPresentationTime: t) {
+            lastBuffer = pb
+            lastTime = t
+        } else {
+            checkFailure()
+        }
+    }
+
+    private func checkFailure() {
+        guard writer.status == .failed, !failed else { return }
+        failed = true
+        knotLog("recording write failed: \(writer.error.map { "\($0)" } ?? "unknown")", level: "error")
+        onFailure?(writer.error)
+    }
 
     /// 声音按暂停扣掉的时长往前挪；暂停中的丢掉
     private func retimed(_ sb: CMSampleBuffer) -> CMSampleBuffer? {
@@ -92,7 +130,7 @@ final class StreamFileWriter: NSObject, SCStreamOutput, @unchecked Sendable {
     func finish(at end: CMTime) async -> Bool {
         await withCheckedContinuation { c in
             queue.async { [self] in
-                guard started else { c.resume(returning: false); return }
+                guard started, writer.status == .writing else { c.resume(returning: false); return }
                 let end = clock.mapEnd(end)   // 暂停着停的，补到暂停那一刻
                 if let lastBuffer, lastTime.isValid, CMTimeGetSeconds(end - lastTime) > 0.05, video.isReadyForMoreMediaData {
                     adaptor.append(lastBuffer, withPresentationTime: end)

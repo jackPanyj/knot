@@ -61,3 +61,44 @@ struct StitcherPreviewTests {
         #expect(p.width == 100 && p.height == 75)
     }
 }
+
+/// 长截图的启动和结束（不碰屏幕：画面是合成的）
+@MainActor
+struct ScrollCaptureLifecycleTests {
+    private let screen = ScreenGeometry(displayID: 1, frame: CGRect(x: 0, y: 0, width: 800, height: 600), scale: 1)
+    private let selection = CGRect(x: 0, y: 0, width: 100, height: 100)
+
+    nonisolated private static func blank() -> CGImage {
+        CGContext(data: nil, width: 100, height: 100, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!.makeImage()!
+    }
+
+    /// 刚开始就按 Esc：还没起来的截图循环不能再起来（之前会在后台一直截到退出 Knot）
+    @Test func cancelDuringSetupNeverStartsLoop() async throws {
+        var done = 0, grabs = 0
+        let c = ScrollCaptureController(selection: selection, screen: screen, makeGrabber: {
+            try await Task.sleep(for: .milliseconds(50))
+            return { grabs += 1; return Self.blank() }
+        }, onDone: { _ in done += 1 })
+        let begin = Task { await c.begin() }
+        try await Task.sleep(for: .milliseconds(10))
+        c.cancel()
+        await begin.value
+        try await Task.sleep(for: .milliseconds(300))
+        c.loop?.cancel()
+        #expect(c.loop == nil)
+        #expect(grabs == 0)
+        #expect(done == 1)
+    }
+
+    @Test func finishDeliversImageOnce() async throws {
+        var images: [CGImage?] = []
+        let c = ScrollCaptureController(selection: selection, screen: screen, makeGrabber: { { Self.blank() } }, onDone: { images.append($0) })
+        await c.begin()
+        c.finish()
+        c.cancel()
+        for _ in 0..<100 where images.isEmpty { try await Task.sleep(for: .milliseconds(10)) }
+        c.loop?.cancel()
+        #expect(images.count == 1 && images.first??.width == 100)
+    }
+}

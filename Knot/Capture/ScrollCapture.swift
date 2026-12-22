@@ -71,9 +71,10 @@ final class ScrollCaptureController {
     private let onDone: (CGImage?) -> Void
     private var stitcher: ScrollStitcher?
     private var policy = AutoScrollPolicy(maxHeight: ScrollCapture.maxHeight)
-    private var filter: SCContentFilter?
-    private var config: SCStreamConfiguration?
-    private var loop: Task<Void, Never>?
+    typealias Grabber = () async -> CGImage?
+    /// 准备好之后给出「截一帧」的方法
+    private let makeGrabber: () async throws -> Grabber
+    private(set) var loop: Task<Void, Never>?
     private var windows: [NSWindow] = []
 
     static func start(selection: CGRect, screen: ScreenGeometry, onDone: @escaping (CGImage?) -> Void) {
@@ -84,7 +85,8 @@ final class ScrollCaptureController {
         Task { await c.begin() }
     }
 
-    private init(selection: CGRect, screen: ScreenGeometry, onDone: @escaping (CGImage?) -> Void) {
+    init(selection: CGRect, screen: ScreenGeometry, makeGrabber: (() async throws -> Grabber)? = nil, onDone: @escaping (CGImage?) -> Void) {
+        self.makeGrabber = makeGrabber ?? { try await Self.screenGrabber(selection: selection, screen: screen) }
         self.selection = selection
         self.screen = screen
         self.onDone = onDone
@@ -148,41 +150,53 @@ final class ScrollCaptureController {
 
     // MARK: 截图循环
 
-    private func begin() async {
+    private static func screenGrabber(selection: CGRect, screen: ScreenGeometry) async throws -> Grabber {
+        let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
+        guard let display = content.displays.first(where: { $0.displayID == screen.displayID }) else { throw CaptureError.windowNotFound }
+        let me = content.applications.filter { $0.processID == ProcessInfo.processInfo.processIdentifier }
+        let filter = SCContentFilter(display: display, excludingApplications: me, exceptingWindows: [])
+        let c = SCStreamConfiguration()
+        c.sourceRect = ScrollCapture.sourceRect(selection: selection, displayFrame: screen.frame)
+        c.width = Int((selection.width * screen.scale).rounded())
+        c.height = Int((selection.height * screen.scale).rounded())
+        c.showsCursor = false
+        c.captureResolution = .best
+        return { try? await SCScreenshotManager.captureImage(contentFilter: filter, configuration: c) }
+    }
+
+    /// 启动到一半按了 Esc / ↩：后面的步骤不再继续，不然截图循环会在后台一直跑
+    private let gate = StartGate()
+
+    func begin() async {
         do {
-            let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
-            guard let display = content.displays.first(where: { $0.displayID == screen.displayID }) else { cancel(); return }
-            let me = content.applications.filter { $0.processID == ProcessInfo.processInfo.processIdentifier }
-            filter = SCContentFilter(display: display, excludingApplications: me, exceptingWindows: [])
-            let c = SCStreamConfiguration()
-            c.sourceRect = ScrollCapture.sourceRect(selection: selection, displayFrame: screen.frame)
-            c.width = Int((selection.width * screen.scale).rounded())
-            c.height = Int((selection.height * screen.scale).rounded())
-            c.showsCursor = false
-            c.captureResolution = .best
-            config = c
+            let grab = try await gate.step(makeGrabber)
+            // 等压暗层、控制条画上去（它们被排除在画面外，但第一帧要等系统合成完）
+            try await gate.step { try? await Task.sleep(for: .milliseconds(120)) }
+            guard let first = try await gate.step(grab) else { cancel(); return }
+            stitcher = ScrollStitcher(first: first, maxHeight: ScrollCapture.maxHeight)
+            showPreview(first)
+            loop = Task { [weak self] in await self?.run(grab) }
         } catch {
+            guard !gate.isStopped else { return }
             knotLog("scroll capture setup failed: \(error)", level: "error")
             cancel()
-            return
         }
-        // 等压暗层、控制条画上去（它们被排除在画面外，但第一帧要等系统合成完）
-        try? await Task.sleep(for: .milliseconds(120))
-        guard let first = await capture() else { cancel(); return }
-        stitcher = ScrollStitcher(first: first)
-        refreshPreview()
-        loop = Task { [weak self] in await self?.run() }
     }
 
-    private func capture() async -> CGImage? {
-        guard let filter, let config else { return nil }
-        return try? await SCScreenshotManager.captureImage(contentFilter: filter, configuration: config)
-    }
-
-    private func run() async {
+    /// 比对、拼接、画预览都在后台做：整屏的 5K 画面在主线程上算会卡
+    private func run(_ grab: Grabber) async {
+        let previewWidth = Int(ScrollCapture.previewWidth * screen.scale)
         while !Task.isCancelled {
-            if let frame = await capture(), stitcher != nil {
-                let step = stitcher!.add(frame)
+            if let frame = await grab(), let before = stitcher {
+                let (after, step, preview) = await Task.detached(priority: .userInitiated) {
+                    var s = before
+                    let step = s.add(frame)
+                    guard case .appended = step else { return (s, step, CGImage?.none) }
+                    return (s, step, s.makeImage(width: previewWidth))
+                }.value
+                if Task.isCancelled { return }
+                stitcher = after
+                if let preview { showPreview(preview) }
                 handle(step)
             }
             try? await Task.sleep(for: .milliseconds(model.auto ? 260 : 90))
@@ -191,7 +205,7 @@ final class ScrollCaptureController {
 
     private func handle(_ step: ScrollStitcher.Step) {
         guard let stitcher else { return }
-        if case .appended = step { refreshPreview(); model.hint = nil }
+        if case .appended = step { model.hint = nil }
         if model.auto {
             switch policy.record(step, height: stitcher.height) {
             case .keepGoing: scrollOnce()
@@ -206,10 +220,9 @@ final class ScrollCaptureController {
         }
     }
 
-    private func refreshPreview() {
-        guard let stitcher else { return }
-        model.preview = stitcher.makeImage(width: Int(ScrollCapture.previewWidth * screen.scale))
-        model.pixelSize = CGSize(width: CGFloat(Int(selection.width * screen.scale)), height: CGFloat(stitcher.height + 0))
+    private func showPreview(_ image: CGImage) {
+        model.preview = image
+        model.pixelSize = CGSize(width: Int(selection.width * screen.scale), height: stitcher?.height ?? 0)
     }
 
     // MARK: 自动滚动
@@ -242,23 +255,29 @@ final class ScrollCaptureController {
 
     // MARK: 结束
 
-    private func finish() {
-        loop?.cancel()
-        let image = stitcher?.makeImage()
+    func finish() {
+        guard !gate.isStopped else { return }
+        let stitcher = stitcher
         close()
-        onDone(image)
+        Task {
+            // 几万像素高的长图，拼起来要一会儿
+            let image = await Task.detached(priority: .userInitiated) { stitcher?.makeImage() }.value
+            onDone(image)
+        }
     }
 
-    private func cancel() {
-        loop?.cancel()
+    func cancel() {
+        guard !gate.isStopped else { return }
         close()
         onDone(nil)
     }
 
     private func close() {
+        gate.stop()
+        loop?.cancel()
         windows.forEach { $0.close() }
         windows = []
-        Self.current = nil
+        if Self.current === self { Self.current = nil }
     }
 }
 

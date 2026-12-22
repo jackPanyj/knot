@@ -69,6 +69,14 @@ final class ConvertModel: ObservableObject {
         skipped = 0
     }
 
+    /// 改列表里的一条；已经被移出去了返回 false
+    @discardableResult
+    private func update(_ id: Item.ID, _ change: (inout Item) -> Void) -> Bool {
+        guard let i = items.firstIndex(where: { $0.id == id }) else { return false }
+        change(&items[i])
+        return true
+    }
+
     /// 依次转换还没转过的文件；转过的再点一次「开始」会按新选项重转
     func run() async {
         guard !running else { return }
@@ -77,22 +85,24 @@ final class ConvertModel: ObservableObject {
         if !pending { for i in items.indices { items[i].state = .waiting; items[i].output = nil; items[i].outputSize = nil } }
         let image = MediaConverter.ImageOptions(format: imageFormat, quality: quality, maxEdge: maxEdge)
         let target = videoTarget, gif = gif, saving = minimumSaving
-        for i in items.indices where items[i].state == .waiting {
-            items[i].state = .working
-            let item = items[i]
+        // 按 id 找，不按下标：转换中可以把还在排队的移出列表
+        for item in items where item.state == .waiting {
+            guard update(item.id, { $0.state = .working }) else { continue }
             do {
                 let out: URL
                 switch item.kind {
                 case .image: out = try await Task.detached { try MediaConverter.convertImage(item.url, options: image) }.value
                 case .video: out = try await MediaConverter.convertVideo(item.url, target: target, gif: gif, minimumSaving: saving)
                 }
-                items[i].output = out
-                items[i].outputSize = (try? out.resourceValues(forKeys: [.fileSizeKey]).fileSize).map(Int64.init)
-                items[i].state = .done
+                update(item.id) {
+                    $0.output = out
+                    $0.outputSize = (try? out.resourceValues(forKeys: [.fileSizeKey]).fileSize).map(Int64.init)
+                    $0.state = .done
+                }
             } catch MediaConverter.ConvertError.notSmaller {
-                items[i].state = .skipped(MediaConverter.ConvertError.notSmaller.localizedDescription)
+                update(item.id) { $0.state = .skipped(MediaConverter.ConvertError.notSmaller.localizedDescription) }
             } catch {
-                items[i].state = .failed(error.localizedDescription)
+                update(item.id) { $0.state = .failed(error.localizedDescription) }
             }
         }
         knotLog("convert: \(outputs.count)/\(items.count) done")

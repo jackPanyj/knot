@@ -28,6 +28,7 @@ enum TOTP {
     enum Algorithm: String, Codable, Sendable { case sha1, sha256, sha512 }
 
     static func code(secret: Data, at date: Date = Date(), digits: Int = 6, period: Int = 30, algorithm: Algorithm = .sha1) -> String {
+        let digits = min(max(digits, 1), 9), period = max(period, 1)   // 存下来的坏数据也不能崩
         let counter = UInt64(max(0, date.timeIntervalSince1970) / Double(period))
         var big = counter.bigEndian
         let message = Data(bytes: &big, count: 8)
@@ -47,7 +48,8 @@ enum TOTP {
 
     /// 当前这个码还剩几秒
     static func remaining(at date: Date = Date(), period: Int = 30) -> Int {
-        period - Int(date.timeIntervalSince1970) % period
+        let period = max(period, 1)
+        return period - Int(date.timeIntervalSince1970) % period
     }
 
     /// 显示用：6 位分成「123 456」
@@ -102,7 +104,9 @@ enum OTPImport {
         case "SHA512": .sha512
         default: .sha1
         }
-        return OTPAccount(issuer: issuer, name: label, secret: secret, digits: Int(q["digits"] ?? "") ?? 6,
+        let digits = Int(q["digits"] ?? "") ?? 6
+        guard (6...8).contains(digits) else { return nil }
+        return OTPAccount(issuer: issuer, name: label, secret: secret, digits: digits,
                           period: max(1, Int(q["period"] ?? "") ?? 30), algorithm: algo)
     }
 
@@ -114,19 +118,19 @@ enum OTPImport {
         guard let data = Data(base64Encoded: b64) else { return [] }
         return Proto.fields(Array(data)).compactMap { f -> OTPAccount? in
             guard f.number == 1, case .bytes(let otp) = f.value else { return nil }
-            var secret = Data(), name = "", issuer = "", algo = 1, digits = 1, type = 2
+            var secret = Data(), name = "", issuer = "", algo: UInt64 = 1, digits: UInt64 = 1, type: UInt64 = 2
             for g in Proto.fields(otp) {
                 switch (g.number, g.value) {
                 case (1, .bytes(let b)): secret = Data(b)
                 case (2, .bytes(let b)): name = String(decoding: b, as: UTF8.self)
                 case (3, .bytes(let b)): issuer = String(decoding: b, as: UTF8.self)
-                case (4, .varint(let v)): algo = Int(v)
-                case (5, .varint(let v)): digits = Int(v)
-                case (6, .varint(let v)): type = Int(v)
+                case (4, .varint(let v)): algo = v
+                case (5, .varint(let v)): digits = v
+                case (6, .varint(let v)): type = v
                 default: break
                 }
             }
-            guard type == 2, !secret.isEmpty else { return nil }   // 只要基于时间的
+            guard type == 2, !secret.isEmpty, algo <= 3 else { return nil }   // 只要基于时间的；4 是 MD5，不支持
             if let colon = name.firstIndex(of: ":"), String(name[..<colon]) == issuer {
                 name = String(name[name.index(after: colon)...]).trimmingCharacters(in: .whitespaces)
             }
@@ -159,10 +163,10 @@ private enum Proto {
             switch key & 7 {
             case 0: guard let v = varint() else { return out }; out.append(Field(number: number, value: .varint(v)))
             case 2:
-                guard let len = varint(), i + Int(len) <= b.count else { return out }
+                guard let len = varint(), len <= UInt64(b.count - i) else { return out }
                 out.append(Field(number: number, value: .bytes(Array(b[i..<i + Int(len)])))); i += Int(len)
-            case 1: i += 8
-            case 5: i += 4
+            case 1: i = min(i + 8, b.count)
+            case 5: i = min(i + 4, b.count)
             default: return out
             }
         }

@@ -70,6 +70,39 @@ struct ScrollStitcherTests {
         #expect(out == expected)
     }
 
+    /// 拼进去的每一段只留自己那几行，不能拖着整帧画面（一帧几十 MB，滚久了内存爆掉）
+    @Test func framesAreReleasedAfterStitching() {
+        final class Alive: @unchecked Sendable { var n = 0 }
+        let alive = Alive()
+        let p = page(width: w, height: 1400)
+        func tracked(_ off: Int) -> CGImage {
+            let bytes = Array(rows(p, width: w, off..<(off + vh)))
+            let buf = UnsafeMutableRawPointer.allocate(byteCount: bytes.count, alignment: 16)
+            buf.copyMemory(from: bytes, byteCount: bytes.count)
+            alive.n += 1
+            let provider = CGDataProvider(dataInfo: Unmanaged.passRetained(alive).toOpaque(), data: buf, size: bytes.count) { info, data, _ in
+                UnsafeMutableRawPointer(mutating: data).deallocate()
+                Unmanaged<Alive>.fromOpaque(info!).takeRetainedValue().n -= 1
+            }!
+            return CGImage(width: w, height: vh, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: w * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                           bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue), provider: provider, decode: nil,
+                           shouldInterpolate: false, intent: .defaultIntent)!
+        }
+        var s = ScrollStitcher(first: autoreleasepool { tracked(0) })
+        for i in 1...10 { autoreleasepool { #expect(s.add(tracked(i * 100)) == .appended(100)) } }
+        #expect(alive.n <= 2, "还留着 \(alive.n) 帧")   // 第一帧和用来比对的上一帧
+        #expect(s.height == 1200)
+        #expect(pixels(s.makeImage()!) == Array(rows(p, width: w, 0..<1200)))
+    }
+
+    /// 到最长长度就不再往上拼（自己手动滚也一样）
+    @Test func stopsGrowingAtMaxHeight() {
+        let p = page(width: w, height: 1400)
+        var s = ScrollStitcher(first: frame([rows(p, width: w, 0..<vh)], width: w), maxHeight: 350)
+        for i in 1...6 { _ = s.add(frame([rows(p, width: w, (i * 100)..<(i * 100 + vh))], width: w)) }
+        #expect(s.height == 400)
+    }
+
     @Test func unchangedFrameIsIgnored() {
         let p = page(width: w, height: 400)
         let first = frame([rows(p, width: w, 0..<vh)], width: w)

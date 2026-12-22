@@ -3261,6 +3261,22 @@
         }
       }
     },
+    "再试一次": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try Again"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再试一次"
+          }
+        }
+      }
+    },
     "写不了文件：%@": {
       "localizations": {
         "en": {
@@ -5053,6 +5069,22 @@
         }
       }
     },
+    "字幕中断了，关掉再打开试试": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Captions were interrupted. Close and reopen them."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "字幕中断了，关掉再打开试试"
+          }
+        }
+      }
+    },
     "字段类型不对：%@": {
       "localizations": {
         "en": {
@@ -5985,6 +6017,22 @@
         }
       }
     },
+    "录屏中断了，已录的部分会保存下来": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recording was interrupted. What was recorded will be saved."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "录屏中断了，已录的部分会保存下来"
+          }
+        }
+      }
+    },
     "录屏中，点一下停止": {
       "localizations": {
         "en": {
@@ -6077,6 +6125,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "录屏时显示鼠标点击"
+          }
+        }
+      }
+    },
+    "录屏没保存成功": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The recording couldn't be saved"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "录屏没保存成功"
           }
         }
       }
@@ -7681,6 +7745,22 @@
         }
       }
     },
+    "有 %lld 个账号暂时读不出来：钥匙串没有放行。账号没有丢。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld accounts can't be read right now because the keychain denied access. They are not lost."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有 %lld 个账号暂时读不出来：钥匙串没有放行。账号没有丢。"
+          }
+        }
+      }
+    },
     "有声音": {
       "localizations": {
         "en": {
@@ -8413,6 +8493,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "没有识别到文字"
+          }
+        }
+      }
+    },
+    "没能写进钥匙串，请再试一次": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't save to the keychain. Please try again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没能写进钥匙串，请再试一次"
           }
         }
       }
@@ -11789,6 +11885,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "钉在屏幕上 ⌘P"
+          }
+        }
+      }
+    },
+    "钥匙串暂时读不了，已保存的 key 没有动。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The keychain can't be read right now. Your saved key was left untouched."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "钥匙串暂时读不了，已保存的 key 没有动。"
           }
         }
       }

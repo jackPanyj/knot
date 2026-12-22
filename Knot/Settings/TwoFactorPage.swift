@@ -20,6 +20,13 @@ struct TwoFactorPage: View {
                     Label(message, systemImage: "checkmark.circle.fill").font(.callout).foregroundStyle(.secondary)
                         .transition(.opacity)
                 }
+                if store.unreadableCount > 0 {
+                    HStack {
+                        Label("有 \(store.unreadableCount) 个账号暂时读不出来：钥匙串没有放行。账号没有丢。", systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                        Button("再试一次") { store.retryUnreadable() }
+                    }
+                    .font(.callout)
+                }
                 if store.accounts.isEmpty { empty } else { list }
                 guide
                 Label("密钥只保存在这台 Mac 的钥匙串里，不会上传。", systemImage: "lock.fill")
@@ -171,7 +178,7 @@ struct TwoFactorPage: View {
             text = String(localized: "\(source)里没有找到两步验证的二维码或密钥")
         } else {
             let n = store.add(found)
-            text = n == 0 ? String(localized: "这些账号已经添加过了") : String(localized: "已添加 \(n) 个账号")
+            text = store.lastAddFailed ? String(localized: "没能写进钥匙串，请再试一次") : n == 0 ? String(localized: "这些账号已经添加过了") : String(localized: "已添加 \(n) 个账号")
         }
         withAnimation { message = text }
         DispatchQueue.main.asyncAfter(deadline: .now() + 4) { if message == text { withAnimation { message = nil } } }

@@ -133,9 +133,16 @@ final class Vault: @unchecked Sendable {
     private var store: [String: Data] = [:]
     var items: [String: Data] { lock.withLock { store } }
     var box: TwoFactorStore.SecretVault {
-        TwoFactorStore.SecretVault(get: { [self] k in lock.withLock { store[k] } },
-                                   set: { [self] k, v in lock.withLock { store[k] = v } })
+        TwoFactorStore.SecretVault(get: { [self] k in
+            if lock.withLock({ denied }) { throw CocoaError(.fileReadNoPermission) }
+            return lock.withLock { store[k] }
+        }, set: { [self] k, v in
+            lock.withLock { if denied { return false }; store[k] = v; return true }
+        })
     }
+    /// 模拟钥匙串锁着 / 用户点了拒绝
+    private var denied = false
+    func deny(_ on: Bool) { lock.withLock { denied = on } }
 }
 
 @MainActor
@@ -270,5 +277,75 @@ struct LauncherOTPDiscoveryTests {
         // 没有账号：不改输入框（交给调用方去打开设置页）
         let empty = vm([])
         #expect(!empty.enterTwoFactorMode())
+    }
+}
+
+/// 钥匙串偶尔读不了（锁着、点了拒绝）：账号不能丢
+@MainActor
+struct TwoFactorKeychainFailureTests {
+    let defaults = UserDefaults(suiteName: "knot-2fa-\(UUID().uuidString)")!
+    let vault = Vault()
+    let github = OTPAccount(issuer: "GitHub", name: "alice", secret: Data("aaaaaaaaaa".utf8))
+    let google = OTPAccount(issuer: "Google", name: "bob", secret: Data("bbbbbbbbbb".utf8))
+
+    @Test func unreadableAccountsSurviveLaterSaves() {
+        TwoFactorStore(defaults: defaults, secrets: vault.box).add([github])
+        vault.deny(true)
+        let locked = TwoFactorStore(defaults: defaults, secrets: vault.box)
+        #expect(locked.accounts.isEmpty)
+        #expect(locked.unreadableCount == 1)
+        vault.deny(false)
+        locked.add([google])
+        #expect(Set(TwoFactorStore(defaults: defaults, secrets: vault.box).accounts.map(\.issuer)) == ["GitHub", "Google"])
+    }
+
+    @Test func retryBringsAccountsBack() {
+        TwoFactorStore(defaults: defaults, secrets: vault.box).add([github])
+        vault.deny(true)
+        let store = TwoFactorStore(defaults: defaults, secrets: vault.box)
+        vault.deny(false)
+        store.retryUnreadable()
+        #expect(store.accounts.map(\.issuer) == ["GitHub"] && store.unreadableCount == 0)
+    }
+
+    /// 密钥没写进钥匙串就不算加上了，不然重启后这个账号就没了
+    @Test func failedWriteIsNotAdded() {
+        let store = TwoFactorStore(defaults: defaults, secrets: vault.box)
+        vault.deny(true)
+        #expect(store.add([github]) == 0)
+        #expect(store.accounts.isEmpty && store.lastAddFailed)
+    }
+}
+
+/// 二维码内容是别人给的：再离谱也不能让 Knot 崩溃
+struct HostileOTPTests {
+    @Test(arguments: ["10", "-3", "0", "99", "5"]) func badDigitsRejected(_ digits: String) {
+        #expect(OTPImport.parse("otpauth://totp/X?secret=GEZDGNBVGY3TQOJQ&digits=\(digits)").isEmpty)
+    }
+
+    /// 已经存进设置里的坏数据
+    @Test func codeNeverTraps() {
+        for d in [-1, 0, 10, 40] { _ = TOTP.code(secret: Data("a".utf8), digits: d) }
+        _ = TOTP.code(secret: Data("a".utf8), period: 0)
+        #expect(TOTP.remaining(period: 0) >= 0)
+    }
+
+    private func parse(_ payload: [UInt8]) -> [OTPAccount] {
+        let b64 = Data(payload).base64EncodedString().addingPercentEncoding(withAllowedCharacters: .alphanumerics)!
+        return OTPImport.parse("otpauth-migration://offline?data=\(b64)")
+    }
+
+    @Test func hugeLengthsAndNumbers() {
+        let huge: [UInt8] = [0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x01]
+        #expect(parse([0x0a] + huge).isEmpty)                                     // 长度超过 Int
+        #expect(parse([0x0a, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x7f, 1]).isEmpty)   // 长度 = Int.max
+        let otp: [UInt8] = [0x0a, 1, 0x61, 0x20] + huge + [0x30, 2]                // algorithm = UInt64.max
+        #expect(parse([0x0a, UInt8(otp.count)] + otp).isEmpty)
+    }
+
+    /// 算法 4 是 MD5：不支持就别加，按 SHA1 算出来的码是错的
+    @Test func md5Rejected() {
+        let otp: [UInt8] = [0x0a, 1, 0x61, 0x20, 4, 0x30, 2]
+        #expect(parse([0x0a, UInt8(otp.count)] + otp).isEmpty)
     }
 }

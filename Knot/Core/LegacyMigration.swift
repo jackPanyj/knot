@@ -4,7 +4,10 @@ import Foundation
 /// 第一次启动时把旧设置、旧数据目录、旧插件目录搬过来。钥匙串里当时没有存 key，不用搬。
 enum LegacyMigration {
     static let oldBundleID = "com.jack.tools"
+    /// 检查过一次了（全新安装也会记上，不能用来判断是不是老用户）
     static let doneKey = "migratedFromJackTools"
+    /// 真的搬过旧设置：从 Jack Tools 用过来的老用户
+    static let copiedKey = "copiedFromJackTools"
 
     /// 只在 App 启动最开始跑一次（要早于 AppSettings 读设置、插件安装器检查文件夹）
     static func run() {
@@ -25,6 +28,7 @@ enum LegacyMigration {
         for (key, value) in old where defaults.object(forKey: key) == nil {
             defaults.set(value, forKey: key)
         }
+        defaults.set(true, forKey: copiedKey)
         return true
     }
 

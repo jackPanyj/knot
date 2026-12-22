@@ -71,17 +71,38 @@ final class MeetingCaptions {
         startSession()
     }
 
+    /// 上一次因为中断自动重开的时间
+    private var lastRestart: Date?
+
+    /// 系统把声音采集停了（比如拔掉显示器）、或识别出错停了：自动重开一次；短时间里又断就告诉用户
+    @available(macOS 26, *)
+    private func interrupted(_ s: CaptionsSession) {
+        guard session === s else { return }
+        session = nil
+        Task { await s.stop() }
+        if let t = lastRestart, Date().timeIntervalSince(t) < 10 {
+            model.status = String(localized: "字幕中断了，关掉再打开试试")
+            return
+        }
+        lastRestart = Date()
+        startSession()
+    }
+
     private func startSession() {
         guard #available(macOS 26, *) else { return }
         model.status = String(localized: "正在准备…")
         knotLog("captions start \(model.direction.rawValue)")
         let s = CaptionsSession(model: model, direction: model.direction)
         session = s
+        s.onInterrupted = { [weak self, weak s] in if let s { self?.interrupted(s) } }
         Task {
             do {
                 try await s.start()
+                guard self.session === s else { return }
                 if self.model.lines.isEmpty, self.model.partial.isEmpty { self.model.status = String(localized: "正在听电脑里的声音…") }
             } catch {
+                guard self.session === s else { return }   // 已经关了、或换了方向：旧的一路不用管
+                await s.stop()
                 knotLog("captions failed: \(error.localizedDescription)", level: "error")
                 self.model.status = String(localized: "没能开始：\(error.localizedDescription)")
             }
@@ -110,6 +131,9 @@ private final class CaptionsSession {
     private let translator = AppleTranslationEngine()
     private var transcribers: [CaptionsModel.Speaker: LiveTranscriber] = [:]
     private var tap: SystemAudioTap?
+    /// 「正在准备」时就被关掉：后面的步骤不再继续，不然关掉以后才开始录系统声音
+    private let gate = StartGate()
+    var onInterrupted: () -> Void = {}
 
     init(model: CaptionsModel, direction: CaptionDirection) {
         self.model = model
@@ -122,17 +146,22 @@ private final class CaptionsSession {
         if await LanguageAvailability().status(from: direction.source, to: direction.target) == .supported {
             model.needsLanguagePack = true
         }
-        let lt = try await makeTranscriber(for: .them)
-        let tap = SystemAudioTap { [weak lt] buffer in lt?.append(buffer) }
+        let lt = try await gate.step({ try await makeTranscriber(for: .them) }, undo: { await $0.cancel() })
+        let tap = SystemAudioTap(onStop: { [weak self] in Task { @MainActor in self?.interrupted() } }) { [weak lt] buffer in lt?.append(buffer) }
         self.tap = tap
-        try await tap.start()
+        try await gate.step({ try await tap.start() }, undo: { await tap.stop() })
+    }
+
+    private func interrupted() {
+        if !gate.isStopped { onInterrupted() }
     }
 
     private func makeTranscriber(for speaker: CaptionsModel.Speaker) async throws -> LiveTranscriber {
         let d = speaker.direction(for: direction)
-        let (t, format) = try await LiveTranscriber.prepare(locale: d.speechLocale)
+        let (t, format) = try await gate.step { try await LiveTranscriber.prepare(locale: d.speechLocale) }   // 第一次要下载模型，可能好几分钟
         let lt = LiveTranscriber(transcriber: t, format: format)
         transcribers[speaker] = lt
+        lt.onError = { [weak self] in Task { @MainActor in self?.interrupted() } }
         try await lt.start { [weak self] text, isFinal in
             Task { @MainActor in self?.receive(text, isFinal: isFinal, speaker: speaker) }
         }
@@ -212,6 +241,7 @@ private final class CaptionsSession {
     }
 
     func stop() async {
+        gate.stop()
         cutter?.cancel()
         cutter = nil
         await tap?.stop()
@@ -223,12 +253,22 @@ private final class CaptionsSession {
 
 /// 用录屏接口只抓系统声音（不含 Knot 自己的声音）；画面只要 2×2、1 帧/秒，几乎不占资源
 @available(macOS 26, *)
-private final class SystemAudioTap: NSObject, SCStreamOutput, @unchecked Sendable {
+private final class SystemAudioTap: NSObject, SCStreamOutput, SCStreamDelegate, @unchecked Sendable {
     private var stream: SCStream?
     private let queue = DispatchQueue(label: "knot.captions.audio")
     private let onBuffer: @Sendable (AVAudioPCMBuffer) -> Void
 
-    init(onBuffer: @escaping @Sendable (AVAudioPCMBuffer) -> Void) { self.onBuffer = onBuffer }
+    private let onStop: @Sendable () -> Void
+
+    init(onStop: @escaping @Sendable () -> Void, onBuffer: @escaping @Sendable (AVAudioPCMBuffer) -> Void) {
+        self.onStop = onStop
+        self.onBuffer = onBuffer
+    }
+
+    func stream(_ stream: SCStream, didStopWithError error: any Error) {
+        knotLog("captions: system stopped the audio stream: \(error.localizedDescription)", level: "warn")
+        onStop()
+    }
 
     func start() async throws {
         let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
@@ -241,7 +281,7 @@ private final class SystemAudioTap: NSObject, SCStreamOutput, @unchecked Sendabl
         config.width = 2
         config.height = 2
         config.minimumFrameInterval = CMTime(value: 1, timescale: 1)
-        let s = SCStream(filter: SCContentFilter(display: display, excludingWindows: []), configuration: config, delegate: nil)
+        let s = SCStream(filter: SCContentFilter(display: display, excludingWindows: []), configuration: config, delegate: self)
         try s.addStreamOutput(self, type: .audio, sampleHandlerQueue: queue)
         try s.addStreamOutput(self, type: .screen, sampleHandlerQueue: queue)
         try await s.startCapture()

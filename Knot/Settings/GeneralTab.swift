@@ -11,7 +11,8 @@ struct GeneralTab: View {
         let path = Bundle.main.bundlePath
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/bin/sh")
-        p.arguments = ["-c", "sleep 0.6; /usr/bin/open \"$0\"", path]
+        p.arguments = ["-c", "while kill -0 $1 2>/dev/null; do sleep 0.2; done; /usr/bin/open \"$0\"", path,
+                       String(ProcessInfo.processInfo.processIdentifier)]   // 等旧的真退了再开（录屏收尾可能要一会儿）
         try? p.run()
         NSApp.terminate(nil)
     }

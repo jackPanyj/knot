@@ -66,6 +66,9 @@ final class ScreenRecorder {
     }
     private var stream: SCStream?
     private var writer: StreamFileWriter?
+    private var monitor: StreamMonitor?
+    /// 录到一半停了：系统停了画面（拔显示器、在菜单栏点了停止共享），或文件写不下去了（硬盘满）
+    var onInterrupted: ((Error?) -> Void)?
     private var url: URL?
 
     nonisolated static func fileName(for date: Date) -> String {
@@ -122,13 +125,21 @@ final class ScreenRecorder {
         Self.applyOptions(config, systemAudio: systemAudio, microphone: microphone, showClicks: showClicks)
 
         let w = try StreamFileWriter(url: url, width: config.width, height: config.height, systemAudio: systemAudio, microphone: microphone)
-        let s = SCStream(filter: filter, configuration: config, delegate: nil)
+        let m = StreamMonitor { [weak self, weak w] error in
+            Task { @MainActor in
+                guard let self, self.isRecording, self.writer === w else { return }   // 不是正在录的这一段就不管
+                self.onInterrupted?(error)
+            }
+        }
+        w.onFailure = { m.onStop($0) }
+        let s = SCStream(filter: filter, configuration: config, delegate: m)
         try s.addStreamOutput(w, type: .screen, sampleHandlerQueue: w.queue)
         if systemAudio { try s.addStreamOutput(w, type: .audio, sampleHandlerQueue: w.queue) }
         if microphone, #available(macOS 15, *) { try s.addStreamOutput(w, type: .microphone, sampleHandlerQueue: w.queue) }
         try await s.startCapture()
         stream = s
         writer = w
+        monitor = m
         self.url = url
         startedAt = Date()
         hostStart = CMClockGetTime(CMClockGetHostTimeClock())
@@ -139,16 +150,27 @@ final class ScreenRecorder {
     /// 停止并等文件写完，返回文件地址
     func stop() async -> URL? {
         guard isRecording, let s = stream, let w = writer else { return nil }
+        // 先交出来再等：收尾要一会儿，这期间可能已经开始录下一段了
+        let url = url
         isRecording = false
-        let end = CMClockGetTime(CMClockGetHostTimeClock())
-        try? await s.stopCapture()
-        let ok = await w.finish(at: end)
         stream = nil
         writer = nil
+        monitor = nil
+        self.url = nil
         startedAt = nil
-        defer { url = nil }
-        return ok ? url : nil
+        let end = CMClockGetTime(CMClockGetHostTimeClock())
+        try? await s.stopCapture()
+        if await w.finish(at: end) { return url }
+        // 没能正常收尾（硬盘满）：已经落盘的部分能播就留着
+        guard let url, (try? await AVURLAsset(url: url).load(.isPlayable)) == true else { return nil }
+        return url
     }
+}
+
+private final class StreamMonitor: NSObject, SCStreamDelegate, Sendable {
+    let onStop: @Sendable (Error?) -> Void
+    init(onStop: @escaping @Sendable (Error?) -> Void) { self.onStop = onStop }
+    func stream(_ stream: SCStream, didStopWithError error: any Error) { onStop(error) }
 }
 
 /// mp4 → GIF：装了 ffmpeg 就用它（调色板两步法，体积小、颜色不糊），没装就用系统自带的方式转

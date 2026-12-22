@@ -55,6 +55,62 @@ struct MediaConverterTests {
         #expect(writer.status == .completed)
     }
 
+    /// 给视频配两条声音：第一条静音（系统声音），第二条有声（麦克风），和录屏写出来的一样
+    static func addTwoAudioTracks(to video: URL, output: URL) async throws {
+        func wav(_ url: URL, amplitude: Float) throws {
+            let f = AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 1)!
+            let file = try AVAudioFile(forWriting: url, settings: f.settings)
+            let b = AVAudioPCMBuffer(pcmFormat: f, frameCapacity: 96_000)!
+            b.frameLength = 96_000
+            for i in 0..<96_000 { b.floatChannelData![0][i] = amplitude * sin(Float(i) * 2 * .pi * 440 / 48_000) }
+            try file.write(from: b)
+        }
+        let dir = output.deletingLastPathComponent()
+        let quiet = dir.appendingPathComponent("quiet.wav"), voice = dir.appendingPathComponent("voice.wav")
+        try wav(quiet, amplitude: 0); try wav(voice, amplitude: 0.5)
+        let comp = AVMutableComposition()
+        for (url, type) in [(video, AVMediaType.video), (quiet, .audio), (voice, .audio)] {
+            let asset = AVURLAsset(url: url)
+            let src = try await asset.loadTracks(withMediaType: type)[0]
+            let range = try await src.load(.timeRange)
+            try comp.addMutableTrack(withMediaType: type, preferredTrackID: kCMPersistentTrackID_Invalid)!
+                .insertTimeRange(range, of: src, at: .zero)
+        }
+        let ex = AVAssetExportSession(asset: comp, presetName: AVAssetExportPresetPassthrough)!
+        ex.outputURL = output; ex.outputFileType = .mov
+        await ex.export()
+        #expect(ex.status == .completed)
+    }
+
+    private func peak(_ url: URL) async throws -> Float {
+        let asset = AVURLAsset(url: url)
+        var top: Float = 0
+        for track in try await asset.loadTracks(withMediaType: .audio) {
+            let reader = try AVAssetReader(asset: asset)
+            let out = AVAssetReaderTrackOutput(track: track, outputSettings: [AVFormatIDKey: kAudioFormatLinearPCM, AVLinearPCMIsFloatKey: true,
+                                                                               AVLinearPCMBitDepthKey: 32, AVLinearPCMIsNonInterleaved: false])
+            reader.add(out); reader.startReading()
+            while let sb = out.copyNextSampleBuffer() {
+                guard let block = CMSampleBufferGetDataBuffer(sb) else { continue }
+                var bytes = [Float](repeating: 0, count: CMBlockBufferGetDataLength(block) / 4)
+                CMBlockBufferCopyDataBytes(block, atOffset: 0, dataLength: bytes.count * 4, destination: &bytes)
+                top = max(top, bytes.map(abs).max() ?? 0)
+            }
+        }
+        return top
+    }
+
+    /// 录屏同时录了系统声音和麦克风：压缩后麦克风的声音还在
+    @Test func compressKeepsEveryAudioTrack() async throws {
+        let d = try tempDir()
+        let silent = d.appendingPathComponent("v.mov"), src = d.appendingPathComponent("rec.mov")
+        try await Self.makeVideo(silent, w: 320, h: 240, frames: 60)
+        try await Self.addTwoAudioTracks(to: silent, output: src)
+        let out = try await MediaConverter.compressVideo(src, box: nil, requireSmaller: false)
+        let p = try await peak(out)
+        #expect(p > 0.2, "\(p)")
+    }
+
     // MARK: - 识别文件
 
     @Test func kinds() {
@@ -290,6 +346,28 @@ struct ConvertModelTests {
         await m.run()
         if case .skipped = m.items[0].state {} else { Issue.record("\(m.items[0].state)") }
         #expect(m.outputs.isEmpty)
+    }
+
+    /// 转换中把还在排队的移出列表：不能崩，剩下的照常转完
+    @Test func removingWaitingItemWhileRunning() async throws {
+        let d = FileManager.default.temporaryDirectory.appendingPathComponent("knot-convert-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
+        let video = d.appendingPathComponent("a.mov")
+        try await MediaConverterTests.makeVideo(video, w: 320, h: 240, frames: 60)
+        let copies = try ["b", "c"].map { n in
+            let u = d.appendingPathComponent("\(n).mov")
+            try FileManager.default.copyItem(at: video, to: u)
+            return u
+        }
+        let m = ConvertModel()
+        m.add([video] + copies)
+        m.videoTarget = .gif
+        let run = Task { await m.run() }
+        while m.items[0].state != .working { await Task.yield() }
+        m.remove(m.items[1].id)
+        await run.value
+        #expect(m.items.map(\.url.lastPathComponent) == ["a.mov", "c.mov"])
+        #expect(m.items.allSatisfy { $0.state == .done })
     }
 
     @Test func runConvertsAndReportsSizes() async throws {

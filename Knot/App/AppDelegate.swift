@@ -1,6 +1,7 @@
 import AppKit
 import SwiftUI
 import Combine
+import ScreenCaptureKit
 import ServiceManagement
 
 @MainActor
@@ -145,6 +146,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         settings.$launchAtLogin.dropFirst().sink { [weak self] on in self?.applyLaunchAtLogin(on) }.store(in: &observers)
         settings.$clipboardPaused.dropFirst().sink { [weak self] paused in self?.menuBar?.setClipboardPaused(paused) }.store(in: &observers)
+        open(urlInbox.open())
     }
 
     /// 第一次打开收起菜单栏图标：用过 Ice 的照搬它的布局和收回设置。返回 true = Knot 图标要挪位置
@@ -232,6 +234,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         watcher.start()
         scriptWatcher = watcher
+    }
+
+    /// 正在录屏时退出：先把录像收尾存好再退，不然文件打不开
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard recorder.isRecording || savingRecording else { return .terminateNow }
+        knotLog("quit while recording: saving first")
+        quitAfterSaving = true
+        if recorder.isRecording { stopRecording() }
+        // 万一收尾卡住，也不能一直退不掉
+        let t = Timer(timeInterval: 15, repeats: false) { [weak self] _ in MainActor.assumeIsolated { self?.finishQuitting() } }
+        RunLoop.main.add(t, forMode: .common)
+        return .terminateLater
+    }
+
+    private func finishQuitting() {
+        guard quitAfterSaving else { return }
+        quitAfterSaving = false
+        NSApp.reply(toApplicationShouldTerminate: true)
     }
 
     /// 退出时把 Caps Lock 还原（hidutil 的映射不随 Knot 退出消失）
@@ -323,6 +343,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
         setHandler(.record) { [weak self] in self?.toggleRecording() }
+        recorder.onInterrupted = { [weak self] error in
+            guard let self, self.recorder.isRecording else { return }
+            knotLog("recording interrupted: \(error.map { "\($0)" } ?? "unknown")", level: "error")
+            self.stopRecording()
+            // 在系统菜单栏里点「停止共享」是用户自己停的，不用提示
+            if (error as? SCStreamError)?.code != .userStopped { ScriptAlert.show(String(localized: "录屏中断了，已录的部分会保存下来")) }
+        }
         // 剪贴板贴到屏幕（像 Snipaste 的 F3）；剪贴板里没有能贴的就响一声
         setHandler(.pinClipboard) { if !ClipboardPin.pinCurrentPasteboard() { NSSound.beep() } }
         setHandler(.togglePins) { PinWindow.toggleAll() }
@@ -340,7 +367,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let accounts = OTPImport.parse(text)
             let added = TwoFactorStore.shared.add(accounts)
             ScriptAlert.show(accounts.isEmpty ? String(localized: "这个二维码里没有能用的两步验证账号")
-                             : added > 0 ? String(localized: "已添加 \(added) 个两步验证账号") : String(localized: "这个账号已经添加过了"))
+                             : added > 0 ? String(localized: "已添加 \(added) 个两步验证账号")
+                             : TwoFactorStore.shared.lastAddFailed ? String(localized: "没能写进钥匙串，请再试一次") : String(localized: "这个账号已经添加过了"))
         }
     }
 
@@ -350,6 +378,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var recordBar: RecordingControlBar?
     /// 摄像头小窗（设置里打开才有）
     private var recordWebcam: WebcamBubble?
+    /// 从选好区域到真的开始录之间（倒计时、等系统开流）：这段时间再按快捷键不能又开一路
+    private var startingRecording = false
+    /// 正在给刚停下的录像收尾
+    private var savingRecording = false
+    private var quitAfterSaving = false
     /// 上一次录的区域（重录用）
     private var lastRecording: CaptureResult?
     /// 录屏前的倒计时（进行中才有）
@@ -359,6 +392,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // 倒计时中再按一次 ⌃⌘R：取消这次录屏
         if let countdown { countdown.cancel(); return }
         if recorder.isRecording { stopRecording(); return }
+        if startingRecording { return }
         CaptureSession.start(mode: .record, settings: settings) { [weak self] result in
             guard let self, let result else { return }
             self.startRecording(result)
@@ -366,6 +400,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func startRecording(_ r: CaptureResult) {
+        guard !startingRecording, !recorder.isRecording, !quitAfterSaving else { return }
+        startingRecording = true
         lastRecording = r
         let scale = RecordGeometry.outputScale(screen: r.screen.scale, downscale: settings.recordDownscale)
         let region = RecordTarget.region(displayID: r.screen.displayID, selection: r.selection, screenFrame: r.screen.frame, scale: scale)
@@ -375,6 +411,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         border?.orderFrontRegardless()
         try? FileManager.default.createDirectory(at: settings.saveDirectory, withIntermediateDirectories: true)
         Task {
+            defer { startingRecording = false }
             // 先倒计时（倒计时窗关掉后才开录，不会录进去）
             if settings.recordCountdown > 0 {
                 let cd = RecordingCountdown(seconds: settings.recordCountdown)
@@ -430,6 +467,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     ? String(localized: "没找到要录的窗口或屏幕，换个区域再试一次。")
                     : String(localized: "\(error.localizedDescription)\n\n需要在 系统设置 → 隐私与安全性 → 屏幕与系统录音 里允许 Knot。")
                 NSApp.activate()
+                startingRecording = false
                 alert.runModal()
             }
         }
@@ -465,8 +503,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         recordBorder = nil
         recordBar?.close()
         recordBar = nil
+        savingRecording = true
         Task {
-            guard let url = await recorder.stop() else { knotLog("recording stop failed", level: "error"); NSSound.beep(); return }
+            let saved = await recorder.stop()
+            savingRecording = false
+            defer { finishQuitting() }
+            guard let url = saved else {
+                knotLog("recording stop failed", level: "error")
+                if keep { ScriptAlert.show(String(localized: "录屏没保存成功")) }
+                then?()
+                return
+            }
             if !keep {
                 try? FileManager.default.removeItem(at: url)
                 knotLog("recording discarded", level: "error")
@@ -624,7 +671,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// knot:// 网址（命令行 `knot capture` 等也走这里）
-    func application(_ application: NSApplication, open urls: [URL]) {
+    func application(_ application: NSApplication, open urls: [URL]) { open(urlInbox.receive(urls)) }
+
+    private var urlInbox = URLInbox()
+
+    private func open(_ urls: [URL]) {
         for url in urls {
             guard let action = KnotURL.action(url) else { knotLog("url: unknown \(url.host ?? "")"); continue }
             knotLog("url: \(url.host ?? "")")

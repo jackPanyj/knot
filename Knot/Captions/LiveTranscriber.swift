@@ -46,15 +46,19 @@ final class LiveTranscriber: @unchecked Sendable {
         (inputStream, input) = AsyncStream<AnalyzerInput>.makeStream()
     }
 
+    /// 识别出错停了（start 之前设好）
+    var onError: @Sendable () -> Void = {}
+
     /// onResult(文字, 是不是整句) 在后台线程回调
     func start(onResult: @escaping @Sendable (String, Bool) -> Void) async throws {
-        resultsTask = Task { [transcriber] in
+        resultsTask = Task { [transcriber, onError] in
             do {
                 for try await r in transcriber.results {
                     onResult(String(r.text.characters), r.isFinal)
                 }
             } catch {
                 knotLog("captions: results ended: \(error.localizedDescription)", level: "warn")
+                onError()
             }
         }
         try? await analyzer.prepareToAnalyze(in: format)   // 先把模型载好，第一个字出得快

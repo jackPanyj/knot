@@ -96,6 +96,7 @@ private struct ProviderEditor: View {
     @Binding var provider: AIProvider
     var remove: () -> Void
     @State private var key = ""
+    @State private var keyField = SecretField()
     @State private var modelsText = ""
     @State private var status: String?
     @State private var busy = false
@@ -114,7 +115,12 @@ private struct ProviderEditor: View {
                 }
                 if provider.kind.needsKey || provider.kind == .openAICompatible {
                     SecureField("API key（存在钥匙串）", text: $key)
-                        .onChange(of: key) { _, v in Keychain.set(v.isEmpty ? nil : v, account: provider.id.uuidString) }
+                        .onChange(of: key) { _, v in
+                            if keyField.shouldSave(v) { Keychain.set(v.isEmpty ? nil : v, account: provider.id.uuidString) }
+                        }
+                    if keyField.unreadable {
+                        Text("钥匙串暂时读不了，已保存的 key 没有动。").font(.caption).foregroundStyle(.orange)
+                    }
                 }
                 if provider.kind == .ollama {
                     Text("本机 Ollama 不用 key。先在终端 ollama pull 一个模型，再点「获取模型」。").font(.callout).foregroundStyle(.secondary)
@@ -139,7 +145,7 @@ private struct ProviderEditor: View {
     }
 
     private func load() {
-        key = Keychain.get(account: provider.id.uuidString) ?? ""
+        key = keyField.load { try Keychain.read(account: provider.id.uuidString) }
         modelsText = AIProvider.text(fromModels: provider.models)
         status = nil
     }

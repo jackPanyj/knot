@@ -69,8 +69,24 @@ struct LauncherHotkeyDefaultTests {
     /// 老用户没改过快捷键的，保留原来的 ⌘Space，不偷偷换掉
     @Test func existingUserKeepsCommandSpace() {
         let d = UserDefaults(suiteName: "knot-hk-old-\(UUID())")!
-        d.set(true, forKey: "migratedFromJackTools")
+        LegacyMigration.migrateDefaults(old: ["launchAtLogin": true], into: d)
         #expect(AppSettings(defaults: d).hotkeys[.launcher]?.display == "⌘Space")
         #expect(AppSettings(defaults: d).hotkeys[.launcher]?.display == "⌘Space")   // 存下来了
+    }
+
+    /// 全新安装：启动时的迁移没有东西可搬，不能当成老用户；用过启动器以后再启动也还是 ⌥Space
+    @Test func freshInstallStaysOnOptionSpace() {
+        let d = UserDefaults(suiteName: "knot-hk-fresh-\(UUID())")!
+        LegacyMigration.migrateDefaults(old: nil, into: d)
+        #expect(AppSettings(defaults: d).hotkeys[.launcher]?.display == "⌥Space")
+        d.set(Data("{}".utf8), forKey: "launcherUsage")
+        #expect(AppSettings(defaults: d).hotkeys[.launcher]?.display == "⌥Space")
+    }
+
+    /// 更早的版本用过启动器、没改过快捷键的：保留 ⌘Space
+    @Test func earlierUserWithUsageKeepsCommandSpace() {
+        let d = UserDefaults(suiteName: "knot-hk-usage-\(UUID())")!
+        d.set(Data("{}".utf8), forKey: "launcherUsage")
+        #expect(AppSettings(defaults: d).hotkeys[.launcher]?.display == "⌘Space")
     }
 }

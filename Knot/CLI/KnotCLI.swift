@@ -452,6 +452,9 @@ enum KnotCLI {
         return 0
     }
 
+    /// 启动 Knot.app 用的环境变量：去掉 KNOT_CLI，不然它也会当成命令行跑，不开界面
+    static func appEnvironment(_ env: [String: String]) -> [String: String] { env.filter { $0.key != "KNOT_CLI" } }
+
     /// 交给这份 Knot.app 处理 knot:// 网址（没开着会先启动）
     private static func openInApp(_ url: URL) -> Bool {
         var app = Bundle.main.bundleURL
@@ -459,6 +462,7 @@ enum KnotCLI {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/usr/bin/open")
         p.arguments = ["-a", app.path, url.absoluteString]
+        p.environment = appEnvironment(ProcessInfo.processInfo.environment)
         do { try p.run() } catch { return false }
         p.waitUntilExit()
         return p.terminationStatus == 0

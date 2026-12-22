@@ -2,7 +2,7 @@ import CoreGraphics
 
 /// 长截图拼接：每来一帧（同一块区域滚动后的画面），找出比上一帧往下滚了多少行，把新露出来的部分接到后面。
 /// 顶部 / 底部固定不动的栏（导航栏、底部输入框）在第一次对上时认出来，只拼中间会动的部分。
-struct ScrollStitcher {
+struct ScrollStitcher: @unchecked Sendable {   // CGImage 建好后不会再变
     enum Step: Equatable {
         /// 接上了，新增这么多像素行
         case appended(Int)
@@ -18,15 +18,18 @@ struct ScrollStitcher {
     private var bands: (top: Int, bottom: Int)?
     private var slices: [CGImage] = []
     private(set) var height: Int
+    private let maxHeight: Int
 
-    init(first: CGImage) {
+    init(first: CGImage, maxHeight: Int = .max) {
         self.first = first
         reference = first
         refRows = Self.rows(of: first)
         height = first.height
+        self.maxHeight = maxHeight
     }
 
     mutating func add(_ frame: CGImage) -> Step {
+        guard height < maxHeight else { return .unchanged }   // 够长了，不再往上拼
         guard frame.width == reference.width, frame.height == reference.height else { return .lost }
         let next = Self.rows(of: frame)
         let h = next.count
@@ -40,7 +43,7 @@ struct ScrollStitcher {
             height = c1   // 第一帧只保留到底栏上面；底栏最后从最新一帧取
         }
         guard let slice = frame.cropping(to: CGRect(x: 0, y: c1 - dy, width: frame.width, height: dy)) else { return .lost }
-        slices.append(slice)
+        slices.append(slice.detachedCopy())   // 裁出来的图和整帧共用内存：复制出来，整帧才能放掉
         height += dy
         reference = frame
         refRows = next

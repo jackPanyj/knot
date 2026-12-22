@@ -4,9 +4,11 @@ import Foundation
 @MainActor
 final class TwoFactorStore: ObservableObject {
     struct SecretVault: Sendable {
-        var get: @Sendable (String) -> Data?
-        var set: @Sendable (String, Data?) -> Void
-        static let keychain = SecretVault(get: { Keychain.get(account: $0).flatMap { Data(base64Encoded: $0) } },
+        /// 没有这一条返回 nil；读不了（钥匙串锁着、用户点了拒绝）要抛错，不能当成没有
+        var get: @Sendable (String) throws -> Data?
+        /// 返回有没有写成功
+        var set: @Sendable (String, Data?) -> Bool
+        static let keychain = SecretVault(get: { try Keychain.read(account: $0).flatMap { Data(base64Encoded: $0) } },
                                           set: { Keychain.set($1?.base64EncodedString(), account: $0) })
     }
 
@@ -23,20 +25,47 @@ final class TwoFactorStore: ObservableObject {
         self.defaults = defaults
         self.secrets = secrets
         let metas = (defaults.data(forKey: Self.key)).flatMap { try? JSONDecoder().decode([Meta].self, from: $0) } ?? []
-        accounts = metas.compactMap { m in
-            guard let s = secrets.get("totp.\(m.id)") else { return nil }
-            return OTPAccount(id: m.id, issuer: m.issuer, name: m.name, secret: s, digits: m.digits, period: m.period, algorithm: m.algorithm)
+        load(metas)
+    }
+
+    /// 从钥匙串取密钥。读不了的先留着名称，保存时一起写回去，不然这个账号就永远丢了
+    private func load(_ metas: [Meta]) {
+        for m in metas {
+            do {
+                guard let s = try secrets.get("totp.\(m.id)") else { continue }
+                accounts.append(OTPAccount(id: m.id, issuer: m.issuer, name: m.name, secret: s, digits: m.digits, period: m.period, algorithm: m.algorithm))
+            } catch {
+                unreadable.append(m)
+            }
         }
     }
+
+    private var unreadable: [Meta] = []
+    /// 钥匙串暂时读不了的账号有几个
+    var unreadableCount: Int { unreadable.count }
+
+    /// 再读一次刚才读不了的
+    func retryUnreadable() {
+        guard !unreadable.isEmpty else { return }
+        let metas = unreadable
+        unreadable = []
+        load(metas)
+    }
+
+    /// 上一次 add 有没写进钥匙串的
+    private(set) var lastAddFailed = false
 
     func secret(for a: OTPAccount) -> Data? { accounts.first { $0.id == a.id }?.secret }
 
     /// 加进来；同一个密钥已经有了就跳过。返回实际新加了几个
     @discardableResult
     func add(_ list: [OTPAccount]) -> Int {
+        retryUnreadable()
         var added = 0
+        lastAddFailed = false
         for a in list where !accounts.contains(where: { $0.secret == a.secret }) {
-            secrets.set("totp.\(a.id)", a.secret)
+            // 密钥没存进钥匙串就不加，不然重启后这个账号就没了
+            guard secrets.set("totp.\(a.id)", a.secret) else { lastAddFailed = true; continue }
             accounts.append(a)
             added += 1
         }
@@ -45,7 +74,7 @@ final class TwoFactorStore: ObservableObject {
     }
 
     func remove(_ a: OTPAccount) {
-        secrets.set("totp.\(a.id)", nil)
+        _ = secrets.set("totp.\(a.id)", nil)
         accounts.removeAll { $0.id == a.id }
         save()
     }
@@ -85,7 +114,7 @@ final class TwoFactorStore: ObservableObject {
     }
 
     private func save() {
-        let metas = accounts.map { Meta(id: $0.id, issuer: $0.issuer, name: $0.name, digits: $0.digits, period: $0.period, algorithm: $0.algorithm) }
+        let metas = accounts.map { Meta(id: $0.id, issuer: $0.issuer, name: $0.name, digits: $0.digits, period: $0.period, algorithm: $0.algorithm) } + unreadable
         defaults.set(try? JSONEncoder().encode(metas), forKey: Self.key)
     }
 }

@@ -11,6 +11,16 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 ### 改进 · Improved
 
 ### 修复 · Fixed
+- 录屏更不容易丢：录着的时候退出 Knot 会先存好再退；Knot 意外退出时，已录的部分也能打开；硬盘满、显示器断开导致录屏中断会提示并保存已录部分；5K、6K 屏幕也能录 · Recordings are safer: quitting while recording saves the file first, a crash no longer makes the file unplayable, interruptions (full disk, display unplugged) are reported and what was recorded is kept, and 5K/6K screens can be recorded
+- 压缩录屏不再丢掉麦克风的声音（同时录了系统声音和麦克风时） · Compressing a recording keeps the microphone when both system audio and mic were recorded
+- 暂停录屏期间画面变了，继续后会显示新画面 · Screen changes made while a recording is paused now show up after resuming
+- 钥匙串暂时读不了时，两步验证账号和已保存的 AI key 不再丢失 · Two-factor accounts and saved AI keys are no longer lost when the keychain is temporarily unavailable
+- 有问题的两步验证二维码不再让 Knot 崩溃 · Malformed two-factor QR codes no longer crash Knot
+- 格式转换时把还在排队的文件移出列表不再崩溃 · Removing a queued file during conversion no longer crashes
+- 长截图：刚开始就按 Esc 不再在后台继续截；占用的内存少了很多，滚动时更流畅 · Scrolling capture: pressing Esc right at the start really stops it, and it uses far less memory and stays smoother
+- 双语字幕还在准备时就关掉，不会再在关掉之后开始听声音；声音采集中断后会自动重开 · Closing bilingual captions while they are still preparing no longer starts listening afterwards, and captions restart by themselves if audio capture is interrupted
+- 新安装的 Knot，启动器快捷键是 ⌥空格，不再占用聚焦搜索的 ⌘空格 · Fresh installs use ⌥Space for the launcher instead of taking Spotlight's ⌘Space
+- Knot 没打开时，`knot capture`、`knot record` 等命令会先启动 Knot 再执行 · `knot capture`, `knot record` and similar commands now work when Knot isn't running yet
 - 双语字幕关掉后、番茄钟计时期间，Knot 不再在后台一直占用约 20% 的 CPU；录屏时的红点也更省电 · Knot no longer uses about 20% CPU in the background after closing bilingual captions or while a pomodoro is running; the recording indicator is lighter too
 - Caps Lock 当 Hyper 键更稳：按键监听改到单独的线程，Knot 忙着挪窗口时连按 Hyper 组合不再没反应、响一声；唤醒后改键丢了会自动补上 · Caps Lock Hyper key is more reliable: the key listener runs on its own thread, so quick Hyper combos no longer fail with a beep while Knot is busy placing windows, and the Caps Lock mapping is restored after wake
 

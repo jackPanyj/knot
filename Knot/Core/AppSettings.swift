@@ -116,8 +116,11 @@ final class AppSettings: ObservableObject {
         let decoded: [HotkeyAction: KeyCombo]? = Self.load(defaults, "hotkeys")
         var h = Self.defaultHotkeys.merging(decoded ?? [:]) { _, stored in stored }
         // 启动器默认从 ⌘Space 改成 ⌥Space 之前就在用的人：没改过快捷键的保留 ⌘Space，并存下来
-        let keepCommandSpace = decoded == nil
-            && (defaults.object(forKey: "migratedFromJackTools") != nil || defaults.object(forKey: "launcherUsage") != nil)
+        // 新用户第一次启动时记下来，免得以后有了使用记录被当成老用户
+        let startedOnOptionSpace = defaults.bool(forKey: "launcherStartedOnOptionSpace")
+        let keepCommandSpace = decoded == nil && !startedOnOptionSpace
+            && (defaults.bool(forKey: LegacyMigration.copiedKey) || defaults.object(forKey: "launcherUsage") != nil)
+        if decoded == nil, !keepCommandSpace { defaults.set(true, forKey: "launcherStartedOnOptionSpace") }
         if keepCommandSpace { h[.launcher] = KeyCombo(keyCode: UInt32(kVK_Space), modifiers: UInt32(cmdKey)) }
         hotkeys = h
         saveDirectory = defaults.string(forKey: "saveDirectory").map { URL(fileURLWithPath: $0) }

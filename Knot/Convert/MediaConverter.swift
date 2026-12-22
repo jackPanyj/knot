@@ -218,7 +218,7 @@ enum MediaConverter {
         let src = CGSize(width: abs(shown.width), height: abs(shown.height))
         let size = fit(src, box: box)
         guard size.width >= 2, size.height >= 2 else { throw ConvertError.unreadable }
-        let audio = try await asset.loadTracks(withMediaType: .audio).first
+        let audio = try await asset.loadTracks(withMediaType: .audio)
 
         let reader: AVAssetReader
         do { reader = try AVAssetReader(asset: asset) } catch { throw ConvertError.unreadable }
@@ -245,10 +245,13 @@ enum MediaConverter {
         vIn.expectsMediaDataInRealTime = false
         writer.add(vIn)
         // 声音：读出来是 PCM，写成 AAC；读写两头都加得上才要（读了不写会把读取卡住）
-        var aOut: AVAssetReaderTrackOutput?
+        var aOut: AVAssetReaderOutput?
         var aIn: AVAssetWriterInput?
-        if let audio {
-            let o = AVAssetReaderTrackOutput(track: audio, outputSettings: [AVFormatIDKey: kAudioFormatLinearPCM])
+        if let first = audio.first {
+            // 录屏的系统声音和麦克风是两条轨道：混成一条，不然会丢掉麦克风
+            let pcm: [String: Any] = [AVFormatIDKey: kAudioFormatLinearPCM]
+            let o: AVAssetReaderOutput = audio.count > 1 ? AVAssetReaderAudioMixOutput(audioTracks: audio, audioSettings: pcm)
+                : AVAssetReaderTrackOutput(track: first, outputSettings: pcm)
             o.alwaysCopiesSampleData = false
             let i = AVAssetWriterInput(mediaType: .audio, outputSettings: [
                 AVFormatIDKey: kAudioFormatMPEG4AAC, AVNumberOfChannelsKey: 2, AVSampleRateKey: 48_000, AVEncoderBitRateKey: 128_000])
