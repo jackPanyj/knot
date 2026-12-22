@@ -6,17 +6,20 @@ import ImageIO
 @MainActor
 final class ClipboardPanelModel: ObservableObject {
     @Published var query = "" { didSet { reload() } }
+    /// 换类型后选中第一条，直接回车就能粘贴
+    @Published var category = ClipboardCategory.all { didSet { if category != oldValue { selectedID = nil; reload() } } }
     @Published var items: [ClipboardItem] = []
     @Published var selectedID: Int64?
     let store: ClipboardStore
-    private var thumbs: [Int64: NSImage] = [:]
+    /// 列表里的小缩略图（每张约 40 KB），只留最近看过的
+    private let thumbs: NSCache<NSNumber, NSImage> = { let c = NSCache<NSNumber, NSImage>(); c.countLimit = 100; return c }()
     /// bundle ID → App 名字和图标（查一次就记住）
     private var apps: [String: (name: String, icon: NSImage)?] = [:]
 
     init(store: ClipboardStore) { self.store = store }
 
     func reload() {
-        items = (try? store.items(matching: query, limit: 300)) ?? []
+        items = (try? store.items(matching: query, category: category, limit: 300)) ?? []
         if selectedID == nil || !items.contains(where: { $0.id == selectedID }) { selectedID = items.first?.id }
     }
 
@@ -41,7 +44,7 @@ final class ClipboardPanelModel: ObservableObject {
     }
 
     func thumbnail(_ item: ClipboardItem, maxPixel: Int) -> NSImage? {
-        if maxPixel <= 96, let t = thumbs[item.id] { return t }
+        if maxPixel <= 96, let t = thumbs.object(forKey: item.id as NSNumber) { return t }
         guard let path = item.payloadPath,
               let src = CGImageSourceCreateWithURL(URL(fileURLWithPath: path) as CFURL, nil),
               let cg = CGImageSourceCreateThumbnailAtIndex(src, 0, [
@@ -49,7 +52,7 @@ final class ClipboardPanelModel: ObservableObject {
                   kCGImageSourceThumbnailMaxPixelSize: maxPixel,
               ] as CFDictionary) else { return nil }
         let img = NSImage(cgImage: cg, size: NSSize(width: cg.width / 2, height: cg.height / 2))
-        if maxPixel <= 96 { thumbs[item.id] = img }
+        if maxPixel <= 96 { thumbs.setObject(img, forKey: item.id as NSNumber) }
         return img
     }
 }
@@ -77,12 +80,13 @@ struct ClipboardPanelView: View {
                     .textFieldStyle(.plain)
                     .font(.ks(size: 18))
                     .focused($searchFocused)
+                categories
             }
             .padding(.horizontal, 16).frame(height: UIScale.s(54))
             Rectangle().fill(Color.primary.opacity(0.08)).frame(height: 1)
             if model.items.isEmpty {
                 Spacer()
-                Text(model.query.isEmpty ? String(localized: "还没有记录") : String(localized: "没有匹配的记录")).foregroundStyle(.secondary)
+                Text(model.query.isEmpty && model.category == .all ? String(localized: "还没有记录") : String(localized: "没有匹配的记录")).foregroundStyle(.secondary)
                 Spacer()
             } else {
                 HStack(spacing: 0) {
@@ -97,6 +101,25 @@ struct ClipboardPanelView: View {
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.primary.opacity(0.12), lineWidth: 1))
         .onAppear { searchFocused = true }
+    }
+
+    /// 搜索框右边的类型按钮：点一下或按 Tab 切换
+    private var categories: some View {
+        HStack(spacing: 2) {
+            ForEach(ClipboardCategory.allCases, id: \.self) { c in
+                let on = c == model.category
+                Text(c.title)
+                    .font(.ks(size: 12, weight: on ? .medium : .regular))
+                    .foregroundStyle(on ? .primary : .secondary)
+                    .padding(.horizontal, 9).frame(height: UIScale.s(24))
+                    .background(RoundedRectangle(cornerRadius: 6).fill(on ? Color.primary.opacity(0.14) : .clear))
+                    .contentShape(Rectangle())
+                    .onTapGesture { model.category = c }
+                    .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
+            }
+            KeyCap(text: "⇥").padding(.leading, 6)
+        }
+        .fixedSize()
     }
 
     private var footer: some View {
@@ -131,6 +154,7 @@ struct ClipboardPanelView: View {
                 .padding(8)
                 .thinScroller()
             }
+            .id(model.category) // 换类型后从头开始看
             .onChange(of: model.selectedID) { _, id in
                 if let id { proxy.scrollTo(id) }
             }
@@ -169,19 +193,12 @@ struct ClipboardPanelView: View {
     }
 
     private func symbol(_ item: ClipboardItem) -> String {
-        switch item.kind {
+        switch item.category {
         case .image: "photo"
         case .files: "doc"
-        case .richText: "textformat"
-        case .text: ClipboardPanelView.isLink(item.text) ? "link" : "text.alignleft"
+        case .link: "link"
+        case .text, .all: item.kind == .richText ? "textformat" : "text.alignleft"
         }
-    }
-
-    /// 整条就是一个网址
-    nonisolated static func isLink(_ text: String) -> Bool {
-        let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !t.contains(where: \.isWhitespace), let url = URL(string: t), let scheme = url.scheme?.lowercased() else { return false }
-        return ["http", "https"].contains(scheme) && url.host != nil
     }
 
     private func title(_ item: ClipboardItem) -> String {
@@ -238,7 +255,7 @@ struct ClipboardPanelView: View {
 /// 管理剪贴板面板的显示、键盘操作
 @MainActor
 final class ClipboardPanelController {
-    private let model: ClipboardPanelModel
+    let model: ClipboardPanelModel
     private var panel: FloatingPanel?
     private var keyMonitor: Any?
 
@@ -251,6 +268,7 @@ final class ClipboardPanelController {
 
     private func show() {
         model.query = ""
+        model.category = .all
         model.selectedID = nil
         model.reload()
         let p = panel ?? makePanel()
@@ -283,7 +301,7 @@ final class ClipboardPanelController {
     }
 
     /// 处理了返回 true（吞掉这个按键）
-    private func handle(_ event: NSEvent) -> Bool {
+    func handle(_ event: NSEvent) -> Bool {
         // 输入法正在拼字时（拼音搜索），回车 / esc / 方向键都交给输入法
         if let tv = panel?.firstResponder as? NSTextView, tv.hasMarkedText() { return false }
         let cmd = event.modifierFlags.contains(.command)
@@ -291,6 +309,9 @@ final class ClipboardPanelController {
         case 53: panel?.close(); return true // esc
         case 125: model.move(1); return true // ↓
         case 126: model.move(-1); return true // ↑
+        case 48 where !cmd: // Tab / ⇧Tab
+            model.category = model.category.next(event.modifierFlags.contains(.shift) ? -1 : 1)
+            return true
         case 36, 76: // ↩
             if let item = model.selected { paste(item) }
             return true

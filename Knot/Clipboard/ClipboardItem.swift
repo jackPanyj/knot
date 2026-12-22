@@ -28,4 +28,44 @@ struct ClipboardItem: Identifiable, Equatable, Sendable {
     var createdAt: Date
     var lastUsedAt: Date
     var pinned: Bool
+
+    var category: ClipboardCategory {
+        switch kind {
+        case .image: .image
+        case .files: .files
+        case .text, .richText: ClipboardCategory.isLink(text) ? .link : .text
+        }
+    }
+}
+
+/// 剪贴板面板里按类型过滤
+enum ClipboardCategory: CaseIterable, Sendable {
+    case all, text, link, image, files
+
+    var title: String {
+        switch self {
+        case .all: String(localized: "全部")
+        case .text: String(localized: "文字")
+        case .link: String(localized: "链接")
+        case .image: String(localized: "图片")
+        case .files: String(localized: "文件")
+        }
+    }
+
+    /// 往后（1）或往前（-1）换一个，到头绕回来
+    func next(_ delta: Int) -> ClipboardCategory {
+        let all = Self.allCases, n = all.count
+        return all[((all.firstIndex(of: self)! + delta) % n + n) % n]
+    }
+
+    /// 比这更长的不当网址看（过滤时每条都要判断一次，别为超长文字费时间）
+    static let maxLinkBytes = 8192
+
+    /// 整条就是一个网址
+    static func isLink(_ text: String) -> Bool {
+        guard text.utf8.count <= maxLinkBytes else { return false }
+        let t = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !t.contains(where: \.isWhitespace), let url = URL(string: t), let scheme = url.scheme?.lowercased() else { return false }
+        return ["http", "https"].contains(scheme) && url.host?.isEmpty == false
+    }
 }

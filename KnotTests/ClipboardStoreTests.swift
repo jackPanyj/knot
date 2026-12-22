@@ -97,10 +97,10 @@ struct ClipboardStoreTests {
 /// 剪贴板列表里整条是网址的显示链接图标
 struct ClipboardLinkIconTests {
     @Test func detectsLinks() {
-        #expect(ClipboardPanelView.isLink("https://github.com/jackPanyj/knot"))
-        #expect(ClipboardPanelView.isLink("  http://a.com/x?y=1\n"))
-        #expect(!ClipboardPanelView.isLink("看这个 https://a.com"))
-        #expect(!ClipboardPanelView.isLink("knot://scan-qr"))
-        #expect(!ClipboardPanelView.isLink("hello"))
+        #expect(ClipboardCategory.isLink("https://github.com/jackPanyj/knot"))
+        #expect(ClipboardCategory.isLink("  http://a.com/x?y=1\n"))
+        #expect(!ClipboardCategory.isLink("看这个 https://a.com"))
+        #expect(!ClipboardCategory.isLink("knot://scan-qr"))
+        #expect(!ClipboardCategory.isLink("hello"))
     }
 }

@@ -25,6 +25,14 @@ final class ClipboardStore {
           createdAt REAL NOT NULL, lastUsedAt REAL NOT NULL, pinned INTEGER NOT NULL DEFAULT 0);
         CREATE INDEX IF NOT EXISTS idx_order ON items(pinned, lastUsedAt);
         """)
+        // 查询里直接用 isLink 判断，过滤结果和列表图标才一致
+        sqlite3_create_function_v2(db, "is_link", 1, SQLITE_UTF8 | SQLITE_DETERMINISTIC, nil, { ctx, _, argv in
+            var hit = false
+            if let v = argv?[0], sqlite3_value_bytes(v) <= ClipboardCategory.maxLinkBytes, let c = sqlite3_value_text(v) {
+                hit = ClipboardCategory.isLink(String(cString: c))
+            }
+            sqlite3_result_int(ctx, hit ? 1 : 0)
+        }, nil, nil, nil)
     }
 
     deinit { sqlite3_close(db) }
@@ -78,13 +86,25 @@ final class ClipboardStore {
                              createdAt: now, lastUsedAt: now, pinned: false)
     }
 
-    /// 钉住的在前，其余按最近使用排序；query 为空时返回全部
-    func items(matching query: String, limit: Int) throws -> [ClipboardItem] {
+    /// 钉住的在前，其余按最近使用排序；query 为空时不按文字筛。先按类型过滤再取前 limit 条
+    func items(matching query: String, category: ClipboardCategory = .all, limit: Int) throws -> [ClipboardItem] {
+        var conditions: [String] = []
+        var args: [Any?] = []
+        switch category {
+        case .all: break
+        case .text: conditions.append("kind IN ('text', 'richText') AND NOT is_link(text)")
+        case .link: conditions.append("kind IN ('text', 'richText') AND is_link(text)")
+        case .image: conditions.append("kind = 'image'")
+        case .files: conditions.append("kind = 'files'")
+        }
         let q = query.trimmingCharacters(in: .whitespaces)
-        if q.isEmpty { return try fetch("", [], limit: limit) }
-        let escaped = q.replacingOccurrences(of: "\\", with: "\\\\")
-            .replacingOccurrences(of: "%", with: "\\%").replacingOccurrences(of: "_", with: "\\_")
-        return try fetch("WHERE text LIKE ? ESCAPE '\\' COLLATE NOCASE", ["%\(escaped)%"], limit: limit)
+        if !q.isEmpty {
+            let escaped = q.replacingOccurrences(of: "\\", with: "\\\\")
+                .replacingOccurrences(of: "%", with: "\\%").replacingOccurrences(of: "_", with: "\\_")
+            conditions.append("text LIKE ? ESCAPE '\\' COLLATE NOCASE")
+            args.append("%\(escaped)%")
+        }
+        return try fetch(conditions.isEmpty ? "" : "WHERE " + conditions.joined(separator: " AND "), args, limit: limit)
     }
 
     func touch(_ id: Int64, now: Date = Date()) throws {

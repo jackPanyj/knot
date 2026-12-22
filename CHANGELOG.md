@@ -8,6 +8,8 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 
 ### 新功能 · New
 
+- 剪贴板历史可以按类型过滤：全部、文字、链接、图片、文件，点一下或按 Tab 切换，能和搜索一起用 · Clipboard history can be filtered by type: all, text, links, images or files. Click or press Tab to switch; works together with search
+
 ### 改进 · Improved
 
 ### 修复 · Fixed
