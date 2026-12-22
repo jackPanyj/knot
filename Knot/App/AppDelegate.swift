@@ -468,7 +468,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     : String(localized: "\(error.localizedDescription)\n\n需要在 系统设置 → 隐私与安全性 → 屏幕与系统录音 里允许 Knot。")
                 NSApp.activate()
                 startingRecording = false
-                alert.runModal()
+                await ModalAlert.show(alert)
             }
         }
     }
@@ -533,9 +533,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let style = CaptureStyle(shadow: settings.captureRegionShadow, corner: settings.captureCorner, background: settings.captureBackground)
         switch result.action {
         case .copy:
-            CaptureExporter.copy(ImageStyler.output(result.image, scale: scale, isWindow: result.windowID != nil, style: style), scale: scale)
+            CaptureExporter.copy(ImageStyler.output(result.image, scale: scale, isWindow: result.windowID != nil,
+                                                            windowShadow: settings.captureWindowShadow, style: style), scale: scale)
         case .save:
-            let image = ImageStyler.output(result.image, scale: scale, isWindow: result.windowID != nil, style: style)
+            let image = ImageStyler.output(result.image, scale: scale, isWindow: result.windowID != nil,
+                                           windowShadow: settings.captureWindowShadow, style: style)
             do {
                 _ = try CaptureExporter.save(image, to: settings.saveDirectory, at: Date(), scale: scale)
             } catch {
@@ -597,6 +599,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         openRoute = { [weak launcher] in launcher?.open($0) }
         closeLauncher = { [weak launcher] in launcher?.close() }
         // 钉到桌面的卡：点一下打开启动器并进详情页
+        // 钉住的卡启动时就要画，不能等第一次打开启动器才知道放大多少
+        UIScale.factor = settings.launcherSize.scale
         pinned = PinnedWidgets(settings: settings, store: store, open: { [weak launcher] route in
             launcher?.show()
             launcher?.open(route)
@@ -657,7 +661,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         launcher.onHide = { store.disappear() }
         widgetStore = store
         self.launcher = launcher
-        settings.$launcherSize.sink { [weak launcher] in launcher?.size = $0 }.store(in: &observers)
+        settings.$launcherSize.sink { [weak launcher] in UIScale.factor = $0.scale; launcher?.size = $0 }.store(in: &observers)
         setHandler(.launcher) { launcher.toggle() }
     }
 
@@ -680,6 +684,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             guard let action = KnotURL.action(url) else { knotLog("url: unknown \(url.host ?? "")"); continue }
             knotLog("url: \(url.host ?? "")")
             switch action {
+            // 网址（可能是网页里的链接）只能开始录，不能把正在录的停掉
+            case .hotkey(.record) where recorder.isRecording || countdown != nil: knotLog("url: already recording")
             case .hotkey(let a): handlers[a]?()
             case .captions: captions.toggle()
             case .convert(let files): ConvertPanel.shared.show(files: files)

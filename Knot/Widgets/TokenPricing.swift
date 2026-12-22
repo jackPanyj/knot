@@ -2,8 +2,11 @@ import Foundation
 
 /// 按官方 API 标价估算「这些 token 相当于 API 多少钱」（美元）。订阅不按这个收费，只是给个参照。
 /// 价格抄自 Anthropic（platform.claude.com/docs/en/about-claude/pricing）和
-/// OpenAI（developers.openai.com/api/docs/pricing）的标准档，2026-12-17；调价了要跟着改。
+/// OpenAI（developers.openai.com/api/docs/pricing）的标准档，2026-12-22；调价或加了新模型要跟着改，并把 revision 加 1。
 enum TokenPricing {
+    /// 价格表改过几次：存档里的金额是按旧表算的就重算一遍
+    static let revision = 2
+
     /// 一条回复（一次请求）用了多少。input 是没走缓存的那部分
     struct Usage: Equatable, Sendable {
         var input = 0
@@ -29,11 +32,13 @@ enum TokenPricing {
         "claude-fable-5-2": .init(input: 8, output: 40, write5m: 10, write1h: 16, read: 0.20),
         "claude-fable-5-1": .init(input: 10, output: 50, write5m: 12.5, write1h: 20, read: 0.25),
         "claude-fable-5": .init(input: 10, output: 50, write5m: 12.5, write1h: 20, read: 1),
+        "claude-opus-5-6": .init(input: 4, output: 20, write5m: 5, write1h: 8, read: 0.20),
         "claude-opus-5-5": .init(input: 4, output: 20, write5m: 5, write1h: 8, read: 0.20),
         "claude-opus-5": .init(input: 5, output: 25, write5m: 6.25, write1h: 10, read: 0.50),
         "claude-opus-4-8": .init(input: 5, output: 25, write5m: 6.25, write1h: 10, read: 0.50),
         "claude-opus-4-7": .init(input: 5, output: 25, write5m: 6.25, write1h: 10, read: 0.50),
         "claude-opus-4-6": .init(input: 5, output: 25, write5m: 6.25, write1h: 10, read: 0.50),
+        "claude-sonnet-5-6": .init(input: 2, output: 10, write5m: 2.5, write1h: 4, read: 0.10),
         "claude-sonnet-5-5": .init(input: 2, output: 10, write5m: 2.5, write1h: 4, read: 0.10),
         "claude-sonnet-5": .init(input: 2, output: 10, write5m: 2.5, write1h: 4, read: 0.20),
         "claude-sonnet-4-6": .init(input: 3, output: 15, write5m: 3.75, write1h: 6, read: 0.30),
@@ -58,11 +63,18 @@ enum TokenPricing {
         .init(input: i, output: o, write5m: w, write1h: w, read: r, longAbove: 272_000, long: [l[0], l[1], l[2], l[2], l[3]])
     }
 
-    /// 模型名按最长前缀找价格（带后缀的变体也能对上）；找不到返回 nil
+    /// 模型名按最长前缀找价格（带日期、[1m] 这类后缀的变体也能对上）；找不到返回 nil。
+    /// 后面跟的是小版本号（claude-opus-5 → claude-opus-5-9）说明是还没收录的新模型，不能按老型号的价算
     static func rate(for model: String) -> Rate? {
         let m = model.lowercased()
         let table = m.hasPrefix("claude") ? claude : codex
-        return table.keys.filter { m == $0 || m.hasPrefix($0 + "-") || m.hasPrefix($0 + "[") }
+        func isVariant(_ key: String) -> Bool {
+            if m == key || m.hasPrefix(key + "[") { return true }
+            guard m.hasPrefix(key + "-") else { return false }
+            let next = m.dropFirst(key.count + 1).prefix { $0 != "-" && $0 != "[" }
+            return !(next.allSatisfy(\.isNumber) && next.count < 6)
+        }
+        return table.keys.filter(isVariant)
             .max { $0.count < $1.count }.flatMap { table[$0] }
     }
 

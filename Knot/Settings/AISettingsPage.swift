@@ -41,7 +41,7 @@ struct AISettingsPage: View {
             }
             if let i = settings.aiProviders.firstIndex(where: { $0.id == selection }) {
                 Section(settings.aiProviders[i].name) {
-                    ProviderEditor(provider: $settings.aiProviders[i], remove: remove)
+                    ProviderEditor(provider: $settings.aiProviders[i], update: settings.updateProvider, remove: remove)
                 }
             }
         }
@@ -94,7 +94,10 @@ struct ServiceListRow: View {
 
 private struct ProviderEditor: View {
     @Binding var provider: AIProvider
+    var update: (UUID, (inout AIProvider) -> Void) -> Void
     var remove: () -> Void
+    /// 现在显示的是哪个服务。请求回来时用它判断换没换，不能读 provider（服务删掉后再读会越界崩溃）
+    @State private var shownID: UUID?
     @State private var key = ""
     @State private var keyField = SecretField()
     @State private var modelsText = ""
@@ -147,7 +150,9 @@ private struct ProviderEditor: View {
     private func load() {
         key = keyField.load { try Keychain.read(account: provider.id.uuidString) }
         modelsText = AIProvider.text(fromModels: provider.models)
+        shownID = provider.id
         status = nil
+        busy = false
     }
 
     private func fetch() {
@@ -156,10 +161,14 @@ private struct ProviderEditor: View {
         Task {
             do {
                 let ms = try await AIClient.fetchModels(provider: p)
-                provider.models = ms
+                update(p.id) { $0.models = ms }
+                guard shownID == p.id else { return }
                 modelsText = AIProvider.text(fromModels: ms)
                 status = String(localized: "取到 \(ms.count) 个模型")
-            } catch { status = String(localized: "获取失败：\(error.localizedDescription)") }
+            } catch {
+                guard shownID == p.id else { return }
+                status = String(localized: "获取失败：\(error.localizedDescription)")
+            }
             busy = false
         }
     }
@@ -171,9 +180,13 @@ private struct ProviderEditor: View {
             do {
                 var last = ""
                 for try await s in AIClient.stream(provider: p, model: model, system: "Reply with one short word.", text: "ping") { last = s }
+                guard shownID == p.id else { return }
                 let secs = String(format: "%.1f", Date().timeIntervalSince(start))
                 status = String(localized: "✓ \(model) 可用，\(secs) 秒：\(String(last.prefix(20)))")
-            } catch { status = "✗ \(error.localizedDescription)" }
+            } catch {
+                guard shownID == p.id else { return }
+                status = "✗ \(error.localizedDescription)"
+            }
             busy = false
         }
     }

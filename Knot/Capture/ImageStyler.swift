@@ -81,14 +81,30 @@ enum ImageStyler {
         return ctx.makeImage() ?? image
     }
 
-    /// 复制 / 保存时的最终样子。单击选的窗口自带系统圆角和（可选的）窗口阴影，只处理背景；框选区域按设置加阴影、圆角
-    static func output(_ image: CGImage, scale: CGFloat, isWindow: Bool, style: CaptureStyle) -> CGImage {
+    /// 复制 / 保存时的最终样子。单击选的窗口自带系统圆角，按设置在四周加上窗口阴影、处理背景；框选区域按设置加阴影、圆角
+    static func output(_ image: CGImage, scale: CGFloat, isWindow: Bool, windowShadow: Bool = false, style: CaptureStyle) -> CGImage {
         guard isWindow else { return decorate(image, scale: scale, style: style) }
+        if windowShadow { return addWindowShadow(image, scale: scale, background: style.background) }
         guard style.background == .white, image.alphaInfo != .none, image.alphaInfo != .noneSkipLast, image.alphaInfo != .noneSkipFirst,
               let ctx = context(CGSize(width: image.width, height: image.height)) else { return image }
         ctx.setFillColor(CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 1))
         ctx.fill(CGRect(x: 0, y: 0, width: image.width, height: image.height))
         ctx.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        return ctx.makeImage() ?? image
+    }
+
+    /// 按窗口本来的轮廓（系统圆角）加阴影：画布往外扩，窗口本身不缩
+    private static func addWindowShadow(_ image: CGImage, scale: CGFloat, background: CaptureBackground) -> CGImage {
+        let margin = (shadowMargin * scale).rounded()
+        let canvas = CGSize(width: CGFloat(image.width) + margin * 2, height: CGFloat(image.height) + margin * 2)
+        guard let ctx = context(canvas) else { return image }
+        if background == .white {
+            ctx.setFillColor(CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 1))
+            ctx.fill(CGRect(origin: .zero, size: canvas))
+        }
+        ctx.setShadow(offset: CGSize(width: 0, height: -shadowOffsetY * scale), blur: shadowBlur * scale,
+                      color: CGColor(srgbRed: 0, green: 0, blue: 0, alpha: 0.35))
+        ctx.draw(image, in: CGRect(x: margin, y: margin, width: CGFloat(image.width), height: CGFloat(image.height)))
         return ctx.makeImage() ?? image
     }
 

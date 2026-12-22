@@ -566,6 +566,8 @@ final class TodayTokenCounter: @unchecked Sendable {
         var days: [String: Day] = [:]
         /// yyyy-MM-dd → 那天算过的 Claude 回复（消息 id＋请求 id 的哈希），去重用
         var seen: [String: Set<UInt64>] = [:]
+        /// 金额是按哪一版价格表算的（TokenPricing.revision）；老存档没有这一项
+        var pricing: Int? = nil
     }
 
     private let store: URL?
@@ -597,11 +599,25 @@ final class TodayTokenCounter: @unchecked Sendable {
     func count(claude: [URL], codex: [URL], now: Date, calendar: Calendar = .current) -> [String: AIQuota.TokenStats] {
         lock.lock(); defer { lock.unlock() }
         var l = ledger ?? load()
+        // 换过价格表：金额按新价重算，要把还在的记录重读一遍
+        var old: Ledger?
+        if l.pricing != TokenPricing.revision {
+            if !l.days.isEmpty { old = l; l = Ledger() }
+            l.pricing = TokenPricing.revision
+        }
         let from = Self.weekStart(now, calendar: calendar)
         let keep = Set((0..<7).compactMap { calendar.date(byAdding: .day, value: -$0, to: calendar.startOfDay(for: now)) }.map { Self.dayKey($0, calendar) })
         var changed = false
         for url in claude { changed = advance(url, codex: false, from: from, calendar: calendar, ledger: &l) || changed }
         for url in codex { changed = advance(url, codex: true, from: from, calendar: calendar, ledger: &l) || changed }
+        // 重读出来的比存档少，说明那天有记录文件已经删了：那一天整个用旧数
+        for (day, was) in old?.days ?? [:] {
+            var d = l.days[day] ?? Ledger.Day()
+            if d.claude.tokens < was.claude.tokens { d.claude = was.claude; l.seen[day, default: []].formUnion(old?.seen[day] ?? []) }
+            if d.codex.tokens < was.codex.tokens { d.codex = was.codex }
+            l.days[day] = d
+            changed = true
+        }
         // 7 天以前的、已经不在列表里的文件（7 天没改过）不再留
         let live = Set((claude + codex).map(\.path))
         let before = (l.days.count, l.seen.count, l.files.count)

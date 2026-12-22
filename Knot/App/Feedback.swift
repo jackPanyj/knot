@@ -173,6 +173,9 @@ enum FeedbackController {
         settings.lastCrashSeen = newest ?? settings.lastCrashSeen ?? Date()
         guard prompt else { return }
         knotLog("found crash report from last run", level: "warn")
-        DispatchQueue.main.asyncAfter(deadline: .now() + 3) { show(crashed: true) }
+        Task {
+            try? await Task.sleep(for: .seconds(3))
+            await ModalAlert.run { show(crashed: true) }
+        }
     }
 }

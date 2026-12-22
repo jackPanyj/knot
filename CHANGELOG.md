@@ -21,6 +21,17 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 - 双语字幕还在准备时就关掉，不会再在关掉之后开始听声音；声音采集中断后会自动重开 · Closing bilingual captions while they are still preparing no longer starts listening afterwards, and captions restart by themselves if audio capture is interrupted
 - 新安装的 Knot，启动器快捷键是 ⌥空格，不再占用聚焦搜索的 ⌘空格 · Fresh installs use ⌥Space for the launcher instead of taking Spotlight's ⌘Space
 - Knot 没打开时，`knot capture`、`knot record` 等命令会先启动 Knot 再执行 · `knot capture`, `knot record` and similar commands now work when Knot isn't running yet
+- AI 用量的金额按 Opus 5.6、Sonnet 5.6 的价格算（之前套了老型号的价，偏高），最近 7 天会自动重算 · AI usage cost now uses Opus 5.6 and Sonnet 5.6 prices instead of an older model's; the last 7 days are recalculated
+- 启动器：`yinyue` 能搜到「音乐」、`chongqi` 能搜到「重启」；`$100 to cny`、`100 krw` 能换算了；往下选好以后，选中项不会再跳回第一行 · Launcher: Chinese names with multi-reading characters can be found by either pinyin, `$100 to cny` and `100 krw` convert, and your selection no longer jumps back to the first row
+- 钉在桌面的卡片：重启后大小正确，改尺寸马上生效；番茄钟点一下开始 / 暂停，右键可跳过、停止；拔掉显示器后卡片会回到看得见的地方 · Pinned cards: correct size after a restart, size changes apply at once, clicking the pomodoro starts or pauses it (right-click to skip or stop), and cards return on screen when a display is unplugged
+- 视频转 GIF 时画面不再提前出现；压缩动图会保留全部帧 · Video to GIF no longer shows frames too early, and compressing an animated GIF keeps every frame
+- 截图带窗口阴影时，窗口不再被缩小、变糊 · Window screenshots with a shadow are no longer shrunk
+- 用脚本打开 App、摆窗口时，对方 App 没反应也不会卡住 Knot · Opening apps and placing windows from scripts no longer freezes Knot when the other app is slow
+- 点展开的菜单栏图标时，点到菜单栏最上沿或靠下的位置不会再被收回去 · Clicking revealed menu bar icons near the top or bottom edge no longer hides them
+- 双语字幕不再偶尔多出半个英文单词 · Bilingual captions no longer show stray half words
+- 提示窗口开着时，录屏、字幕、番茄钟照常进行 · Recording, captions and the pomodoro keep running while an alert is open
+- AI 额度卡片不再因为排行榜连不上而等很久 · The AI quota card no longer waits when the leaderboard is slow
+- 剪视频的窗口直接关掉后，视频不会在后台继续播放 · Closing the trim window stops the video
 - 双语字幕关掉后、番茄钟计时期间，Knot 不再在后台一直占用约 20% 的 CPU；录屏时的红点也更省电 · Knot no longer uses about 20% CPU in the background after closing bilingual captions or while a pomodoro is running; the recording indicator is lighter too
 - Caps Lock 当 Hyper 键更稳：按键监听改到单独的线程，Knot 忙着挪窗口时连按 Hyper 组合不再没反应、响一声；唤醒后改键丢了会自动补上 · Caps Lock Hyper key is more reliable: the key listener runs on its own thread, so quick Hyper combos no longer fail with a beep while Knot is busy placing windows, and the Caps Lock mapping is restored after wake
 

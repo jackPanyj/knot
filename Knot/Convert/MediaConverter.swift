@@ -121,11 +121,16 @@ enum MediaConverter {
             kCGImageSourceCreateThumbnailWithTransform: true,
             kCGImageSourceThumbnailMaxPixelSize: edge,
         ]
+        let out = outputURL(for: url, ext: ext)
+        // 动图、多页 TIFF：保持原格式时每一帧都要留着
+        if options.format == nil, type == srcType, [.gif, .png, .tiff].contains(type), CGImageSourceGetCount(src) > 1 {
+            try writeAllFrames(src, type: type, thumbOpts: thumbOpts, to: out)
+            return out
+        }
         guard var image = CGImageSourceCreateThumbnailAtIndex(src, 0, thumbOpts as CFDictionary) else { throw ConvertError.unreadable }
         // JPG 没有透明：铺白底，不然透明的地方会变黑
         if type == .jpeg, hasAlpha(image), let flat = flatten(image) { image = flat }
 
-        let out = outputURL(for: url, ext: ext)
         guard let dest = CGImageDestinationCreateWithURL(out as CFURL, type.identifier as CFString, 1, nil) else { throw ConvertError.cannotWrite }
         var destOpts: [CFString: Any] = [:]
         if type != .png { destOpts[kCGImageDestinationLossyCompressionQuality] = min(max(options.quality, 0.05), 1) }
@@ -135,6 +140,29 @@ enum MediaConverter {
             throw ConvertError.cannotWrite
         }
         return out
+    }
+
+    /// 逐帧缩放再写回去，带上每帧停多久、循环几次
+    private static func writeAllFrames(_ src: CGImageSource, type: UTType, thumbOpts: [CFString: Any], to out: URL) throws {
+        let count = CGImageSourceGetCount(src)
+        guard let dest = CGImageDestinationCreateWithURL(out as CFURL, type.identifier as CFString, count, nil) else { throw ConvertError.cannotWrite }
+        let animation: CFString? = type == .gif ? kCGImagePropertyGIFDictionary : type == .png ? kCGImagePropertyPNGDictionary : nil
+        func animationProps(_ props: CFDictionary?) -> CFDictionary? {
+            guard let animation, let d = (props as? [CFString: Any])?[animation] else { return nil }
+            return [animation: d] as CFDictionary
+        }
+        if let p = animationProps(CGImageSourceCopyProperties(src, nil)) { CGImageDestinationSetProperties(dest, p) }
+        var ok = true
+        for i in 0..<count where ok {
+            autoreleasepool {
+                guard let frame = CGImageSourceCreateThumbnailAtIndex(src, i, thumbOpts as CFDictionary) else { ok = false; return }
+                CGImageDestinationAddImage(dest, frame, animationProps(CGImageSourceCopyPropertiesAtIndex(src, i, nil)))
+            }
+        }
+        guard ok, CGImageDestinationFinalize(dest) else {
+            try? FileManager.default.removeItem(at: out)
+            throw ok ? ConvertError.cannotWrite : ConvertError.unreadable
+        }
     }
 
     private static func hasAlpha(_ image: CGImage) -> Bool {
@@ -371,16 +399,17 @@ enum MediaConverter {
         let space = CGColorSpace(name: CGColorSpace.sRGB)!
         var last: CGImage?
         var next = 0
-        // 合成器按帧率出帧；每个目标时间取它之前最近的一帧，帧数和创建时说的一致
+        // 每个目标时间取它之前最近的一帧，帧数和创建时说的一致。画面不变时录屏好几秒才有一帧，
+        // 所以新的一帧来了，先用上一帧补齐中间的时间
         while next < times.count, let sample = vOut.copyNextSampleBuffer() {
             try Task.checkCancellation()
             guard let pb = CMSampleBufferGetImageBuffer(sample) else { continue }
             let t = (CMSampleBufferGetPresentationTimeStamp(sample) - range.start).seconds
-            if let img = scaled(pb, w: w, h: h, space: space) { last = img }
-            while next < times.count, times[next] <= t + 0.5 / Double(fps), let frame = last {
+            while next < times.count, times[next] < t - 0.001, let frame = last {
                 CGImageDestinationAddImage(dest, frame, frameProps)
                 next += 1
             }
+            if let img = scaled(pb, w: w, h: h, space: space) { last = img }
         }
         reader.cancelReading()
         if let frame = last { while next < times.count { CGImageDestinationAddImage(dest, frame, frameProps); next += 1 } }

@@ -162,13 +162,21 @@ final class MenuBarHider: NSObject {
 
     /// p 在不在某块屏的菜单栏里（全局坐标，左下原点）
     nonisolated static func isInMenuBar(_ p: CGPoint, screen: CGRect, thickness: CGFloat) -> Bool {
-        screen.contains(p) && p.y >= screen.maxY - thickness
+        // 鼠标顶到最上沿时 y 正好等于 maxY，CGRect.contains 不算在内
+        p.x >= screen.minX && p.x < screen.maxX && p.y <= screen.maxY && p.y >= screen.maxY - thickness
+    }
+
+    /// 菜单栏实际多高：刘海屏比 NSStatusBar 报的 24 点高一截；自动隐藏菜单栏时 visibleFrame 顶到头，就看刘海高度
+    nonisolated static func menuBarHeight(frame: CGRect, visible: CGRect, safeTop: CGFloat, thickness: CGFloat) -> CGFloat {
+        max(thickness, frame.maxY - visible.maxY, safeTop)
     }
 
     private static func mouseInMenuBar() -> Bool {
         let p = NSEvent.mouseLocation
-        let thickness = NSStatusBar.system.thickness
-        return NSScreen.screens.contains { isInMenuBar(p, screen: $0.frame, thickness: thickness) }
+        return NSScreen.screens.contains {
+            isInMenuBar(p, screen: $0.frame, thickness: menuBarHeight(frame: $0.frame, visible: $0.visibleFrame, safeTop: $0.safeAreaInsets.top,
+                                                                      thickness: NSStatusBar.system.thickness))
+        }
     }
 
     private func restartRehide() {

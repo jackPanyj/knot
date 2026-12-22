@@ -22,13 +22,13 @@ final class CameraQRScanner: NSObject, NSWindowDelegate {
         current?.window?.close()
         switch AVCaptureDevice.authorizationStatus(for: .video) {
         case .authorized: break
-        case .notDetermined: guard await AVCaptureDevice.requestAccess(for: .video) else { return denied() }
-        default: return denied()
+        case .notDetermined: guard await AVCaptureDevice.requestAccess(for: .video) else { return await denied() }
+        default: return await denied()
         }
         guard let device = AVCaptureDevice.default(for: .video), let input = try? AVCaptureDeviceInput(device: device) else {
             let a = NSAlert()
             a.messageText = String(localized: "没有找到摄像头")
-            a.runModal()
+            await ModalAlert.show(a)
             return
         }
         let s = CameraQRScanner()
@@ -37,13 +37,13 @@ final class CameraQRScanner: NSObject, NSWindowDelegate {
         current = s
     }
 
-    private static func denied() {
+    private static func denied() async {
         let a = NSAlert()
         a.messageText = String(localized: "Knot 没有摄像头权限")
         a.informativeText = String(localized: "到「系统设置 → 隐私与安全性 → 摄像头」里打开 Knot。")
         a.addButton(withTitle: String(localized: "打开系统设置"))
         a.addButton(withTitle: String(localized: "取消"))
-        if a.runModal() == .alertFirstButtonReturn,
+        if await ModalAlert.show(a) == .alertFirstButtonReturn,
            let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Camera") {
             NSWorkspace.shared.open(url)
         }

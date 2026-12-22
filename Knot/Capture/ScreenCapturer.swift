@@ -55,7 +55,7 @@ enum ScreenCapturer {
     }
 
     /// 单独截一个窗口（不受遮挡影响），shadow 决定要不要窗口阴影
-    static func captureWindow(_ id: CGWindowID, shadow: Bool, scale: CGFloat) async throws -> CGImage {
+    static func captureWindow(_ id: CGWindowID, scale: CGFloat) async throws -> CGImage {
         let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
         guard let window = content.windows.first(where: { $0.windowID == id }) else { throw CaptureError.windowNotFound }
         let filter = SCContentFilter(desktopIndependentWindow: window)
@@ -63,7 +63,8 @@ enum ScreenCapturer {
         config.width = Int(window.frame.width * scale)
         config.height = Int(window.frame.height * scale)
         config.showsCursor = false
-        config.ignoreShadowsSingleWindow = !shadow
+        // 要阴影也不在这里带：系统会把窗口连阴影一起缩进同样大的图里，窗口就变小、发糊了；导出时再加
+        config.ignoreShadowsSingleWindow = true
         config.captureResolution = .best
         return try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: config)
     }

@@ -42,8 +42,7 @@ enum ToolCommands {
                                        aliases: ["防休眠", "不休眠", "不锁屏", "防止休眠", "咖啡因", "caffeinate", "awake", "keep awake", "amphetamine", "no sleep"])
 
     static let pomodoro = ToolCommand(id: "pomodoro", title: String(localized: "番茄钟"), subtitle: String(localized: "专注 25 分钟、休息 5 分钟；停着时开始，在跑时暂停，暂停时继续"), icon: "timer",
-                                      // 系统把「茄」读成 jia（茄克），自动生成的拼音是 fanjiazhong，所以手动补上正确的拼音
-                                      aliases: ["番茄", "番茄工作法", "专注", "专注模式", "计时", "倒计时", "fanqie", "fanqiezhong", "fqz",
+                                      aliases: ["番茄", "番茄工作法", "专注", "专注模式", "计时", "倒计时",
                                                 "pomodoro", "tomato", "focus", "timer"])
 
     static let meetingCaptions = ToolCommand(id: "meetingCaptions", title: String(localized: "双语字幕"), subtitle: String(localized: "把电脑里播放的英文或中文实时转成中英字幕；开着时再选一次就关"), icon: "captions.bubble",

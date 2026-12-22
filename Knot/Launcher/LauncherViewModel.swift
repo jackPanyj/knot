@@ -74,8 +74,8 @@ final class LauncherViewModel: ObservableObject {
     @Published var notice: String?
     /// 各功能当前的快捷键（命令 id → 显示文字），每次打开启动器时刷新
     @Published var commandHotkeys: [String: String] = [:]
-    var apps: [AppEntry] { didSet { recompute() } }
-    var rates: CurrencyRates? { didSet { recompute() } }
+    var apps: [AppEntry] { didSet { refresh() } }
+    var rates: CurrencyRates? { didSet { refresh() } }
     var usage: UsageStore
     private let now: () -> Date
     /// 按文件名搜文件（Spotlight）；结果晚到，回调里带上当时的查询
@@ -100,6 +100,13 @@ final class LauncherViewModel: ObservableObject {
         self.apps = apps
         self.usage = usage
         self.now = now
+    }
+
+    /// 数据晚到（汇率、App 列表）时重算：已经往下选了，就还停在那一项上
+    private func refresh() {
+        let keep = selection > 0 ? selected?.id : nil
+        recompute()
+        if let keep, let i = items.firstIndex(where: { $0.id == keep }) { selection = i }
     }
 
     private func recompute() {

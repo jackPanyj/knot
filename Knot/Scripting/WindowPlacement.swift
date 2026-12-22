@@ -47,21 +47,20 @@ enum WindowPlacement {
     }
 }
 
-/// 用辅助功能接口找窗口、挪窗口
-@MainActor
+/// 用辅助功能接口找窗口、挪窗口。每个调用都要等对方 App 回应，所以都在自己的队列上做，不占主线程
 enum WindowMover {
-    /// 等别的 App 回应辅助功能接口的上限（系统默认 6 秒）。刚启动、正忙的 App 回应很慢，
-    /// 这些调用在主线程上，等久了整个 Knot 跟着卡
-    nonisolated static let messagingTimeout: Float = 1
+    static let queue = DispatchQueue(label: "knot.window-mover", qos: .userInitiated)
+
+    /// 等别的 App 回应辅助功能接口的上限（系统默认 6 秒）。刚启动、正忙的 App 回应很慢
+    static let messagingTimeout: Float = 1
     /// 当前最前面那个 App 的焦点窗口摆到指定位置
-    static func moveFrontmost(_ p: ScriptPlacement) {
+    @MainActor static func moveFrontmost(_ p: ScriptPlacement) {
         guard Permissions.accessibility else {
             knotLog("script: moveWindow needs accessibility permission", level: "error")
             return
         }
-        guard let app = NSWorkspace.shared.frontmostApplication, let window = mainWindow(of: app.processIdentifier),
-              let target = WindowPlacement.target(p) else { return }
-        place(window, at: target)
+        guard let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier, let target = WindowPlacement.target(p) else { return }
+        queue.async { if let window = mainWindow(of: pid) { place(window, at: target) } }
     }
 
     static func mainWindow(of pid: pid_t) -> AXUIElement? {
@@ -70,7 +69,9 @@ enum WindowMover {
         AXUIElementSetMessagingTimeout(app, messagingTimeout)
         for attribute in [kAXFocusedWindowAttribute, kAXMainWindowAttribute] {
             var value: CFTypeRef?
-            if AXUIElementCopyAttributeValue(app, attribute as CFString, &value) == .success, let value,
+            let r = AXUIElementCopyAttributeValue(app, attribute as CFString, &value)
+            if r == .cannotComplete { return nil }   // 对方没回应：后面几个问了也一样要等满
+            if r == .success, let value,
                CFGetTypeID(value) == AXUIElementGetTypeID() {
                 return (value as! AXUIElement)
             }
@@ -88,7 +89,7 @@ enum WindowMover {
         AXUIElementSetMessagingTimeout(window, messagingTimeout)
         var origin = rect.origin, size = rect.size
         guard let pos = AXValueCreate(.cgPoint, &origin), let sz = AXValueCreate(.cgSize, &size) else { return }
-        AXUIElementSetAttributeValue(window, kAXPositionAttribute as CFString, pos)
+        if AXUIElementSetAttributeValue(window, kAXPositionAttribute as CFString, pos) == .cannotComplete { return }
         AXUIElementSetAttributeValue(window, kAXSizeAttribute as CFString, sz)
         AXUIElementSetAttributeValue(window, kAXPositionAttribute as CFString, pos)
     }
@@ -130,28 +131,37 @@ enum AppOpener {
         }
         // 已经有窗口：先摆再激活（反过来系统会先切到窗口原来所在的桌面）
         if let target, let bundleID = Bundle(url: url)?.bundleIdentifier,
-           let running = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).first,
-           let window = WindowMover.mainWindow(of: running.processIdentifier) {
-            WindowMover.place(window, at: target)
+           let pid = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).first?.processIdentifier {
+            WindowMover.queue.async {
+                if let window = WindowMover.mainWindow(of: pid) { WindowMover.place(window, at: target) }
+                DispatchQueue.main.async { launch(url, target: target) }
+            }
+        } else {
+            launch(url, target: target)
         }
+        return true
+    }
+
+    private static func launch(_ url: URL, target: CGRect?) {
         let config = NSWorkspace.OpenConfiguration()
         config.activates = true
         NSWorkspace.shared.openApplication(at: url, configuration: config) { opened, error in
             if let error { knotLog("script: open \(url.lastPathComponent) failed: \(error.localizedDescription)", level: "error") }
             guard let target, let pid = opened?.processIdentifier else { return }
-            Task { @MainActor in await waitAndPlace(pid: pid, at: target) }
+            // 刚启动或刚重新打开窗口：每 0.1 秒看一次，最多等 3 秒
+            Task.detached {
+                await retry(within: 3, every: 0.1) {
+                    guard let window = WindowMover.mainWindow(of: pid) else { return false }
+                    WindowMover.place(window, at: target)
+                    return true
+                }
+            }
         }
-        return true
     }
 
-    /// 刚启动或刚重新打开窗口：每 0.1 秒看一次，最多等 3 秒
-    private static func waitAndPlace(pid: pid_t, at target: CGRect) async {
-        for _ in 0..<30 {
-            if let window = WindowMover.mainWindow(of: pid) {
-                WindowMover.place(window, at: target)
-                return
-            }
-            try? await Task.sleep(for: .milliseconds(100))
-        }
+    /// 一直试到成功或到时间。按钟点算，不按次数：对方每次都回应很慢时，按次数会拖成几十秒
+    nonisolated static func retry(within limit: TimeInterval, every interval: TimeInterval, _ attempt: () -> Bool) async {
+        let deadline = Date().addingTimeInterval(limit)
+        while !attempt(), Date() < deadline { try? await Task.sleep(for: .seconds(interval)) }
     }
 }

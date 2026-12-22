@@ -3,6 +3,8 @@ import SwiftUI
 /// 番茄钟卡：圆环倒计时 + 这一段是什么 + 今天完成了几个；卡片上直接开始 / 暂停、跳过、停止
 struct PomodoroCard: View {
     @ObservedObject var pomodoro: Pomodoro
+    /// 钉在桌面上时点哪都是开始 / 暂停，跳过和停止在右键菜单里
+    @Environment(\.isPinnedCard) private var pinned
     @Environment(\.widgetFit) private var fit
 
     var body: some View {
@@ -50,7 +52,7 @@ struct PomodoroCard: View {
             CardButton(icon: pomodoro.isRunning ? "pause.fill" : "play.fill",
                        help: pomodoro.isRunning ? String(localized: "暂停") : pomodoro.state == .idle ? String(localized: "开始") : String(localized: "继续"),
                        prominent: true, tint: color) { pomodoro.toggle() }
-            if pomodoro.state != .idle {
+            if pomodoro.state != .idle, !pinned {
                 CardButton(icon: "forward.end.fill", help: pomodoro.phase == .focus ? String(localized: "跳过，直接休息") : String(localized: "跳过休息"),
                            prominent: false, tint: color) { pomodoro.skip() }
                 CardButton(icon: "stop.fill", help: String(localized: "停止"), prominent: false, tint: color) { pomodoro.stop() }

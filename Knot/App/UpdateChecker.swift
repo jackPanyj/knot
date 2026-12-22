@@ -107,18 +107,18 @@ final class UpdateManager {
             let r = try await UpdateChecker.fetchLatest()
             settings.lastUpdateCheck = Date()
             switch UpdateChecker.decide(r, current: UpdateChecker.currentVersion, skipped: manual ? nil : settings.skippedUpdateVersion) {
-            case .available: offer(r)
+            case .available: await offer(r)
             case .skipped: break
             case .upToDate:
-                if manual { info(String(localized: "已是最新版本"), String(localized: "当前版本 \(UpdateChecker.currentVersion)")) }
+                if manual { await info(String(localized: "已是最新版本"), String(localized: "当前版本 \(UpdateChecker.currentVersion)")) }
             }
         } catch {
             AppLog.shared.write("update check failed: \(error.localizedDescription)", level: "warn")
-            if manual { info(String(localized: "检查更新失败"), error.localizedDescription) }
+            if manual { await info(String(localized: "检查更新失败"), error.localizedDescription) }
         }
     }
 
-    private func offer(_ r: Release) {
+    private func offer(_ r: Release) async {
         NSApp.activate(ignoringOtherApps: true)
         let a = NSAlert()
         a.messageText = String(localized: "Knot \(r.version) 可以更新了")
@@ -127,7 +127,7 @@ final class UpdateManager {
         a.addButton(withTitle: String(localized: "下载"))
         a.addButton(withTitle: String(localized: "以后再说"))
         a.addButton(withTitle: String(localized: "跳过这个版本"))
-        switch a.runModal() {
+        switch await ModalAlert.show(a) {
         case .alertFirstButtonReturn: download(r)
         case .alertThirdButtonReturn: settings.skippedUpdateVersion = r.version
         default: break
@@ -157,11 +157,11 @@ final class UpdateManager {
         }
     }
 
-    private func info(_ title: String, _ text: String) {
+    private func info(_ title: String, _ text: String) async {
         NSApp.activate(ignoringOtherApps: true)
         let a = NSAlert()
         a.messageText = title
         a.informativeText = text
-        a.runModal()
+        await ModalAlert.show(a)
     }
 }

@@ -79,6 +79,11 @@ final class AppSettings: ObservableObject {
     @Published var knownPlugins: [String] { didSet { defaults.set(knownPlugins, forKey: "knownPlugins") } }
     /// 每张小组件选的尺寸（小 / 中 / 大），没设过的用默认
     @Published var widgetSizes: [String: String] { didSet { defaults.set(widgetSizes, forKey: "widgetSizes") } }
+    /// 按 id 改一个 AI 服务；已经删掉的就不管（网络请求回来时可能已经不在了）
+    func updateProvider(_ id: UUID, _ change: (inout AIProvider) -> Void) {
+        guard let i = aiProviders.firstIndex(where: { $0.id == id }) else { return }
+        change(&aiProviders[i])
+    }
     func widgetSize(_ id: String) -> WidgetSize { widgetSizes[id].flatMap(WidgetSize.init(rawValue:)) ?? WidgetSize.defaultSize(for: id) }
     func setWidgetSize(_ s: WidgetSize, for id: String) { widgetSizes[id] = s.rawValue }
     /// 天气卡的城市（中英文都行）

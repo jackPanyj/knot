@@ -20,7 +20,7 @@ final class VideoTrimWindow: NSWindow {
         w.startTrimming()
     }
 
-    private init(url: URL, onDone: @escaping (URL) -> Void) {
+    init(url: URL, onDone: @escaping (URL) -> Void) {
         self.url = url
         self.onDone = onDone
         let visible = NSScreen.main?.visibleFrame ?? CGRect(x: 0, y: 0, width: 1280, height: 800)
@@ -36,11 +36,21 @@ final class VideoTrimWindow: NSWindow {
         center()
     }
 
+    var hasPlayer: Bool { playerView.player != nil }
+
+    /// 点红色按钮关掉：放掉视频，不然声音还在后台放、文件也一直占着
+    override func close() {
+        playerView.player?.pause()
+        playerView.player = nil
+        super.close()
+        if Self.current === self { Self.current = nil }
+    }
+
     private func startTrimming() {
         Task {
             // 播放器准备好之后才能进剪辑模式
             for _ in 0..<50 where !playerView.canBeginTrimming { try? await Task.sleep(for: .milliseconds(100)) }
-            guard playerView.canBeginTrimming else { close(); return }
+            guard playerView.canBeginTrimming, isVisible else { close(); return }
             playerView.beginTrimming { [weak self] result in
                 guard let self else { return }
                 if result == .okButton { self.applyTrim() } else { self.finish() }
@@ -63,7 +73,7 @@ final class VideoTrimWindow: NSWindow {
                 let alert = NSAlert()
                 alert.messageText = String(localized: "剪辑没成功")
                 alert.informativeText = error.localizedDescription
-                alert.runModal()
+                await ModalAlert.show(alert)
                 finish()
             }
         }
@@ -74,6 +84,6 @@ final class VideoTrimWindow: NSWindow {
         playerView.player = nil
         orderOut(nil)
         if done { onDone(url) }
-        Self.current = nil
+        if Self.current === self { Self.current = nil }
     }
 }

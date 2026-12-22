@@ -89,7 +89,10 @@ final class CaptionsModel: ObservableObject {
         } else {
             // 最后一块可能还没说完，留着当半句；前面的都是完整的句子或攒够长度的
             st.partial = pieces.popLast() ?? ""
-            st.committed += pieces.joined()
+            // 记原文（带空格），下次才对得上开头；拼起来的句子少了空格，会按字数错位、多出上一句的尾巴
+            if !pieces.isEmpty {
+                st.committed = t.range(of: st.partial, options: .backwards).map { String(t[..<$0.lowerBound]) } ?? t
+            }
         }
         streams[speaker] = st
         guard !pieces.isEmpty else { return [] }
@@ -103,9 +106,16 @@ final class CaptionsModel: ObservableObject {
     /// 去掉已经定下来的开头；识别中途改了前面的字，就按字数跳过
     private static func dropCommitted(_ committed: String, from text: String) -> String {
         guard !committed.isEmpty else { return text }
-        let rest = text.hasPrefix(committed) ? text.dropFirst(committed.count) : text.dropFirst(min(committed.count, text.count))
+        var rest = text.dropFirst(min(committed.count, text.count))
+        // 切在一个英文单词中间：剩下的半个单词（连同标点）属于上一句
+        if !text.hasPrefix(committed), let before = text.prefix(committed.count).last, isLatin(before), let next = rest.first, isLatin(next) {
+            rest = rest.drop(while: isLatin)
+            rest = rest.drop { CaptionSplitter.sentenceEnds.contains($0) || CaptionSplitter.softBreaks.contains($0) || $0 == "." }
+        }
         return String(rest).trimmingCharacters(in: .whitespaces)
     }
+
+    private static func isLatin(_ c: Character) -> Bool { c.isASCII && (c.isLetter || c.isNumber || c == "'") }
 
     /// 某个人停了（比如关了麦克风）：清掉他的半句
     func clear(_ speaker: Speaker) { streams[speaker] = nil }

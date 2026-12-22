@@ -199,10 +199,8 @@ final class CaptureSession {
             if screen.frame.contains(target.frame) && mode == .annotate,
                SelectionGeometry.needsSeparateCapture(target, in: windows, shadow: shadow) {
                 Task {
-                    let image = try? await ScreenCapturer.captureWindow(target.windowID, shadow: shadow, scale: screen.scale)
-                    // 带阴影时尺寸和选区对不上，就不用它
-                    guard let image, self.selection == target.frame.intersection(screen.frame),
-                          shadow == false || image.width == Int(target.frame.width * screen.scale) else { return }
+                    let image = try? await ScreenCapturer.captureWindow(target.windowID, scale: screen.scale)
+                    guard let image, self.selection == target.frame.intersection(screen.frame) else { return }
                     self.windowImage = image
                     self.annotation?.invalidateBaseImage()
                     self.changed()

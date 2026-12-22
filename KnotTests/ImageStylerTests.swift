@@ -13,7 +13,7 @@ private func solid(_ w: Int, _ h: Int, r: UInt8 = 255, g: UInt8 = 0, b: UInt8 = 
 }
 
 /// 取某个像素（x, y 以左上为原点）的 RGBA
-private func pixel(_ img: CGImage, _ x: Int, _ y: Int) -> (r: UInt8, g: UInt8, b: UInt8, a: UInt8) {
+func pixel(_ img: CGImage, _ x: Int, _ y: Int) -> (r: UInt8, g: UInt8, b: UInt8, a: UInt8) {
     var buf = [UInt8](repeating: 0, count: 4)
     let ctx = CGContext(data: &buf, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
                         space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!

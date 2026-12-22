@@ -12,9 +12,9 @@ struct AppEntry: Identifiable, Hashable, Sendable {
         var keys = [name]
         if fileName != name { keys.append(fileName) }
         for k in [name, fileName] where FuzzyMatcher.containsCJK(k) {
-            let p = FuzzyMatcher.pinyin(k)
-            keys.append(p.full)
-            keys.append(p.initials)
+            for p in FuzzyMatcher.readings(k).map(FuzzyMatcher.pinyin) {
+                for key in [p.full, p.initials] where !keys.contains(key) { keys.append(key) }
+            }
         }
         return keys
     }

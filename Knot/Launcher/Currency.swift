@@ -50,17 +50,22 @@ struct CurrencyQuery: Equatable {
     }
 
     private static let regex = try! NSRegularExpression(pattern:
-        #"^([$¥￥€£])?([0-9]+(?:\.[0-9]+)?)(k|w|万|千)?([a-z\x{4e00}-\x{9fff}$¥￥€£円]+?)?(?:(?:to|in|=|->|→|转成|转|换成|兑换|兑|换)([a-z\x{4e00}-\x{9fff}$¥￥€£円]+))?$"#)
+        #"^([$¥￥€£])?([0-9]+(?:\.[0-9]+)?)(k(?!rw)|w|万|千)?([a-z\x{4e00}-\x{9fff}$¥￥€£円]+?)?(?:(?:to|in|=|->|→|转成|转|换成|兑换|兑|换)([a-z\x{4e00}-\x{9fff}$¥￥€£円]+))?$"#)
+
+    /// 前面写了符号的（$100 to cny）：后面直接是目标货币，不能把 to 当成货币名的一部分
+    private static let symbolRegex = try! NSRegularExpression(pattern:
+        #"^([$¥￥€£])([0-9]+(?:\.[0-9]+)?)(k|w|万|千)?()(?:to|in|=|->|→|转成|转|换成|兑换|兑|换)([a-z\x{4e00}-\x{9fff}$¥￥€£円]+)$"#)
 
     static func parse(_ input: String) -> CurrencyQuery? {
         // 去掉空格和数字里的千分位逗号
         let s = input.lowercased().replacingOccurrences(of: #"(?<=\d),(?=\d{3})"#, with: "", options: .regularExpression)
             .filter { !$0.isWhitespace }
         let ns = s as NSString
-        guard let m = regex.firstMatch(in: s, range: NSRange(location: 0, length: ns.length)) else { return nil }
+        let all = NSRange(location: 0, length: ns.length)
+        guard let m = symbolRegex.firstMatch(in: s, range: all) ?? regex.firstMatch(in: s, range: all) else { return nil }
         func group(_ i: Int) -> String? {
             let r = m.range(at: i)
-            return r.location == NSNotFound ? nil : ns.substring(with: r)
+            return r.location == NSNotFound || r.length == 0 ? nil : ns.substring(with: r)
         }
         guard var amount = group(2).flatMap(Double.init) else { return nil }
         switch group(3) {
@@ -85,6 +90,10 @@ struct CurrencyQuery: Equatable {
 struct CurrencyRates: Equatable, Codable, Sendable {
     var rates: [String: Double]
     var updated: Date
+    /// 本机什么时候取的（接口一天才更新一次，updated 常常是十几个小时前，不能拿它判断该不该再取）
+    var fetched: Date? = nil
+
+    func isStale(now: Date) -> Bool { now.timeIntervalSince(fetched ?? updated) >= 6 * 3600 }
 
     static let url = URL(string: "https://open.er-api.com/v6/latest/USD")!
     static let zeroDecimal: Set<String> = ["JPY", "KRW", "VND"]
@@ -161,13 +170,14 @@ final class CurrencyRateStore {
     }
 
     func refreshIfStale() {
-        if let rates, Date().timeIntervalSince(rates.updated) < 6 * 3600 { return }
+        if let rates, !rates.isStale(now: Date()) { return }
         guard !loading else { return }
         loading = true
         Task {
             defer { loading = false }
             guard let (data, _) = try? await URLSession.shared.data(from: CurrencyRates.url),
-                  let r = try? CurrencyRates.parse(data) else { return }
+                  var r = try? CurrencyRates.parse(data) else { return }
+            r.fetched = Date()
             rates = r
             try? JSONEncoder().encode(r).write(to: file)
             onUpdate?(r)

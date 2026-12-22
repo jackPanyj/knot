@@ -29,7 +29,8 @@ enum ClipboardPin {
             guard let path = item.payloadPath, let data = FileManager.default.contents(atPath: path), let img = decode(data) else { return nil }
             return .image(img.0, img.1)
         case .files:
-            if let url = item.fileURLs.first, let data = try? Data(contentsOf: url), let img = decode(data) { return .image(img.0, img.1) }
+            // 直接按文件读：不是图片的（几个 GB 的视频）只看一眼文件头，不整个读进内存
+            if let url = item.fileURLs.first, let src = CGImageSourceCreateWithURL(url as CFURL, nil), let img = decode(src) { return .image(img.0, img.1) }
             return item.text.isEmpty ? nil : .text(item.text)
         case .text, .richText:
             return content(of: PasteboardSnapshot(types: [], string: item.text, rtf: nil, png: nil, fileURLs: [], sourceBundleID: nil))
@@ -38,7 +39,11 @@ enum ClipboardPin {
 
     /// 图片数据 → (图, 缩放)；有 DPI 信息按 DPI 算（Retina 截图是 144 DPI = 2 倍）
     static func decode(_ data: Data) -> (CGImage, CGFloat)? {
-        guard let src = CGImageSourceCreateWithData(data as CFData, nil), let img = CGImageSourceCreateImageAtIndex(src, 0, nil) else { return nil }
+        CGImageSourceCreateWithData(data as CFData, nil).flatMap(decode)
+    }
+
+    private static func decode(_ src: CGImageSource) -> (CGImage, CGFloat)? {
+        guard let img = CGImageSourceCreateImageAtIndex(src, 0, nil) else { return nil }
         let props = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any]
         let dpi = (props?[kCGImagePropertyDPIWidth] as? Double) ?? 72
         return (img, max(1, CGFloat(dpi / 72).rounded()))
