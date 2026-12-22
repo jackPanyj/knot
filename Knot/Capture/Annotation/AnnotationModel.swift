@@ -62,6 +62,44 @@ struct Shape: Identifiable, Equatable, Sendable {
         s.points = points.map { CGPoint(x: $0.x + d.dx, y: $0.y + d.dy) }
         return s
     }
+
+    // MARK: 改大小
+
+    /// 能拖着改大小的点：方框、椭圆、马赛克是四个角（左上、右上、右下、左下），直线、箭头是两头，其他没有
+    var handles: [CGPoint] {
+        switch tool {
+        case .rect, .ellipse, .mosaic:
+            let b = bounds
+            return [CGPoint(x: b.minX, y: b.maxY), CGPoint(x: b.maxX, y: b.maxY), CGPoint(x: b.maxX, y: b.minY), CGPoint(x: b.minX, y: b.minY)]
+        case .line, .arrow: return Array(points.prefix(2))
+        default: return []
+        }
+    }
+
+    /// 按在哪个点上（8 点以内最近的）。图形很小时里面的范围跟着缩小，中间留出地方拖动整个图形
+    func handleIndex(at p: CGPoint) -> Int? {
+        let hs = handles
+        guard hs.count >= 2 else { return nil }
+        let isBox = hs.count == 4
+        let side = isBox ? min(bounds.width, bounds.height) : hypot(hs[1].x - hs[0].x, hs[1].y - hs[0].y)
+        let reach = isBox && !bounds.contains(p) ? 8 : min(8, max(4, side / 3))
+        return hs.indices.map { ($0, hypot(hs[$0].x - p.x, hs[$0].y - p.y)) }.filter { $0.1 <= reach }.min { $0.1 < $1.1 }?.0
+    }
+
+    /// 把第 i 个点拖到 p：四角的拖一个、对角不动，两头的只动这一头
+    func resized(handle i: Int, to p: CGPoint) -> Shape {
+        let hs = handles
+        guard hs.indices.contains(i) else { return self }
+        var s = self
+        if hs.count == 4 { s.points = [hs[(i + 2) % 4], p] } else { s.points[i] = p }
+        return s
+    }
+
+    /// 太小就看不见了，不算画了一个
+    var isVisibleSize: Bool {
+        if tool == .pen || tool == .highlighter { return points.count > 1 }
+        return bounds.width >= 3 || bounds.height >= 3
+    }
 }
 
 /// 全部标注 + 撤销 / 重做。每次 add / update / remove 是一步

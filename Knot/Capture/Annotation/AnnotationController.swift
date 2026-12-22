@@ -19,6 +19,8 @@ final class AnnotationController: ObservableObject {
     private(set) var preview: Shape?
     private(set) var draggingID: UUID?
     private var dragStart: CGPoint?
+    /// 正在拖选中标注的第几个角（或线的哪一头），以及按下的位置离那个点差多少
+    private var resizing: (handle: Int, offset: CGVector)?
     private(set) var editingText: AnnotationTextView?
     /// 正在改的那段文字：输入框盖在上面，画布先不画它
     private(set) var editingID: UUID?
@@ -132,6 +134,12 @@ final class AnnotationController: ObservableObject {
     func mouseDown(at p: CGPoint) {
         guard let tool else { return }
         if editingText != nil { commitText(); return }
+        if let s = selected, let h = s.handleIndex(at: p) {
+            resizing = (h, CGVector(dx: s.handles[h].x - p.x, dy: s.handles[h].y - p.y))
+            draggingID = s.id
+            preview = s
+            return
+        }
         if tool != .pen, tool != .highlighter, let hit = model.hitTest(p) {
             selectedID = hit
             if model.shapes.first(where: { $0.id == hit })?.tool == .text, tool == .text {
@@ -157,9 +165,20 @@ final class AnnotationController: ObservableObject {
         canvas.needsDisplay = true
     }
 
-    func mouseDragged(to p: CGPoint) {
-        let p = CGPoint(x: min(max(p.x, 0), canvas.bounds.width), y: min(max(p.y, 0), canvas.bounds.height))
-        if let id = draggingID, let start = dragStart, let original = model.shapes.first(where: { $0.id == id }) {
+    private var selected: Shape? { selectedID.flatMap { id in model.shapes.first { $0.id == id } } }
+
+    /// 鼠标在选中标注的角（或线的一头）上时用的光标；不在就是 nil
+    func handleCursor(at p: CGPoint) -> OverlayCursor? {
+        guard tool != nil, editingText == nil, let s = selected, let h = s.handleIndex(at: p) else { return nil }
+        return s.handles.count == 4 ? .resize([.topLeft, .topRight, .bottomRight, .bottomLeft][h]) : .move
+    }
+
+    func mouseDragged(to raw: CGPoint) {
+        let offset = resizing?.offset ?? .zero
+        let p = CGPoint(x: min(max(raw.x + offset.dx, 0), canvas.bounds.width), y: min(max(raw.y + offset.dy, 0), canvas.bounds.height))
+        if let resizing, let original = selected {
+            preview = original.resized(handle: resizing.handle, to: p)
+        } else if let id = draggingID, let start = dragStart, let original = model.shapes.first(where: { $0.id == id }) {
             preview = original.moved(by: CGVector(dx: p.x - start.x, dy: p.y - start.y))
         } else if var s = preview {
             if s.tool == .pen || s.tool == .highlighter { s.points.append(p) } else { s.points[1] = p }
@@ -169,15 +188,13 @@ final class AnnotationController: ObservableObject {
     }
 
     func mouseUp(at p: CGPoint) {
-        defer { preview = nil; draggingID = nil; dragStart = nil; canvas.needsDisplay = true }
+        defer { preview = nil; draggingID = nil; dragStart = nil; resizing = nil; canvas.needsDisplay = true }
         if let id = draggingID, let moved = preview, let original = model.shapes.first(where: { $0.id == id }) {
-            if moved.points != original.points { model.update(id) { $0.points = moved.points } }
+            if moved != original, moved.isVisibleSize || resizing == nil { model.update(id) { $0.points = moved.points } }
             return
         }
         guard let s = preview else { return }
-        let b = s.bounds
-        let big = s.tool == .pen || s.tool == .highlighter ? s.points.count > 1 : (b.width >= 3 || b.height >= 3)
-        if big { model.add(s) }
+        if s.isVisibleSize { model.add(s) }
     }
 
     // MARK: 文字

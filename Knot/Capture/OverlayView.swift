@@ -41,6 +41,10 @@ final class OverlayView: NSView {
     /// 按位置换光标：边角缩放、选区里移动、其他十字
     @MainActor private func updateCursor(at p: CGPoint) {
         guard let session else { return }
+        if let sel = session.selection, let c = session.annotation?.handleCursor(at: CGPoint(x: p.x - sel.minX, y: p.y - sel.minY)) {
+            c.nsCursor.set()
+            return
+        }
         let dragging: OverlayCursor? = switch session.phase {
         case .moving: .move
         case .resizing(let h): .resize(h)

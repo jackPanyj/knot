@@ -51,7 +51,8 @@ final class AnnotationCanvas: NSView {
     private func point(_ e: NSEvent) -> CGPoint { convert(e.locationInWindow, from: nil) }
 
     @MainActor override func mouseDown(with e: NSEvent) {
-        if e.clickCount == 2, controller.editingText == nil { controller.session.complete(); return }
+        // 连着按两下角是想改大小，不是双击完成
+        if e.clickCount == 2, controller.editingText == nil, controller.handleCursor(at: point(e)) == nil { controller.session.complete(); return }
         controller.mouseDown(at: point(e))
     }
     @MainActor override func mouseDragged(with e: NSEvent) { controller.mouseDragged(to: point(e)) }
@@ -66,10 +67,22 @@ final class AnnotationCanvas: NSView {
         }
         if let p = controller.preview { AnnotationRenderer.draw(p, in: ctx, base: base, scale: scale) }
         if let id = controller.selectedID, let s = (controller.preview?.id == id ? controller.preview : nil) ?? controller.model.shapes.first(where: { $0.id == id }) {
-            ctx.setStrokeColor(NSColor.white.withAlphaComponent(0.9).cgColor)
-            ctx.setLineWidth(1)
-            ctx.setLineDash(phase: 0, lengths: [4, 3])
-            ctx.stroke(s.bounds.insetBy(dx: -s.width.rawValue - 3, dy: -s.width.rawValue - 3))
+            let handles = s.handles
+            if handles.isEmpty {
+                ctx.setStrokeColor(NSColor.white.withAlphaComponent(0.9).cgColor)
+                ctx.setLineWidth(1)
+                ctx.setLineDash(phase: 0, lengths: [4, 3])
+                ctx.stroke(s.bounds.insetBy(dx: -s.width.rawValue - 3, dy: -s.width.rawValue - 3))
+            }
+            // 能改大小的：角上（线的两头）画圆点，和选区的拖拽点一个样
+            ctx.setFillColor(NSColor.white.cgColor)
+            ctx.setStrokeColor(NSColor.systemBlue.cgColor)
+            ctx.setLineWidth(1.5)
+            for h in handles {
+                let dot = CGRect(x: h.x - 4, y: h.y - 4, width: 8, height: 8)
+                ctx.fillEllipse(in: dot)
+                ctx.strokeEllipse(in: dot)
+            }
         }
     }
 }

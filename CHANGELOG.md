@@ -10,6 +10,8 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 
 ### 改进 · Improved
 
+- 截图标注画完后能改大小：点一下选中，方框、椭圆、马赛克拖四个角，箭头、直线拖两头 · Resize annotations after drawing: click one to select it, then drag a corner (rectangles, ellipses, mosaic) or either end (arrows, lines)
+
 ### 修复 · Fixed
 
 ## 0.9.7 · 2026-12-22
