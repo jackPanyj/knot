@@ -47,6 +47,9 @@ enum UpdateChecker {
         return r.version == skipped ? .skipped : .available
     }
 
+    /// 下载到的是不是安装包：出错页面也会「下载成功」，看状态码和大小（安装包有好几 MB）
+    static func isGoodDownload(_ r: URLResponse, bytes: Int) -> Bool { (r as? HTTPURLResponse)?.statusCode == 200 && bytes > 500_000 }
+
     /// 自动检查一天最多一次
     static func isDue(lastCheck: Date?, now: Date) -> Bool {
         guard let lastCheck else { return true }
@@ -141,7 +144,9 @@ final class UpdateManager {
         guard let url = r.dmgURL else { NSWorkspace.shared.open(r.pageURL); return }
         Task {
             do {
-                let (tmp, _) = try await URLSession.shared.download(from: url)
+                let (tmp, resp) = try await URLSession.shared.download(from: url)
+                let bytes = (try? FileManager.default.attributesOfItem(atPath: tmp.path)[.size] as? Int) ?? 0
+                guard UpdateChecker.isGoodDownload(resp, bytes: bytes) else { throw URLError(.badServerResponse) }
                 let downloads = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask)[0]
                 var dest = downloads.appendingPathComponent(url.lastPathComponent)
                 var n = 2

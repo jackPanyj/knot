@@ -33,38 +33,6 @@
         }
       }
     },
-    "%.0f 万": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%.0f×10k"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%.0f 万"
-          }
-        }
-      }
-    },
-    "%.1f 亿": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%.1fB"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%.1f 亿"
-          }
-        }
-      }
-    },
     "%@\n\n需要在 系统设置 → 隐私与安全性 → 屏幕与系统录音 里允许 Knot。": {
       "localizations": {
         "en": {
@@ -205,6 +173,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ 已复制"
+          }
+        }
+      }
+    },
+    "%@ 是别的软件的命令，没有覆盖": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ belongs to another program and was not replaced"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 是别的软件的命令，没有覆盖"
           }
         }
       }

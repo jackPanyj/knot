@@ -53,6 +53,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     static var isRunningTests: Bool { ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        _ = AppLanguage.atLaunch   // 先记下启动时的语言，之后在设置里改了才知道要不要重启
         NSApp.mainMenu = MainMenu.make()
         guard !Self.isRunningTests else { return }
         knotLog("launch \(UpdateChecker.currentVersion) on macOS \(ProcessInfo.processInfo.operatingSystemVersionString)")
@@ -573,7 +574,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if codes.isEmpty {
                 ScriptAlert.show(String(localized: "没找到二维码"))
             } else {
-                OCRResultPanel.shared.show(codes.joined(separator: "\n"), findings: CodeFinder.findings(text: "", codes: codes),
+                OCRResultPanel.shared.show(CodeFinder.visibleText(codes: codes), findings: CodeFinder.findings(text: "", codes: codes),
                                            title: String(localized: "扫码结果"))
             }
         }

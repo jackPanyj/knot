@@ -4,7 +4,7 @@ import Foundation
 
 struct ClaudeCLIEngineTests {
     @Test func argumentsContainIsolationFlags() {
-        let args = ClaudeCLIEngine.arguments(model: "haiku", system: "S", text: "T")
+        let args = ClaudeCLIEngine.arguments(model: "haiku", system: "S")
         #expect(args.first == "-p")
         for flag in ["--strict-mcp-config", "--no-session-persistence", "--include-partial-messages", "--verbose"] {
             #expect(args.contains(flag))
@@ -14,12 +14,6 @@ struct ClaudeCLIEngineTests {
         #expect(args.contains(["--output-format", "stream-json"]))
         #expect(args.contains(["--model", "haiku"]))
         #expect(args.contains(["--system-prompt", "S"]))
-        #expect(args.last == "T")
-    }
-
-    @Test func textStartingWithDashIsNotTreatedAsFlag() {
-        let args = ClaudeCLIEngine.arguments(model: "haiku", system: "S", text: "--help me")
-        #expect(args.suffix(2) == ["--", "--help me"])
     }
 
     @Test func missingBinaryReportsError() async {

@@ -53,6 +53,8 @@ final class ClipboardStore {
 
         if let existing = try fetch("WHERE contentHash = ?", [hash], limit: 1).first {
             try run("UPDATE items SET lastUsedAt = ? WHERE id = ?", [now.timeIntervalSince1970, existing.id])
+            // 字一样、格式变了：换成这次复制的格式
+            if kind == .richText, let rtf = s.rtf, let path = existing.payloadPath { try rtf.write(to: URL(fileURLWithPath: path), options: .atomic) }
             var updated = existing
             updated.lastUsedAt = now
             return updated

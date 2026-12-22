@@ -18,6 +18,9 @@ enum PathQuery {
 
     static func isPath(_ q: String) -> Bool { q.hasPrefix("/") || q.hasPrefix("~") }
 
+    /// 在外接盘、网络盘上：盘在休眠或断线时列目录会卡很久
+    static func maySlow(_ q: String) -> Bool { q.hasPrefix("/Volumes/") || q.hasPrefix("/Network/") }
+
     static func expand(_ q: String, home: String) -> String {
         q == "~" ? home : q.hasPrefix("~/") ? home + q.dropFirst(1) : q
     }

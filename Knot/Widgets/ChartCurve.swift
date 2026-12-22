@@ -4,6 +4,11 @@ import SwiftUI
 /// 这时只看数据附近（上下各留 15%）；花费、用量这类从 0 起跳的返回 nil，照旧从 0 画
 enum ChartScale {
     static func domain(_ values: [Double]) -> ClosedRange<Double>? {
+        // 有负数（盈亏、温度）：从最低画到最高，把 0 也包进来
+        if let lo = values.min(), lo < 0 {
+            let hi = max(values.max() ?? 0, 0), pad = (hi - lo) * 0.08
+            return (lo - pad)...(hi + pad)
+        }
         guard let lo = values.min(), let hi = values.max(), lo > 0, lo >= hi * 0.5 else { return nil }
         let pad = max((hi - lo) * 0.15, hi * 0.002)
         return (lo - pad)...(hi + pad)

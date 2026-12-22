@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 
 /// 决定一次剪贴板变化要不要记进历史
 enum ClipboardFilter {
@@ -19,5 +19,14 @@ enum ClipboardFilter {
         if let text = s.string, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return true }
         if let png = s.png, !png.isEmpty { return png.count <= maxImageBytes }
         return false
+    }
+}
+
+extension NSPasteboard {
+    /// 复制验证码这类敏感内容：带上「别记录」标记，各种剪贴板历史工具（包括 Knot 自己）都不会存
+    func copySecret(_ s: String) {
+        clearContents()
+        setString(s, forType: .string)
+        setData(Data(), forType: .init("org.nspasteboard.ConcealedType"))
     }
 }

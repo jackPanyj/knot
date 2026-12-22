@@ -37,8 +37,9 @@ final class AppLog: @unchecked Sendable {
                 try? fm.moveItem(at: file, to: old)
             }
             if let h = try? FileHandle(forWritingTo: file) {
-                h.seekToEndOfFile()
-                h.write(Data(line.utf8))
+                // 用会抛错的写法：旧接口在硬盘满时抛 ObjC 异常，接不住，整个 App 会崩
+                _ = try? h.seekToEnd()
+                try? h.write(contentsOf: Data(line.utf8))
                 try? h.close()
             } else {
                 try? Data(line.utf8).write(to: file)

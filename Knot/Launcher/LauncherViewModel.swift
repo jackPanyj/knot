@@ -67,7 +67,11 @@ final class LauncherViewModel: ObservableObject {
     @Published private(set) var items: [LauncherItem] = []
     @Published var selection = 0
     @Published var route: LauncherRoute = .home {
-        didSet { if case .ai = route {} else { ai.cancel() } }
+        didSet {
+            if case .ai = route { return }
+            ai.cancel()
+            if case .ai = oldValue { recompute() }   // 回答页里不算搜索结果，退回来要补上，不然是一页空白
+        }
     }
     @Published var ai = QuickAIState()
     /// 底部临时提示（比如没配 AI 时按 Tab），几秒后自动消失
@@ -93,6 +97,8 @@ final class LauncherViewModel: ObservableObject {
     }
     private var fileHits: [FileHit] = []
     private var fileHitsQuery = ""
+    /// 后台列好的外接盘、网络盘目录
+    private var pathHits: (query: String, hits: [FileHit]) = ("", [])
     /// 输入的是路径（/ 或 ~ 开头）
     var isPathQuery: Bool { PathQuery.isPath(query.trimmingCharacters(in: .whitespaces)) }
 
@@ -115,8 +121,18 @@ final class LauncherViewModel: ObservableObject {
         guard !q.isEmpty else { items = []; selection = 0; return }
         // 路径：只列文件
         if PathQuery.isPath(q) {
-            items = PathQuery.hits(q).map { .file($0) }
             selection = 0
+            guard PathQuery.maySlow(q) else { items = PathQuery.hits(q).map { .file($0) }; return }
+            // 外接盘、网络盘可能要等很久，放到后台列
+            items = q == pathHits.query ? pathHits.hits.map { .file($0) } : []
+            if q != pathHits.query {
+                Task {
+                    let hits = await Task.detached { PathQuery.hits(q) }.value
+                    guard self.query.trimmingCharacters(in: .whitespacesAndNewlines) == q else { return }
+                    self.pathHits = (q, hits)
+                    self.recompute()
+                }
+            }
             return
         }
         if q != fileHitsQuery { fileHits = [] }

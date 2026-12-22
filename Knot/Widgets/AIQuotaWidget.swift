@@ -246,7 +246,8 @@ enum AIQuota {
     }
 
     /// 1.2 万、2.3 亿
-    static func compact(_ n: Int) -> String {
+    static func compact(_ n: Int, chinese: Bool = Formatters.usesChinese) -> String {
+        guard chinese else { return Formatters.western(n) }
         func one(_ d: Double, _ unit: String) -> String {
             var s = d >= 100 ? String(format: "%.0f", d) : String(format: "%.1f", d)
             if s.hasSuffix(".0") { s.removeLast(2) }
@@ -444,6 +445,14 @@ enum AIQuota {
         return out
     }
 
+    /// codex 按公历日期分文件夹（系统可能设成佛历、和历，不能用 Calendar.current 取年份）
+    static func codexDayPath(_ d: Date, timeZone: TimeZone = .current) -> String {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = timeZone
+        let c = cal.dateComponents([.year, .month, .day], from: d)
+        return String(format: "%04d/%02d/%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
+    }
+
     /// 最近 14 天里最新的一份会话记录，读尾部找最后一条额度
     static func loadCodex(now: Date) -> Status {
         let fm = FileManager.default
@@ -453,8 +462,7 @@ enum AIQuota {
         var files: [(URL, Date)] = []
         for back in 0..<14 {
             guard let day = cal.date(byAdding: .day, value: -back, to: now) else { continue }
-            let c = cal.dateComponents([.year, .month, .day], from: day)
-            let dir = sessions.appendingPathComponent(String(format: "%04d/%02d/%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0))
+            let dir = sessions.appendingPathComponent(codexDayPath(day))
             for f in (try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
             where f.pathExtension == "jsonl" {
                 let m = (try? f.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast

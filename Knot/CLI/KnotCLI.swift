@@ -204,9 +204,14 @@ enum KnotCLI {
                 return 1
             }
             var r = FileResult(input: URL(string: "clipboard:")!, status: .done)
-            if inv.command == .ocr { r.text = (try? await TextRecognizer.recognize(image)) ?? "" } else { r.codes = CodeFinder.codes(in: image) }
+            if inv.command == .ocr {
+                do { r.text = try await TextRecognizer.recognize(image) } catch {
+                    r.status = .failed
+                    r.message = error.localizedDescription
+                }
+            } else { r.codes = CodeFinder.codes(in: image) }
             if inv.json { out(json([r], ocr: inv.command == .ocr)) } else { report(r, ocr: inv.command == .ocr, many: false, out: out, err: err) }
-            return 0
+            return r.status == .failed ? 1 : 0
         case .info:
             var items: [[String: Any]] = []
             var failed = false
@@ -312,7 +317,7 @@ enum KnotCLI {
     }
 
     /// -o：是文件夹就用原文件名放进去（重名加编号，不替换）；是文件路径就用这个名字，已有的替换掉（用户自己点名的）
-    private static func move(_ produced: URL, to dest: URL, input: URL) throws -> URL {
+    static func move(_ produced: URL, to dest: URL, input: URL) throws -> URL {
         let fm = FileManager.default
         var isDir: ObjCBool = false
         var target = dest
@@ -321,8 +326,14 @@ enum KnotCLI {
         }
         if target.standardizedFileURL == produced.standardizedFileURL { return produced }
         try fm.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
-        if fm.fileExists(atPath: target.path) { try fm.removeItem(at: target) }
-        try fm.moveItem(at: produced, to: target)
+        guard fm.fileExists(atPath: target.path) else { try fm.moveItem(at: produced, to: target); return target }
+        // 要覆盖的：先放到同一个文件夹里，再一次换掉，中途出错原来的文件还在
+        let staged = target.deletingLastPathComponent().appendingPathComponent(".knot-\(UUID().uuidString).\(target.pathExtension)")
+        try fm.moveItem(at: produced, to: staged)
+        do { _ = try fm.replaceItemAt(target, withItemAt: staged, options: .usingNewMetadataOnly) } catch {
+            try? fm.moveItem(at: staged, to: produced)
+            throw error
+        }
         return target
     }
 
@@ -343,7 +354,7 @@ enum KnotCLI {
                 out("\(r.input.path) → \(o.path)  \(MediaConverter.sizeText(r.before)) → \(MediaConverter.sizeText(r.after))\(change)")
             }
         case .skipped: out("\(r.input.path): \(r.message ?? "")")
-        case .failed: err("knot: \(r.input.path): \(r.message ?? "")")
+        case .failed: err("knot: \(name(r.input)): \(r.message ?? "")")
         }
     }
 

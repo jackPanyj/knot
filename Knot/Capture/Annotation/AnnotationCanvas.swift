@@ -61,7 +61,7 @@ final class AnnotationCanvas: NSView {
         guard let ctx = NSGraphicsContext.current?.cgContext else { return }
         let base = controller.baseImage
         let scale = controller.scale
-        for s in controller.model.shapes where s.id != controller.draggingID {
+        for s in controller.model.shapes where s.id != controller.draggingID && s.id != controller.editingID {
             AnnotationRenderer.draw(s, in: ctx, base: base, scale: scale)
         }
         if let p = controller.preview { AnnotationRenderer.draw(p, in: ctx, base: base, scale: scale) }

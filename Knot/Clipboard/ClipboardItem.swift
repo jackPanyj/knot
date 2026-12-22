@@ -8,6 +8,8 @@ struct PasteboardSnapshot: Sendable {
     var png: Data?
     var fileURLs: [URL]
     var sourceBundleID: String?
+    /// 只有 TIFF 的图（还没转成 PNG）
+    var tiff: Data? = nil
 }
 
 /// 剪贴板历史里的一条记录

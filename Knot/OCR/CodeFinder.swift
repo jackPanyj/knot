@@ -39,6 +39,11 @@ enum CodeFinder {
         return out
     }
 
+    /// 扫码结果里能显示原文的部分：两步验证的内容带密钥，不放进文字框
+    static func visibleText(codes: [String]) -> String {
+        findings(text: "", codes: codes).filter { $0.kind != .otp }.map(\.text).joined(separator: "\n")
+    }
+
     /// 能直接打开的网址（网页、邮件、电话等）；Wi-Fi 信息、普通文字返回 nil
     static func openable(_ s: String) -> URL? {
         let t = s.trimmingCharacters(in: .whitespacesAndNewlines)

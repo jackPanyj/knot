@@ -20,7 +20,8 @@ final class AnnotationController: ObservableObject {
     private(set) var draggingID: UUID?
     private var dragStart: CGPoint?
     private(set) var editingText: AnnotationTextView?
-    private var editingID: UUID?
+    /// 正在改的那段文字：输入框盖在上面，画布先不画它
+    private(set) var editingID: UUID?
 
     private var cachedBase: CGImage??
     /// 马赛克预览用的底图；选区变了或窗口截图到了就重新取

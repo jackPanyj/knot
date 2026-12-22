@@ -45,6 +45,9 @@ enum AppLanguage: String, CaseIterable, Identifiable {
     case system, chinese, english
     var id: String { rawValue }
 
+    /// 这次启动用的语言。第一次读到就定下来，所以启动时要先读一次
+    static let atLaunch = AppLanguage(rawValue: UserDefaults.standard.string(forKey: "appLanguage") ?? "") ?? .system
+
     var code: String? {
         switch self {
         case .system: nil

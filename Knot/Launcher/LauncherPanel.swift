@@ -157,7 +157,7 @@ struct LauncherView<Home: View, Detail: View>: View {
     private var header: some View {
         HStack(spacing: 10) {
             if model.route != .home {
-                Button { model.route = .home } label: {
+                Button { model.query = ""; model.route = .home } label: {
                     Image(systemName: "chevron.left").font(.ks(size: 12, weight: .semibold))
                         .frame(width: UIScale.s(26), height: UIScale.s(26))
                         .background(RoundedRectangle(cornerRadius: 6).fill(Color.primary.opacity(0.1)))
@@ -436,11 +436,15 @@ struct LauncherView<Home: View, Detail: View>: View {
 
 @MainActor
 enum IconCache {
-    private static var cache: [URL: NSImage] = [:]
+    private static let cache: NSCache<NSURL, NSImage> = {
+        let c = NSCache<NSURL, NSImage>()
+        c.countLimit = 300   // 搜文件会经过很多不同的图标，不能一直攒着
+        return c
+    }()
     static func icon(for url: URL) -> NSImage {
-        if let i = cache[url] { return i }
+        if let i = cache.object(forKey: url as NSURL) { return i }
         let i = NSWorkspace.shared.icon(forFile: url.path)
-        cache[url] = i
+        cache.setObject(i, forKey: url as NSURL)
         return i
     }
 }
@@ -642,8 +646,7 @@ final class LauncherController<Home: View, Detail: View> {
             NSPasteboard.general.setString(u.copyText, forType: .string)
             panel?.close()
         case .otp(let a):
-            NSPasteboard.general.clearContents()
-            NSPasteboard.general.setString(a.code(), forType: .string)
+            NSPasteboard.general.copySecret(a.code())
             panel?.close()
         case .otpHint(_, let q):
             model.query = "2fa \(q)"

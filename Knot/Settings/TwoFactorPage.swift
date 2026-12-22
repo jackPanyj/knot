@@ -56,6 +56,9 @@ struct TwoFactorPage: View {
         }
     }
 
+    /// 设置窗口关掉（藏起来）后不再每秒算一遍验证码
+    @State private var windowVisible = true
+
     // MARK: 顶部
 
     private var header: some View {
@@ -91,7 +94,7 @@ struct TwoFactorPage: View {
     // MARK: 列表
 
     private var list: some View {
-        TimelineView(.periodic(from: .now, by: 1)) { ctx in
+        TimelineView(.periodic(from: .now, by: windowVisible ? 1 : 3600)) { ctx in
             VStack(spacing: 0) {
                 ForEach(Array(store.accounts.enumerated()), id: \.element.id) { i, a in
                     if i > 0 { Divider().padding(.leading, 56) }
@@ -101,6 +104,7 @@ struct TwoFactorPage: View {
             .background(RoundedRectangle(cornerRadius: 10).fill(Color.primary.opacity(0.05)))
             .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.primary.opacity(0.08)))
         }
+        .background(WindowVisibility(visible: $windowVisible))
     }
 
     private func row(_ a: OTPAccount, at date: Date) -> some View {
@@ -136,8 +140,7 @@ struct TwoFactorPage: View {
     }
 
     private func copy(_ a: OTPAccount, _ code: String) {
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(code, forType: .string)
+        NSPasteboard.general.copySecret(code)
         withAnimation { copiedID = a.id }
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { if copiedID == a.id { withAnimation { copiedID = nil } } }
     }

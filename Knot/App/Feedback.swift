@@ -75,7 +75,7 @@ enum FeedbackBundle {
         if includeLogs {
             func copyAnonymized(_ src: URL) {
                 guard let data = try? Data(contentsOf: src) else { return }
-                let text = String(decoding: data, as: UTF8.self).replacingOccurrences(of: home, with: "~")
+                let text = anonymize(String(decoding: data, as: UTF8.self), home: home)
                 try? text.write(to: stage.appendingPathComponent(src.lastPathComponent), atomically: true, encoding: .utf8)
             }
             for n in ["knot.log", "knot.1.log"] where fm.fileExists(atPath: logDir.appendingPathComponent(n).path) {
@@ -95,6 +95,11 @@ enum FeedbackBundle {
         p.waitUntilExit()
         guard p.terminationStatus == 0 else { throw CocoaError(.fileWriteUnknown) }
         return zip
+    }
+
+    /// 去掉家目录（里面有用户名）；崩溃报告是 JSON，斜杠写成 \/
+    static func anonymize(_ text: String, home: String) -> String {
+        text.replacingOccurrences(of: home, with: "~").replacingOccurrences(of: home.replacingOccurrences(of: "/", with: "\\/"), with: "~")
     }
 
     /// GitHub 新建 issue 的链接：标题取描述第一行，正文是描述 + 系统信息（日志太大放不进链接，让用户把 zip 拖进去）

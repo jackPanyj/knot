@@ -5,13 +5,27 @@ enum Calculator {
     private enum Token: Equatable { case num(Double), op(Character), lparen, rparen }
 
     static func evaluate(_ input: String) -> Double? {
-        guard let tokens = tokenize(input), !tokens.isEmpty else { return nil }
+        guard let tokens = tokenize(joinThousands(input)), !tokens.isEmpty else { return nil }
         var p = Parser(tokens: tokens)
         guard let v = p.expr(), p.pos == tokens.count, p.hasOperator, v.isFinite else { return nil }
         return v
     }
 
+    private static let thousands = try! NSRegularExpression(pattern: #"(?<![\d.,])\d{1,3}(?:,\d{3})+(?![\d,])"#)
+
+    /// 1,234,567 → 1234567（前面 1～3 位、后面整整 3 位一组才算）
+    private static func joinThousands(_ s: String) -> String {
+        var out = s
+        for m in thousands.matches(in: s, range: NSRange(s.startIndex..., in: s)).reversed() {
+            guard let r = Range(m.range, in: out) else { continue }
+            out.replaceSubrange(r, with: out[r].filter { $0 != "," })
+        }
+        return out
+    }
+
     static func format(_ v: Double) -> String {
+        // 小到 12 位小数都显示不出来的，用科学计数法，别显示成 0
+        if v != 0, abs(v) < 1e-9 { return String(format: "%.6g", v) }
         let f = NumberFormatter()
         f.locale = Locale(identifier: "en_US")
         f.numberStyle = .decimal
@@ -69,11 +83,11 @@ enum Calculator {
         }
 
         mutating func term() -> Double? {
-            guard var v = power() else { return nil }
+            guard var v = unary() else { return nil }
             while case .op(let o)? = peek, o == "*" || o == "/" {
                 pos += 1
                 hasOperator = true
-                guard let r = power() else { return nil }
+                guard let r = unary() else { return nil }
                 if o == "/" {
                     guard r != 0 else { return nil }
                     v /= r
@@ -84,25 +98,26 @@ enum Calculator {
             return v
         }
 
-        /// 右结合
+        /// 右结合；指数可以带负号（2^-2）
         mutating func power() -> Double? {
-            guard let base = unary() else { return nil }
+            guard let base = postfix() else { return nil }
             if case .op("^")? = peek {
                 pos += 1
                 hasOperator = true
-                guard let e = power() else { return nil }
+                guard let e = unary() else { return nil }
                 return pow(base, e)
             }
             return base
         }
 
+        /// 负号比乘方后算：-2^2 = -4
         mutating func unary() -> Double? {
             if case .op(let o)? = peek, o == "-" || o == "+" {
                 pos += 1
                 guard let v = unary() else { return nil }
                 return o == "-" ? -v : v
             }
-            return postfix()
+            return power()
         }
 
         mutating func postfix() -> Double? {

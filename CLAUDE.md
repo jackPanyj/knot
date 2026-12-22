@@ -64,6 +64,11 @@ scripts/release.sh 0.3.0  # 发版（见下）
 - **启动器是不激活 App 的浮窗**（像 Spotlight）：从浮窗里打开别的窗口要先打开再关浮窗，并 `orderFrontRegardless()`，否则新窗口可能开在别的 App 后面或别的桌面上。
 - **App 级的 `NSEvent` 本地监听会影响所有窗口**：只该在某个视图里生效的监听（比如小组件的滚轮翻页）要自己判断鼠标位置，不在范围内就放行。
 - **设置页别把窗口撑高**：设置页里的文字别用 `.fixedSize(horizontal: false, vertical: true)`，算窗口最小尺寸时会按极窄的宽度量，一页的最小高度能变成上千点，整个设置窗口被撑高、内容上下溢出。`SettingsPageFitTests` 会逐页检查。
+- **录屏写文件**：`movieFragmentInterval` 让没收尾的 mp4 也能打开，但画面不变、帧很稀时收尾会失败（-16341），要同时关掉帧重排（`AVVideoAllowFrameReorderingKey: false`）。H.264 最大约 4096×2304，再大用 HEVC。
+- **Task 或主队列回调里别直接 `runModal()`**：会占住主队列，弹窗开着时其他 Task 全停。用 `ModalAlert.show`。
+- **分几步的异步启动**（字幕、长截图）中途可能被关掉：每步之后用 `StartGate` 看一眼还要不要继续。
+- **藏起来的窗口里 SwiftUI 照样重画**：重复动画、每秒刷新的 `TimelineView` 在关掉（其实是藏起来）的窗口里还会跑，占 20% 以上 CPU。窗口关掉时把内容撤掉，或用 `WindowVisibility` 停下。
+- **价格表**：`TokenPricing` 加了新模型或调价，要把 `revision` 加 1，存档会自动按新价重算。
 - **崩溃报告**：测试进程崩溃也会生成 `Knot-*.ips`，内容带 `XCTestCore`，崩溃提示要过滤掉。
 - **启动器里 App 的中文名**：Knot 的 bundle 只带 en 时，`displayName` 会返回英文 App 名，需要 `CFBundleAllowMixedLocalizations`（写在 `Knot/Info.plist`）。
 

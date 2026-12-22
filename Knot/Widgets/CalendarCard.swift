@@ -47,7 +47,13 @@ struct CalendarCard: View {
                 }
             }
         }
-        .task { await holidays.refreshIfNeeded() }
+        .task {
+            // 钉在桌面上的卡一直开着，隔几小时看一次要不要更新
+            while !Task.isCancelled {
+                await holidays.refreshIfNeeded()
+                try? await Task.sleep(for: .seconds(6 * 3600))
+            }
+        }
     }
 
     private var page: PluginOutput.Page? { state?.output?.pages.first }

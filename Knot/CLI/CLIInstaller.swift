@@ -22,6 +22,7 @@ enum CLIInstaller {
             var isDir: ObjCBool = false
             guard fm.fileExists(atPath: dir.path, isDirectory: &isDir), isDir.boolValue, fm.isWritableFile(atPath: dir.path) else { continue }
             let dest = dir.appendingPathComponent("knot")
+            if isForeign(dest) { continue }
             do {
                 if fm.fileExists(atPath: dest.path) || (try? fm.destinationOfSymbolicLink(atPath: dest.path)) != nil {
                     try fm.removeItem(at: dest)
@@ -34,6 +35,12 @@ enum CLIInstaller {
         return nil
     }
 
+    /// 那里已经有一个不是我们装的 knot（别的软件的命令）：不能覆盖
+    static func isForeign(_ url: URL) -> Bool {
+        guard FileManager.default.fileExists(atPath: url.path) else { return false }
+        return (try? Data(contentsOf: url, options: .mappedIfSafe))?.range(of: Data("KNOT_CLI=1".utf8)) == nil
+    }
+
     /// 已经装了的位置（是我们写的脚本才算）
     static func installed(in candidates: [URL] = defaultCandidates) -> URL? {
         candidates.map { $0.appendingPathComponent("knot") }.first { url in
@@ -43,6 +50,7 @@ enum CLIInstaller {
 
     /// 普通权限写不进去时：弹系统密码框，装到 /usr/local/bin
     @MainActor static func installWithAdmin(executable: URL) -> URL? {
+        guard !isForeign(URL(fileURLWithPath: "/usr/local/bin/knot")) else { return nil }
         let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("knot-cli-\(UUID().uuidString)")
         guard (try? script(for: executable).write(to: tmp, atomically: true, encoding: .utf8)) != nil else { return nil }
         defer { try? FileManager.default.removeItem(at: tmp) }

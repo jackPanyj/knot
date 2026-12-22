@@ -55,7 +55,9 @@ enum Holidays {
     private static func date(_ s: String, _ cal: Calendar) -> Date? {
         let d = s.prefix(8)
         guard d.count == 8, let y = Int(d.prefix(4)), let m = Int(d.dropFirst(4).prefix(2)), let day = Int(d.suffix(2)) else { return nil }
-        return cal.date(from: DateComponents(year: y, month: m, day: day))
+        var gregorian = Calendar(identifier: .gregorian)   // 文件里是公历，系统历法可能是佛历、和历
+        gregorian.timeZone = cal.timeZone
+        return gregorian.date(from: DateComponents(year: y, month: m, day: day))
     }
 
     // MARK: 查询

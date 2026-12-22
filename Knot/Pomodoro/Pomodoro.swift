@@ -96,12 +96,16 @@ final class Pomodoro: ObservableObject {
         }
     }
 
+    /// 上一段到点的时间：23:50 开始的番茄过了零点才提醒，要算在前一天那个数里
+    private var endedAt: Date?
+
     /// 每秒走一下：到点就进下一段
     func tick(now: Date = Date()) {
         guard case .running(let end) = state else { return }
         if now >= end {
             let ended = phase
             advance(from: ended, completed: true, now: end)
+            endedAt = end
             onPhaseEnd(ended)
         } else {
             onChange()
@@ -203,7 +207,7 @@ final class Pomodoro: ObservableObject {
     func endMessage(_ ended: Phase) -> (title: String, body: String) {
         if ended == .focus {
             let m = Int(duration(of: phase) / 60)
-            return (String(localized: "专注结束，今天第 \(completedToday()) 个番茄"), String(localized: "休息 \(m) 分钟"))
+            return (String(localized: "专注结束，今天第 \(completedToday(now: endedAt ?? Date())) 个番茄"), String(localized: "休息 \(m) 分钟"))
         }
         return (String(localized: "休息结束"), String(localized: "准备好了就开始下一个番茄"))
     }

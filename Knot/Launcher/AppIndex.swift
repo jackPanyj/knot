@@ -32,14 +32,14 @@ enum AppIndex {
         FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Applications").path,
     ]
 
-    static func scan() -> [AppEntry] {
+    static func scan(directories: [String] = AppIndex.directories) -> [AppEntry] {
         var seen = Set<String>()
         var out: [AppEntry] = []
         let fm = FileManager.default
         var dirs = directories
         if fm.fileExists(atPath: "/System/Library/CoreServices/Finder.app") {
             out.append(entry(URL(fileURLWithPath: "/System/Library/CoreServices/Finder.app")))
-            seen.insert("com.apple.finder")
+            seen.insert(key(out[0]))
         }
         while let dir = dirs.first {
             dirs.removeFirst()
@@ -49,8 +49,7 @@ enum AppIndex {
             for url in items where !url.lastPathComponent.hasPrefix(".") {
                 if url.pathExtension == "app" {
                     let e = entry(url)
-                    let key = e.bundleID ?? e.url.path
-                    if seen.insert(key).inserted { out.append(e) }
+                    if seen.insert(key(e)).inserted { out.append(e) }
                 } else if (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true,
                           !directories.contains(url.path), url.pathComponents.count - URL(fileURLWithPath: dir).pathComponents.count == 1,
                           dir == "/Applications" {
@@ -61,6 +60,9 @@ enum AppIndex {
         }
         return out
     }
+
+    /// 同一个 App 的两份副本只留一个；bundle ID 一样但名字不同的是两个版本（比如正式版和测试版），都要留
+    private static func key(_ e: AppEntry) -> String { (e.bundleID ?? e.url.path) + "|" + e.name }
 
     private static func entry(_ url: URL) -> AppEntry {
         let fileName = url.deletingPathExtension().lastPathComponent

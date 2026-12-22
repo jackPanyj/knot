@@ -32,6 +32,16 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 - 提示窗口开着时，录屏、字幕、番茄钟照常进行 · Recording, captions and the pomodoro keep running while an alert is open
 - AI 额度卡片不再因为排行榜连不上而等很久 · The AI quota card no longer waits when the leaderboard is slow
 - 剪视频的窗口直接关掉后，视频不会在后台继续播放 · Closing the trim window stops the video
+- 复制的验证码会标成「别记录」，其他剪贴板工具也不会存下来；扫到两步验证二维码时不再显示密钥 · Copied 2FA codes are marked as concealed so clipboard managers skip them, and scanning a 2FA QR code no longer shows its secret
+- 计算器支持 `1,234*2`、`2^-2`，`-2^2` 得 -4，很小的结果不再显示成 0 · The calculator accepts `1,234*2` and `2^-2`, `-2^2` gives -4, and tiny results no longer show as 0
+- 同样的文字换了格式再复制，粘贴出来是新格式；复制大图时不再卡顿 · Re-copying the same text with new formatting pastes the new formatting, and copying large images no longer stutters
+- 划词翻译遇到复制慢的 App，不再丢掉原来的剪贴板 · Translating a selection in slow apps no longer loses your clipboard
+- 命令行：`-o` 覆盖文件失败时保留原文件；安装 `knot` 不会覆盖别的软件的同名命令；识别失败会返回错误码 · CLI: a failed `-o` overwrite keeps the original file, installing `knot` won't replace another program's command, and OCR failures return an error code
+- 截图：放大镜在屏幕左边、下边不再错位；改已有文字时不再重影 · Screenshots: the magnifier is aligned at the left and bottom edges, and editing existing text no longer shows it doubled
+- 同一软件的两个版本都能搜到；从问 AI 返回不再是空白页 · Two versions of the same app are both searchable, and going back from Ask AI no longer shows a blank page
+- 英文界面的大数字用 K / M / B；有负数的走势图能正常显示；钉在桌面的日历会更新节假日 · Large numbers use K / M / B in English, charts handle negative values, and a pinned calendar keeps its holidays up to date
+- 过了零点完成的番茄不再提示「第 0 个」 · A pomodoro finished after midnight no longer says "0"
+- 更新包下载失败时不再当成安装包打开；切换语言后的「重启生效」不再消失 · A failed update download is no longer opened as an installer, and the restart hint after changing language stays
 - 双语字幕关掉后、番茄钟计时期间，Knot 不再在后台一直占用约 20% 的 CPU；录屏时的红点也更省电 · Knot no longer uses about 20% CPU in the background after closing bilingual captions or while a pomodoro is running; the recording indicator is lighter too
 - Caps Lock 当 Hyper 键更稳：按键监听改到单独的线程，Knot 忙着挪窗口时连按 Hyper 组合不再没反应、响一声；唤醒后改键丢了会自动补上 · Caps Lock Hyper key is more reliable: the key listener runs on its own thread, so quick Hyper combos no longer fail with a beep while Knot is busy placing windows, and the Caps Lock mapping is restored after wake
 

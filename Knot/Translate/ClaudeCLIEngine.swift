@@ -6,14 +6,11 @@ struct ClaudeCLIEngine: TranslationEngine {
     var model: String
     var timeout: Duration = .seconds(60)
 
-    static func arguments(model: String, system: String, text: String) -> [String] {
-        var args = ["-p", "--model", model, "--strict-mcp-config", "--tools", "", "--setting-sources", "",
+    /// 原文不放在参数里（别的程序用 ps 就能看到，太长还会超限），走标准输入
+    static func arguments(model: String, system: String) -> [String] {
+        ["-p", "--model", model, "--strict-mcp-config", "--tools", "", "--setting-sources", "",
                     "--no-session-persistence", "--output-format", "stream-json", "--include-partial-messages",
                     "--verbose", "--system-prompt", system]
-        // 原文以 - 开头时，用 -- 隔开，免得被当成参数
-        if text.hasPrefix("-") { args.append("--") }
-        args.append(text)
-        return args
     }
 
     func translate(_ text: String, from: Locale.Language?, to: Locale.Language) -> AsyncThrowingStream<String, Error> {
@@ -30,7 +27,7 @@ struct ClaudeCLIEngine: TranslationEngine {
             }
             let process = Process()
             process.executableURL = URL(fileURLWithPath: path)
-            process.arguments = Self.arguments(model: model, system: system, text: text)
+            process.arguments = Self.arguments(model: model, system: system)
             process.currentDirectoryURL = AppPaths.claudeCwd
             var env = ProcessInfo.processInfo.environment
             env["CLAUDECODE"] = nil
@@ -40,7 +37,8 @@ struct ClaudeCLIEngine: TranslationEngine {
             let out = Pipe()
             process.standardOutput = out
             process.standardError = FileHandle.nullDevice
-            process.standardInput = FileHandle.nullDevice
+            let input = Pipe()
+            process.standardInput = input
 
             let state = CLIState()
             let exit = ExitWaiter()
@@ -89,6 +87,13 @@ struct ClaudeCLIEngine: TranslationEngine {
             }
             do {
                 try process.run()
+                let h = input.fileHandleForWriting
+                // 对方提前退出时写管道会收到 SIGPIPE，默认会把整个 App 结束掉
+                _ = fcntl(h.fileDescriptor, F_SETNOSIGPIPE, 1)
+                Task.detached {
+                    try? h.write(contentsOf: Data(text.utf8))
+                    try? h.close()
+                }
             } catch {
                 state.finish { continuation.finish(throwing: TranslationError.binaryNotFound(path)) }
             }

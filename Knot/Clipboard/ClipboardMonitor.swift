@@ -37,7 +37,18 @@ final class ClipboardMonitor {
         guard pb.changeCount != lastChange else { return }
         lastChange = pb.changeCount
         guard Self.suspendCount == 0, !settings.clipboardPaused else { return }
-        let snap = Self.snapshot(pb)
+        let snap = Self.snapshot(pb, convertTIFF: false)
+        guard let tiff = snap.tiff else { record(snap); return }
+        // 大图从 TIFF 转 PNG 要零点几秒，放到后台转，不卡界面
+        Task {
+            var s = snap
+            s.png = await Task.detached { Self.png(fromTIFF: tiff) }.value
+            s.tiff = nil
+            record(s)
+        }
+    }
+
+    private func record(_ snap: PasteboardSnapshot) {
         guard ClipboardFilter.shouldRecord(snap, excluded: settings.clipboardExcludedBundleIDs) else { return }
         do {
             if let item = try store.add(snap) { onAdded?(item) }
@@ -47,7 +58,10 @@ final class ClipboardMonitor {
         }
     }
 
-    static func snapshot(_ pb: NSPasteboard) -> PasteboardSnapshot {
+    nonisolated private static func png(fromTIFF d: Data) -> Data? { NSBitmapImageRep(data: d)?.representation(using: .png, properties: [:]) }
+
+    /// convertTIFF 为 false 时只有 TIFF 的图原样放在 tiff 里，由调用方去转
+    static func snapshot(_ pb: NSPasteboard, convertTIFF: Bool = true) -> PasteboardSnapshot {
         let types = pb.types?.map(\.rawValue) ?? []
         // 带「别记录」标记的不再读具体内容，省得读大图
         if types.contains(where: ClipboardFilter.skipTypes.contains) {
@@ -57,17 +71,17 @@ final class ClipboardMonitor {
         let string = pb.string(forType: .string)
         let hasText = !(string ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         // 有文字或文件时不读图片（存的时候也是它们优先）；图片先看字节数，超限不转换
-        var png: Data?
+        var png: Data?, rawTIFF: Data?
         if !hasText, files.isEmpty {
             png = pb.data(forType: .png).flatMap { $0.count <= ClipboardFilter.maxImageBytes ? $0 : nil }
             if png == nil, let tiff = pb.data(forType: .tiff), tiff.count <= ClipboardFilter.maxImageBytes {
-                png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:])
+                if convertTIFF { png = Self.png(fromTIFF: tiff) } else { rawTIFF = tiff }
             }
         }
         // 富文本和纯文本一样限 1 MB，超了只存纯文本
         let rtf = pb.data(forType: .rtf).flatMap { $0.count <= ClipboardStore.maxTextBytes ? $0 : nil }
         return PasteboardSnapshot(types: types, string: string, rtf: rtf,
                                   png: png, fileURLs: files,
-                                  sourceBundleID: NSWorkspace.shared.frontmostApplication?.bundleIdentifier)
+                                  sourceBundleID: NSWorkspace.shared.frontmostApplication?.bundleIdentifier, tiff: rawTIFF)
     }
 }

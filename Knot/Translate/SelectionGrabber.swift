@@ -35,12 +35,10 @@ enum SelectionGrabber {
             item.types.compactMap { type in item.data(forType: type).map { (type, $0) } }
         } ?? []
         ClipboardMonitor.suspendCount += 1
-        defer {
-            // 晚一点再恢复记录，让监听器先把这几次变化跳过
-            Task { @MainActor in
-                try? await Task.sleep(for: .milliseconds(700))
-                ClipboardMonitor.suspendCount -= 1
-            }
+        // 晚一点再恢复记录，让监听器先把这几次变化跳过
+        func resumeLater() async {
+            try? await Task.sleep(for: .milliseconds(700))
+            ClipboardMonitor.suspendCount -= 1
         }
         let before = pb.changeCount
         postCommandC()
@@ -52,8 +50,17 @@ enum SelectionGrabber {
                 break
             }
         }
-        guard pb.changeCount != before else { return nil } // 什么都没选，剪贴板没变，不用恢复
+        guard pb.changeCount != before else {
+            // 多半是什么都没选。但有的 App 复制得慢，晚到的那次复制也要换回来，不然用户原来的剪贴板就丢了
+            Task { @MainActor in
+                for _ in 0..<10 where pb.changeCount == before { try? await Task.sleep(for: .milliseconds(100)) }
+                if pb.changeCount != before { restore(saved, to: pb) }
+                await resumeLater()
+            }
+            return nil
+        }
         restore(saved, to: pb)
+        Task { @MainActor in await resumeLater() }
         return text
     }
 

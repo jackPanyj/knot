@@ -4,8 +4,8 @@ import SwiftUI
 struct GeneralTab: View {
     @ObservedObject var settings: AppSettings
 
-    /// 打开设置时的语言；改了以后显示「重启生效」
-    @State private var startLanguage = AppLanguage(rawValue: UserDefaults.standard.string(forKey: "appLanguage") ?? "") ?? .system
+    /// Knot 启动时的语言；和现在选的不一样就显示「重启生效」（换一页再回来也还在）
+    private let startLanguage = AppLanguage.atLaunch
 
     static func relaunch() {
         let path = Bundle.main.bundlePath
@@ -79,6 +79,9 @@ struct GeneralTab: View {
         guard let exe = Bundle.main.executableURL else { return }
         let dest = CLIInstaller.install(executable: exe) ?? CLIInstaller.installWithAdmin(executable: exe)
         cliPath = dest?.path
+        if dest == nil, let other = CLIInstaller.defaultCandidates.map({ $0.appendingPathComponent("knot") }).first(where: CLIInstaller.isForeign) {
+            ScriptAlert.show(String(localized: "\(other.path) 是别的软件的命令，没有覆盖"))
+        }
         knotLog("cli install: \(dest?.path ?? "failed")")
     }
 

@@ -219,6 +219,11 @@ final class OverlayView: NSView {
         (text as NSString).draw(at: CGPoint(x: box.minX + 6, y: box.minY + 3), withAttributes: Self.labelAttrs)
     }
 
+    /// 靠近屏幕边时只裁得到一部分：画在框里对应的位置，中心格还是鼠标下的像素（图的 y 朝下，框的 y 朝上）
+    nonisolated static func magnifiedRect(crop: CGRect, src: CGRect, box: CGRect, zoom: CGFloat) -> CGRect {
+        CGRect(x: box.minX + (crop.minX - src.minX) * zoom, y: box.minY + (src.maxY - crop.maxY) * zoom, width: crop.width * zoom, height: crop.height * zoom)
+    }
+
     /// 鼠标旁的放大镜：15×15 像素放大 8 倍，带网格、中心像素框、坐标和颜色。返回要画的范围和画法
     private func magnifier(at p: CGPoint, mouse: CGPoint) -> (rect: CGRect, draw: () -> Void)? {
         let px = 15, zoom: CGFloat = 8
@@ -226,8 +231,9 @@ final class OverlayView: NSView {
         let cx = Int((p.x * screen.scale).rounded(.down))
         let cy = Int(((bounds.height - p.y) * screen.scale).rounded(.down))
         let src = CGRect(x: cx - px / 2, y: cy - px / 2, width: px, height: px)
-        guard let image = frozenImage,
-              let crop = image.cropping(to: src.intersection(CGRect(x: 0, y: 0, width: image.width, height: image.height))) else { return nil }
+        guard let image = frozenImage else { return nil }
+        let part = src.intersection(CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        guard let crop = image.cropping(to: part) else { return nil }
 
         var origin = CGPoint(x: p.x + 20, y: p.y - 20 - side)
         if origin.x + side > bounds.maxX { origin.x = p.x - 20 - side }
@@ -244,7 +250,7 @@ final class OverlayView: NSView {
             ctx.setFillColor(NSColor.black.cgColor)
             ctx.fill(box)
             ctx.interpolationQuality = .none
-            ctx.draw(crop, in: CGRect(x: box.minX, y: box.minY, width: CGFloat(crop.width) * zoom, height: CGFloat(crop.height) * zoom))
+            ctx.draw(crop, in: Self.magnifiedRect(crop: part, src: src, box: box, zoom: zoom))
             ctx.setStrokeColor(NSColor.white.withAlphaComponent(0.15).cgColor)
             ctx.setLineWidth(0.5)
             for i in 0...px {
