@@ -11,6 +11,10 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 ### 改进 · Improved
 
 ### 修复 · Fixed
+
+## 0.9.5 · 2026-12-22
+
+### 修复 · Fixed
 - 录屏更不容易丢：录着的时候退出 Knot 会先存好再退；Knot 意外退出时，已录的部分也能打开；硬盘满、显示器断开导致录屏中断会提示并保存已录部分；5K、6K 屏幕也能录 · Recordings are safer: quitting while recording saves the file first, a crash no longer makes the file unplayable, interruptions (full disk, display unplugged) are reported and what was recorded is kept, and 5K/6K screens can be recorded
 - 压缩录屏不再丢掉麦克风的声音（同时录了系统声音和麦克风时） · Compressing a recording keeps the microphone when both system audio and mic were recorded
 - 暂停录屏期间画面变了，继续后会显示新画面 · Screen changes made while a recording is paused now show up after resuming
