@@ -12,6 +12,10 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 
 ### 修复 · Fixed
 
+## 0.9.7 · 2026-12-22
+
+### 修复 · Fixed
+
 - 复制截图、从剪贴板历史粘贴图片后，内存不再越用越多（以前每张 4K 截图会多占约 32 MB） · Copying screenshots or pasting images from clipboard history no longer keeps piling up memory (each 4K screenshot used to hold on to about 32 MB)
 
 ## 0.9.6 · 2026-12-22
