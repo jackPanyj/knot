@@ -29,6 +29,9 @@ struct ClipboardItem: Identifiable, Equatable, Sendable {
     var lastUsedAt: Date
     var pinned: Bool
 
+    /// 能直接改内容的：文字、链接
+    var isEditable: Bool { kind == .text || kind == .richText }
+
     var category: ClipboardCategory {
         switch kind {
         case .image: .image

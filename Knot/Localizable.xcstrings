@@ -2829,6 +2829,22 @@
         }
       }
     },
+    "保存并粘贴": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save and Paste"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存并粘贴"
+          }
+        }
+      }
+    },
     "保持唤醒": {
       "localizations": {
         "en": {
@@ -7149,6 +7165,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "收起菜单栏图标"
+          }
+        }
+      }
+    },
+    "改过后会变成纯文字": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Becomes plain text once edited"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "改过后会变成纯文字"
           }
         }
       }

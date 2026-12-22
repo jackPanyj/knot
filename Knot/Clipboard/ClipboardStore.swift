@@ -57,7 +57,7 @@ final class ClipboardStore {
         } else {
             return nil
         }
-        let hash = kind.rawValue + "-" + SHA256.hash(data: hashInput).map { String(format: "%02x", $0) }.joined()
+        let hash = Self.hash(kind, hashInput)
 
         if let existing = try fetch("WHERE contentHash = ?", [hash], limit: 1).first {
             try run("UPDATE items SET lastUsedAt = ? WHERE id = ?", [now.timeIntervalSince1970, existing.id])
@@ -107,6 +107,28 @@ final class ClipboardStore {
         return try fetch(conditions.isEmpty ? "" : "WHERE " + conditions.joined(separator: " AND "), args, limit: limit)
     }
 
+    /// 改一条文字的内容，改完排到最前面。带格式的改过后是纯文字；改成和另一条一样就合成一条；
+    /// 改的时候那条已经被清掉了，就存成新的一条。空内容、图片、文件不改，返回 nil
+    @discardableResult
+    func updateText(_ id: Int64, to text: String, now: Date = Date()) throws -> ClipboardItem? {
+        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+        guard let item = try fetch("WHERE id = ?", [id], limit: 1).first else {
+            return try add(PasteboardSnapshot(types: [], string: text, rtf: nil, png: nil, fileURLs: [], sourceBundleID: nil), now: now)
+        }
+        guard item.isEditable else { return nil }
+        if text.utf8.elementsEqual(item.text.utf8) { return item }
+        let hash = Self.hash(.text, Data(text.utf8)), time = now.timeIntervalSince1970
+        if let same = try fetch("WHERE contentHash = ? AND id != ?", [hash, id], limit: 1).first {
+            try run("UPDATE items SET lastUsedAt = ?, pinned = ? WHERE id = ?", [time, item.pinned || same.pinned ? 1 : 0, same.id])
+            try delete(id)
+            return try fetch("WHERE id = ?", [same.id], limit: 1).first
+        }
+        try run("UPDATE items SET kind = 'text', text = ?, payloadPath = NULL, contentHash = ?, lastUsedAt = ? WHERE id = ?",
+                [Self.truncate(text), hash, time, id])
+        removePayload(item)
+        return try fetch("WHERE id = ?", [id], limit: 1).first
+    }
+
     func touch(_ id: Int64, now: Date = Date()) throws {
         try run("UPDATE items SET lastUsedAt = ? WHERE id = ?", [now.timeIntervalSince1970, id])
     }
@@ -138,6 +160,10 @@ final class ClipboardStore {
     }
 
     // MARK: - 内部
+
+    private static func hash(_ kind: ClipboardItem.Kind, _ data: Data) -> String {
+        kind.rawValue + "-" + SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+    }
 
     private static func truncate(_ s: String) -> String {
         guard s.utf8.count > maxTextBytes else { return s }

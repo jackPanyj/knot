@@ -1,6 +1,7 @@
 import AppKit
 import SwiftUI
 import ImageIO
+import Combine
 
 /// 剪贴板历史面板的数据
 @MainActor
@@ -10,6 +11,9 @@ final class ClipboardPanelModel: ObservableObject {
     @Published var category = ClipboardCategory.all { didSet { if category != oldValue { selectedID = nil; reload() } } }
     @Published var items: [ClipboardItem] = []
     @Published var selectedID: Int64?
+    /// 正在改的那条；nil 是没在改
+    @Published private(set) var editing: ClipboardItem?
+    @Published var draft = ""
     let store: ClipboardStore
     /// 列表里的小缩略图（每张约 40 KB），只留最近看过的
     private let thumbs: NSCache<NSNumber, NSImage> = { let c = NSCache<NSNumber, NSImage>(); c.countLimit = 100; return c }()
@@ -24,6 +28,41 @@ final class ClipboardPanelModel: ObservableObject {
     }
 
     var selected: ClipboardItem? { items.first { $0.id == selectedID } }
+
+    /// 开始改选中的这条；不是文字返回 false
+    func beginEdit() -> Bool {
+        guard let item = selected, item.isEditable else { return false }
+        draft = item.text
+        editing = item
+        return true
+    }
+
+    func cancelEdit() {
+        guard editing != nil else { return }
+        editing = nil
+        draft = ""
+    }
+
+    /// 存下改好的内容并选中它；内容是空的或没存成返回 nil，还留在编辑里
+    func saveEdit() -> ClipboardItem? {
+        guard let item = editing else { return nil }
+        do {
+            guard let saved = try store.updateText(item.id, to: draft) else { return nil }
+            cancelEdit()
+            selectedID = saved.id
+            reload()
+            // 改完不符合当前的搜索或类型了：清掉条件，免得以为没存上
+            if selectedID != saved.id {
+                query = ""
+                category = .all
+                selectedID = saved.id
+            }
+            return saved
+        } catch {
+            knotLog("clipboard edit error: \(error)", level: "error")
+            return nil
+        }
+    }
 
     private func app(_ bundleID: String?) -> (name: String, icon: NSImage)? {
         guard let bundleID else { return nil }
@@ -71,6 +110,15 @@ struct ClipboardPanelView: View {
         (String(localized: "粘贴"), "↩"), (String(localized: "复制"), "⌘C"), (String(localized: "贴到屏幕"), "⌘T"),
         (String(localized: "置顶"), "⌘P"), (String(localized: "删除"), "⌘⌫"),
     ]
+    static let editActions: [(String, String)] = [
+        (String(localized: "保存并粘贴"), "⌘↩"), (String(localized: "保存"), "⌘S"), (String(localized: "取消"), "esc"),
+    ]
+    /// 正在改就换成编辑的按键；选中的是文字才有「编辑」
+    private var hints: [(String, String)] {
+        if model.editing != nil { return Self.editActions }
+        guard model.selected?.isEditable == true else { return Self.actions }
+        return Array(Self.actions.prefix(2)) + [(String(localized: "编辑"), "⌘E")] + Self.actions.dropFirst(2)
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -83,16 +131,19 @@ struct ClipboardPanelView: View {
                 categories
             }
             .padding(.horizontal, 16).frame(height: UIScale.s(54))
+            .disabled(model.editing != nil).opacity(model.editing == nil ? 1 : 0.4)
             Rectangle().fill(Color.primary.opacity(0.08)).frame(height: 1)
-            if model.items.isEmpty {
+            if model.items.isEmpty, model.editing == nil {
                 Spacer()
                 Text(model.query.isEmpty && model.category == .all ? String(localized: "还没有记录") : String(localized: "没有匹配的记录")).foregroundStyle(.secondary)
                 Spacer()
             } else {
                 HStack(spacing: 0) {
                     list.frame(width: UIScale.s(300))
+                        .disabled(model.editing != nil).opacity(model.editing == nil ? 1 : 0.4)
                     Rectangle().fill(Color.primary.opacity(0.08)).frame(width: 1)
-                    preview.frame(maxWidth: .infinity, maxHeight: .infinity)
+                    Group { if let item = model.editing { editor(item) } else { preview } }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
             footer
@@ -101,6 +152,10 @@ struct ClipboardPanelView: View {
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.primary.opacity(0.12), lineWidth: 1))
         .onAppear { searchFocused = true }
+        .onChange(of: model.editing == nil) { _, done in
+            // 改完把光标还给搜索框（等它重新可用之后）
+            if done { DispatchQueue.main.async { searchFocused = true } }
+        }
     }
 
     /// 搜索框右边的类型按钮：点一下或按 Tab 切换
@@ -128,12 +183,13 @@ struct ClipboardPanelView: View {
             Text(model.items.isEmpty ? String(localized: "剪贴板历史") : String(localized: "剪贴板历史 · \(model.items.count) 条"))
                 .font(.ks(size: 12)).foregroundStyle(.secondary).lineLimit(1)
             Spacer()
-            ForEach(Array(Self.actions.enumerated()), id: \.offset) { i, a in
+            ForEach(Array(hints.enumerated()), id: \.offset) { i, a in
                 if i > 0 { Rectangle().fill(Color.primary.opacity(0.12)).frame(width: 1, height: UIScale.s(14)) }
                 HStack(spacing: 6) {
                     Text(a.0).font(.ks(size: 12, weight: i == 0 ? .medium : .regular)).foregroundStyle(i == 0 ? .primary : .secondary)
                     KeyCap(text: a.1)
                 }
+                .fixedSize()
             }
         }
         .padding(.horizontal, 14).frame(height: UIScale.s(40))
@@ -205,7 +261,8 @@ struct ClipboardPanelView: View {
         switch item.kind {
         case .image: String(localized: "图片")
         case .files: item.fileURLs.map(\.lastPathComponent).joined(separator: ", ")
-        default: item.text.replacingOccurrences(of: "\n", with: " ").trimmingCharacters(in: .whitespaces)
+        // 只取开头：列表只显示一行，把 1 MB 的文字整段拿去排版会多占 50 MB 内存
+        default: String(item.text.drop(while: \.isWhitespace).prefix(200)).replacingOccurrences(of: "\n", with: " ")
         }
     }
 
@@ -214,6 +271,23 @@ struct ClipboardPanelView: View {
         let when = Self.relative.localizedString(for: item.lastUsedAt, relativeTo: Date())
         guard let app = model.appName(item.sourceBundleID) else { return when }
         return "\(app) · \(when)"
+    }
+
+    /// 改内容：盖在预览的位置上
+    private func editor(_ item: ClipboardItem) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            PlainTextEditor(text: $model.draft, fontSize: UIScale.s(13))
+                .id(item.id)
+                .background(RoundedRectangle(cornerRadius: 8).fill(Color.primary.opacity(0.06)))
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.accentColor.opacity(0.7), lineWidth: 1))
+            HStack(spacing: 6) {
+                if item.kind == .richText { Text("改过后会变成纯文字") }
+                Spacer()
+                Text(String(localized: "\(model.draft.count) 个字符"))
+            }
+            .font(.ks(size: 11)).foregroundStyle(.tertiary)
+        }
+        .padding(14)
     }
 
     @ViewBuilder private var preview: some View {
@@ -258,11 +332,19 @@ final class ClipboardPanelController {
     let model: ClipboardPanelModel
     private var panel: FloatingPanel?
     private var keyMonitor: Any?
+    private var editingWatch: AnyCancellable?
+    /// 测试里换掉：不碰真的剪贴板，也不出声
+    var pasteItem: (ClipboardItem, ClipboardStore) -> Void = { Paster.paste($0, store: $1) }
+    var beep: () -> Void = { NSSound.beep() }
 
     init(store: ClipboardStore) { model = ClipboardPanelModel(store: store) }
 
     func toggle() {
-        if let panel, panel.isVisible { panel.close(); return }
+        if let panel, panel.isVisible {
+            // 改到一半切去了别的 App：快捷键是回来接着改，不是关掉
+            if model.editing != nil { panel.makeKeyAndOrderFront(nil) } else { panel.close() }
+            return
+        }
         show()
     }
 
@@ -277,13 +359,18 @@ final class ClipboardPanelController {
         installKeys()
     }
 
-    private func makePanel() -> FloatingPanel {
+    func makePanel() -> FloatingPanel {
         // 和启动器一样：无边框、深色毛玻璃、圆角（带标题栏的窗口顶上会空出一条）
         let p = FloatingPanel(contentRect: NSRect(x: 0, y: 0, width: UIScale.s(760), height: UIScale.s(460)), closesOnResignKey: true, borderless: true)
         p.isOpaque = false
         p.backgroundColor = .clear
         p.contentView = NSHostingView(rootView: ClipboardPanelView(model: model))
-        p.onClose = { [weak self] in self?.removeKeys() }
+        p.onClose = { [weak self] in
+            self?.removeKeys()
+            self?.model.cancelEdit()
+        }
+        // 改的时候可以去别的 App 看一眼、复制点东西，窗口不关
+        editingWatch = model.$editing.sink { [weak p] in p?.closesOnResignKey = $0 == nil }
         return p
     }
 
@@ -305,6 +392,7 @@ final class ClipboardPanelController {
         // 输入法正在拼字时（拼音搜索），回车 / esc / 方向键都交给输入法
         if let tv = panel?.firstResponder as? NSTextView, tv.hasMarkedText() { return false }
         let cmd = event.modifierFlags.contains(.command)
+        if model.editing != nil { return handleEditing(event, cmd: cmd) }
         switch event.keyCode {
         case 53: panel?.close(); return true // esc
         case 125: model.move(1); return true // ↓
@@ -326,6 +414,10 @@ final class ClipboardPanelController {
             panel?.close()
             return true
         }
+        if chars.lowercased() == "e", model.selected != nil {
+            if !model.beginEdit() { beep() } // 图片、文件不能改
+            return true
+        }
         if chars == "t", let item = model.selected {
             panel?.close()
             if let c = ClipboardPin.content(of: item) { ClipboardPin.pin(c) } else { NSSound.beep() }
@@ -343,8 +435,19 @@ final class ClipboardPanelController {
         return false
     }
 
+    /// 正在改内容：只管保存和取消，其他按键都归输入框
+    private func handleEditing(_ event: NSEvent, cmd: Bool) -> Bool {
+        if event.keyCode == 53 { model.cancelEdit(); return true } // esc
+        guard cmd else { return false }
+        let enter = event.keyCode == 36 || event.keyCode == 76
+        guard enter || event.charactersIgnoringModifiers?.lowercased() == "s" else { return false }
+        guard let saved = model.saveEdit() else { beep(); return true }
+        if enter { paste(saved) }
+        return true
+    }
+
     private func paste(_ item: ClipboardItem) {
         panel?.close()
-        Paster.paste(item, store: model.store)
+        pasteItem(item, model.store)
     }
 }
