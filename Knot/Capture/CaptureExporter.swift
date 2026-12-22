@@ -38,14 +38,11 @@ enum CaptureExporter {
         return data as Data
     }
 
+    /// 只放 PNG：TIFF 没压缩，会一直占着 Knot 的内存（一张 4K 截图 32 MB，还会累加）；别的 App 要 TIFF 时系统会从 PNG 转
     @MainActor
-    static func copy(_ image: CGImage, scale: CGFloat) {
-        let rep = NSBitmapImageRep(cgImage: image)
-        rep.size = NSSize(width: CGFloat(image.width) / scale, height: CGFloat(image.height) / scale)
+    static func copy(_ image: CGImage, scale: CGFloat, to pb: NSPasteboard = .general) {
         let item = NSPasteboardItem()
         if let png = try? png(image, scale: scale) { item.setData(png, forType: .png) }
-        if let tiff = rep.tiffRepresentation { item.setData(tiff, forType: .tiff) }
-        let pb = NSPasteboard.general
         pb.clearContents()
         pb.writeObjects([item])
     }

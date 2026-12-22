@@ -6,8 +6,7 @@ import Carbon.HIToolbox
 enum Paster {
     static let marker = NSPasteboard.PasteboardType(ClipboardFilter.ownMarkerType)
 
-    static func write(_ item: ClipboardItem, store: ClipboardStore) {
-        let pb = NSPasteboard.general
+    static func write(_ item: ClipboardItem, store: ClipboardStore, to pb: NSPasteboard = .general) {
         pb.clearContents()
         switch item.kind {
         case .text:
@@ -19,8 +18,7 @@ enum Paster {
             pb.setString(item.text, forType: .string)
         case .image:
             if let path = item.payloadPath, let png = FileManager.default.contents(atPath: path) {
-                pb.setData(png, forType: .png)
-                if let tiff = NSImage(data: png)?.tiffRepresentation { pb.setData(tiff, forType: .tiff) }
+                pb.setData(png, forType: .png)   // 不放 TIFF，原因见 CaptureExporter.copy
             }
         case .files:
             pb.writeObjects(item.fileURLs as [NSURL])

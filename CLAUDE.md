@@ -75,6 +75,7 @@ Knot 整天开着，内存用完要能降回来。参考值：Debug 版刚启动
 
 - **关掉的窗口不一定会被释放**：装了读屏幕的辅助功能工具时，显示过的窗口关掉后系统会继续引用它。所以「关窗就销毁、下次新建」会让内存越用越多；设置、剪贴板、翻译等窗口保持复用。峰值异常时看日志里的 `memory peak` 行（带最近的操作）。
 - **截图冻结的屏幕画面在显卡内存里**，基本不计入 Knot 的内存。
+- **往剪贴板放图只放 PNG，别放 TIFF**：TIFF 没压缩，放进去后一直占着 Knot 的内存，还会累加（一张 4K 截图 32 MB），而且 `heap` 里看不到（不在 malloc 里）。别的 App 要 TIFF 时系统会自己从 PNG 转，尺寸也对。
 - **双语字幕的识别**：`SpeechTranscriber` 不认 `AnalysisContext.contextualStrings`（专业词提示只对 `DictationTranscriber` 有效，苹果论坛确认过），加词表没用。中文模型听英文能出字但拼错多，英文模型听中文是乱码，所以方向要用户选。识别器自己要等明显停顿才定句，连着说就一直攒，靠 `CutPolicy` 在停顿处调 `finalize(through:)` 主动断句；`.fastResults` 加 `prepareToAnalyze` 让第一个词约 1 秒出来。
 - **格式转换压视频别用导出预设**：`AVAssetExportSession` 的预设对录屏几乎压不动（实测 HEVC 只小 25%，「原画质」和「1080p」对 H.264 文件是原样拷贝）。压缩改成 `AVAssetReader` + `AVAssetWriter`，硬件 HEVC 用 `AVVideoQualityKey` 0.5 按质量编码（同 Clop 的 `hevc_videotoolbox -q:v`），录屏小八成、文字看不出差别；本来就压得很狠的视频会变大，所以没变小就丢掉结果。写文件中途删掉的话还要删同目录下的「名字.sb-xxxx」临时副本。
 - **命令行 `knot` 和 App 是同一个可执行文件**：`main.swift` 里第一个参数不是 `-` 开头（或环境变量 `KNOT_CLI=1`）就走 `KnotCLI`，跑完 `exit`，不建 NSApplication；系统启动 App 只会带 `-NSxxx` 这类参数。装到 PATH 的是一个 `exec` 完整路径的小脚本，不是软链接：软链接启动时 `Bundle.main` 认不出 App，读不到资源和设置。命令行里别调界面类型的方法（SwiftUI View 默认在主线程上）。
