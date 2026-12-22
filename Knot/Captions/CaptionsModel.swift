@@ -55,6 +55,8 @@ final class CaptionsModel: ObservableObject {
 
     @Published private(set) var lines: [Line] = []
     @Published private var streams: [Speaker: Stream] = [:]
+    /// 字幕条开着没有。关掉后窗口只是藏起来（留着下次用），内容要撤掉，不然里面的动画会一直在后台重画
+    @Published var isShown = false
     /// 出错或状态提示（比如还没听到声音）
     @Published var status: String?
     /// 这个方向的系统翻译语言包还没下载：字幕条上给下载按钮，句子只显示原文

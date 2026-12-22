@@ -32,8 +32,7 @@ struct PomodoroCard: View {
                 // 剩下的部分：越走越短
                 Circle().trim(from: 0, to: max(0.001, 1 - pomodoro.progress(now: now)))
                     .stroke(color.gradient, style: StrokeStyle(lineWidth: line, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                    .animation(.linear(duration: 1), value: pomodoro.remaining(now: now))
+                    .rotationEffect(.degrees(-90))   // 不加补间动画：每秒只走零点几度看不出来，加了会每帧重画（启动器关着也不停）
             }
             VStack(spacing: 1) {
                 Text(Pomodoro.clock(pomodoro.remaining(now: now)))

@@ -46,14 +46,12 @@ final class RecordingControlBar: NSPanel {
         let discard: () -> Void
         let togglePause: () -> Void
         let restart: () -> Void
-        @State private var blink = false
 
         var body: some View {
             HStack(spacing: 10) {
                 HStack(spacing: 6) {
-                    Circle().fill(model.paused ? Color.orange : Color.red).frame(width: 8, height: 8)
-                        .opacity(model.paused ? 1 : (blink ? 0.35 : 1))
-                        .animation(.easeInOut(duration: 0.8).repeatForever(), value: blink)
+                    PulsingDot(color: model.paused ? .systemOrange : .systemRed, pulsing: !model.paused, duration: 0.8)
+                        .frame(width: 8, height: 8)
                     Text(model.paused ? String(localized: "已暂停 \(model.elapsed)") : model.elapsed)
                         .font(.system(size: 12.5, weight: .medium)).monospacedDigit().foregroundStyle(.white)
                         .frame(minWidth: 92, alignment: .leading)   // 暂停时文字变长，预留宽度
@@ -76,7 +74,6 @@ final class RecordingControlBar: NSPanel {
             .padding(.leading, 12).padding(.trailing, 6).frame(height: 36)
             .background(Capsule().fill(.black.opacity(0.78)))
             .overlay(Capsule().strokeBorder(.white.opacity(0.12)))
-            .onAppear { blink = true }
         }
 
         private func roundButton(_ icon: String, _ help: String, action: @escaping () -> Void) -> some View {

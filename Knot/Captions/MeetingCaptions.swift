@@ -43,6 +43,7 @@ final class MeetingCaptions {
                                        switchDirection: { [weak self] in self?.switchDirection() },
                                        downloadPack: { [weak self] in self?.downloadLanguagePack() })
         panel = p
+        model.isShown = true
         p.showAtBottom()
         onChange()
         startSession()
@@ -93,6 +94,8 @@ final class MeetingCaptions {
         if #available(macOS 26, *), let s = session as? CaptionsSession { Task { await s.stop() } }
         session = nil
         panel?.orderOut(nil)
+        model.isShown = false
+        model.reset()
         onChange()
         knotLog("captions stop")
     }
@@ -318,12 +321,15 @@ struct CaptionsView: View {
     var switchDirection: () -> Void = {}
     var downloadPack: () -> Void = {}
     @State private var hover = false
-    @State private var pulse = false
 
     static let defaultSize = CGSize(width: 760, height: 300)
     static let minSize = CGSize(width: 420, height: 160)
 
     var body: some View {
+        if model.isShown { bar }
+    }
+
+    private var bar: some View {
         VStack(alignment: .leading, spacing: 10) {
             header
             content
@@ -351,10 +357,7 @@ struct CaptionsView: View {
 
     private var header: some View {
         HStack(spacing: 8) {
-            Circle().fill(Color.red).frame(width: 7, height: 7)
-                .opacity(pulse ? 0.35 : 1)
-                .animation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true), value: pulse)
-                .onAppear { pulse = true }
+            PulsingDot(color: .systemRed).frame(width: 7, height: 7)
             Text("双语字幕").font(.system(size: 12, weight: .semibold)).foregroundStyle(.white.opacity(0.85))
             Button(action: switchDirection) {
                 HStack(spacing: 4) {
