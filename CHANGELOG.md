@@ -8,7 +8,7 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 
 ### 新功能 · New
 
-- 剪贴板历史里的文字可以直接改：选中后按 ⌘E，改完按 ⌘↩ 粘贴，或按 ⌘S 只保存 · Edit text right in clipboard history: select an item and press ⌘E, then ⌘↩ to paste it or ⌘S to just save
+- 剪贴板历史里的文字可以直接改：双击一条或选中后按 ⌘E，改完按 ⌘↩ 粘贴，或按 ⌘S 只保存 · Edit text right in clipboard history: double-click an item or press ⌘E, then ⌘↩ to paste it or ⌘S to just save
 
 ### 改进 · Improved
 

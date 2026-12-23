@@ -205,6 +205,8 @@ struct ClipboardPanelView: View {
                         row(item, index: index)
                             .id(item.id)
                             .onTapGesture { model.selectedID = item.id }
+                            // 同时识别：单击马上选中，不用等着看是不是双击
+                            .simultaneousGesture(TapGesture(count: 2).onEnded { model.selectedID = item.id; _ = model.beginEdit() })
                     }
                 }
                 .padding(8)
@@ -309,6 +311,7 @@ struct ClipboardPanelView: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .thinScroller()
                     }
+                    .background(DoubleClickCatcher { _ = model.beginEdit() })
                 }
                 HStack(spacing: 6) {
                     if let icon = model.appIcon(item.sourceBundleID) {

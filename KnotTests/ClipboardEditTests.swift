@@ -208,4 +208,69 @@ struct ClipboardEditTests {
         #expect((p.firstResponder as? NSTextView)?.isFieldEditor == true)
         p.close()
     }
+
+    // MARK: 双击
+
+    /// 面板内容放进一个屏幕外、全透明、不能拿键盘焦点的窗口：完全不显示的窗口收不到手势。
+    /// 从新到旧：图片、第二条、第一条
+    private func clickable() async throws -> (ClipboardPanelModel, NSWindow) {
+        let store = try makeStore()
+        try store.add(snap("第一条"), now: at(1)); try store.add(snap("第二条"), now: at(2)); try store.add(snap(png: Data([1])), now: at(3))
+        let model = ClipboardPanelModel(store: store)
+        model.reload()
+        let w = NSWindow(contentRect: NSRect(x: -20000, y: -20000, width: UIScale.s(760), height: UIScale.s(460)), styleMask: [.borderless], backing: .buffered, defer: false)
+        w.isReleasedWhenClosed = false
+        w.isMovableByWindowBackground = true   // 和真的面板一样
+        w.alphaValue = 0
+        w.contentView = NSHostingView(rootView: ClipboardPanelView(model: model))
+        w.orderFrontRegardless()
+        try await Task.sleep(for: .milliseconds(300))
+        return (model, w)
+    }
+
+    /// 走正常的事件队列点第 n 下；(x, y) 从左上角算
+    private func click(_ w: NSWindow, _ x: CGFloat, _ y: CGFloat, n: Int) async throws {
+        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+            let e = try #require(NSEvent.mouseEvent(with: type, location: NSPoint(x: UIScale.s(x), y: w.frame.height - UIScale.s(y)), modifierFlags: [],
+                                                    timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: w.windowNumber, context: nil,
+                                                    eventNumber: 0, clickCount: n, pressure: 1))
+            NSApp.postEvent(e, atStart: false)
+            try await Task.sleep(for: .milliseconds(30))
+        }
+        try await Task.sleep(for: .milliseconds(120))
+    }
+
+    /// 列表：单击只选中，双击直接改这一条
+    @Test func doubleClickRowEdits() async throws {
+        let (model, w) = try await clickable()
+        defer { w.close() }
+        try await click(w, 150, 177, n: 1)
+        #expect(model.selected?.text == "第一条" && model.editing == nil)
+        try await click(w, 150, 177, n: 2)
+        #expect(model.editing?.text == "第一条" && model.draft == "第一条")
+    }
+
+    /// 图片不能改，双击没反应
+    @Test func doubleClickImageDoesNothing() async throws {
+        let (model, w) = try await clickable()
+        defer { w.close() }
+        for n in 1...2 { try await click(w, 150, 85, n: n) }
+        #expect(model.selected?.kind == .image && model.editing == nil)
+    }
+
+    /// 预览：双击在文字上或下面的空白处都能改，单击不改；双击底栏不算
+    @Test(arguments: [CGPoint(x: 335, y: 78), CGPoint(x: 550, y: 250)])
+    func doubleClickPreviewEdits(_ spot: CGPoint) async throws {
+        let (model, w) = try await clickable()
+        defer { w.close() }
+        model.move(1)
+        try await Task.sleep(for: .milliseconds(100))
+        for n in 1...2 { try await click(w, 60, 445, n: n) }
+        #expect(model.editing == nil)
+        try await Task.sleep(for: .milliseconds(600))
+        try await click(w, spot.x, spot.y, n: 1)
+        #expect(model.editing == nil)
+        try await click(w, spot.x, spot.y, n: 2)
+        #expect(model.editing?.text == "第二条")
+    }
 }
