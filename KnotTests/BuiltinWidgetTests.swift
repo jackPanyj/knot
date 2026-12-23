@@ -168,9 +168,12 @@ struct CalendarWidgetTests {
 
 /// 记录内置卡被加载的次数和配置
 final class FakeBuiltinLoader: @unchecked Sendable {
-    var calls: [String] = []
+    /// 天气和日历会同时来取，要加锁，不然偶尔丢一条
+    private let lock = NSLock()
+    private var log: [String] = []
+    var calls: [String] { lock.withLock { log } }
     func load(_ k: BuiltinWidget, _ cfg: String) async throws -> PluginOutput {
-        calls.append("\(k.rawValue):\(cfg)")
+        lock.withLock { log.append("\(k.rawValue):\(cfg)") }
         return PluginOutput(title: k.title, pages: [.init(title: k.title, icon: nil, tint: nil, value: cfg, chart: nil,
                                                           stat: .init(text: "1", subtitle: nil), rows: nil)])
     }
