@@ -8,14 +8,20 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 
 ### 新功能 · New
 
+### 改进 · Improved
+
+### 修复 · Fixed
+
+## 0.9.8 · 2026-12-23
+
+### 新功能 · New
+
 - 剪贴板历史里的文字可以直接改：双击一条或选中后按 ⌘E，改完按 ⌘↩ 粘贴，或按 ⌘S 只保存 · Edit text right in clipboard history: double-click an item or press ⌘E, then ⌘↩ to paste it or ⌘S to just save
 
 ### 改进 · Improved
 
 - 剪贴板历史里有特别长的文字时，打开面板少占约 50 MB 内存 · Opening clipboard history with a very long text item uses about 50 MB less memory
 - 截图标注画完后能改大小：点一下选中，方框、椭圆、马赛克拖四个角，箭头、直线拖两头 · Resize annotations after drawing: click one to select it, then drag a corner (rectangles, ellipses, mosaic) or either end (arrows, lines)
-
-### 修复 · Fixed
 
 ## 0.9.7 · 2026-12-22
 
