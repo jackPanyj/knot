@@ -10,6 +10,12 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 
 ### 改进 · Improved
 
+### 修复 · Fixed
+
+## 0.9.11 · 2026-12-25
+
+### 改进 · Improved
+
 - `kill` 也能按脚本名和目录找：`kill vite` 找到跑 vite 的 node，`kill node my-project` 只列那个目录里的。按目录找到好几个时，第一行要再按一次回车才结束 · `kill` also finds processes by script name and folder: `kill vite` finds the node running vite, `kill node my-project` lists only the ones in that folder. When a folder matches several, the first row needs a second Return
 - 退得慢的应用会显示「还在退出…」，不挡着你结束别的，退掉后自动从列表里消失 · Apps that take a while to quit show "Still quitting…" without blocking you, and drop off the list once they're gone
 - 输入的数字没有对上端口、只是碰巧和某个进程的 PID 一样时，要再按一次确认 · If the number you type matches a process ID rather than a port, Knot asks you to press Return again
