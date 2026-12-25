@@ -28,6 +28,7 @@ Get the latest `Knot-x.y.z.dmg` from [Releases](https://github.com/jackPanyj/kno
 | **Translation** | Translate selected text, a screenshot area or typed text. Compare Apple Translation (offline, free) and your own AI (such as a Claude subscription) side by side. Apple Translation needs each language downloaded once; the result card and Settings → Translation have a download button. Single words get dictionary entries. |
 | **Bilingual captions** | Turns English played on your Mac, in a call or a video, into live English and Chinese captions at the bottom of the screen. Click the direction tag to switch between English → Chinese and Chinese → English. The sentence in progress shows up live like YouTube CC and its translation follows when it ends; the bar can be moved, resized and scrolled back. Turn it on or off from the Knot menu or by searching `captions` in the launcher. Recognition and translation run offline on your Mac (macOS 26). |
 | **Screenshots** | Select an area or click a window. Annotate (shapes, arrows, text, mosaic, highlighter, numbered steps), OCR (links in the text can be opened or copied), translate, scrolling capture, background beautify with gradients, pin to screen. Click Scan QR Code on the toolbar, or search "Scan QR Code" in the launcher and select a QR code on screen, to open or copy what it holds. |
+| **Color picker** | Search "Pick Color" in the launcher: a magnifier follows the pointer and shows the color value. Click to copy it, ⇧ switches HEX / RGB / HSL / OKLCH, arrow keys move one pixel. In a screenshot, press C before selecting an area to copy the color. Color values in clipboard history show a swatch. |
 | **Recording** | Record an area, a window or a screen to MP4 with countdown, pause/resume, restart, click highlights, optional system audio, microphone and webcam bubble. Trim the ends afterwards, compress it in one click, or export a GIF. |
 | **Convert** | Turn images into JPG, PNG or HEIC, compress or resize them; compress videos with the hardware encoder (screen recordings usually shrink by about 80%, optionally to 1080p or 720p), turn them into MP4, or make a GIF with your choice of frame rate and size. Right-click files in Finder → Services → “Convert with Knot”, or select them and search `convert`, `compress` or `heic` in the launcher, or drop files onto the window. Results are saved next to the originals and never overwrite them. Uses only what's built into macOS, no ffmpeg needed. |
 | **Clipboard** | Searchable history of text, rich text, images and files, with type filters (Tab to switch). Paste with ↩ or ⌘1–9, double-click or press ⌘E to edit text before pasting, keep items on top, or pin any item on screen. |
@@ -49,6 +50,7 @@ All of them can be changed in Settings → Hotkeys. Knot warns you when another 
 | Launcher | ⌥Space |
 | Screenshot | ⌃⌘A |
 | Record screen | ⌃⌘R |
+| Pick color | Not set |
 | Translate selection | ⌥D |
 | Translate screenshot | ⌥S |
 | Translate input | ⌥A |
@@ -59,13 +61,13 @@ All of them can be changed in Settings → Hotkeys. Knot warns you when another 
 
 Hotkeys registered with `knot.hotkey` in your script aren't listed here; see [Scripting](#scripting).
 
-While taking a screenshot: drag to select, click to pick a window, ↩ or double-click to copy, ⌘S to save, ⌘P to pin, ⌘Z / ⇧⌘Z to undo or redo, esc to cancel.
+While taking a screenshot: drag to select, click to pick a window, ↩ or double-click to copy, ⌘S to save, ⌘P to pin, ⌘Z / ⇧⌘Z to undo or redo, esc to cancel. Before you select an area: C copies the color in the magnifier, ⇧ switches the color format, and arrow keys move one pixel.
 
 ## Permissions
 
 | Permission | Used for |
 |---|---|
-| Screen & System Audio Recording | Screenshots, screenshot translation, recording, scrolling capture |
+| Screen & System Audio Recording | Screenshots, color picker, screenshot translation, recording, scrolling capture |
 | Accessibility | Caps Lock as Hyper key, placing windows from scripts, reading selected text, pasting from clipboard history, auto-scroll in scrolling capture |
 | Calendar | The Calendar widget (only when you add it) |
 | Camera | Scanning two-factor QR codes, and the webcam bubble in recordings (only when you use them) |
@@ -189,13 +191,13 @@ knot scan image.png                       # read the QR codes in an image; with 
 knot ocr                                  # with no image: read the text in the image on the clipboard
 knot info recording.mov                   # size, duration, frame rate, codec and file size of images and videos
 knot notify "Task finished" --title "Claude Code"   # post a system notification
-knot capture                              # ask the running Knot to take a screenshot (also record, captions, launcher)
+knot capture                              # ask the running Knot to take a screenshot (also record, color, captions, launcher)
 knot help                                 # every command and option
 ```
 
 **AI skill**: click Install for Claude Code in Settings (or run `knot skill install`) to put [`skill/SKILL.md`](skill/SKILL.md) in `~/.claude/skills/knot`. Then just tell Claude Code “compress this recording” or “read the text in this image” or “turn this link into a QR code”. Other AI tools can use the same file.
 
-Screenshots, recordings and more can also be triggered by URL: `open "knot://capture"` (also `record`, `capture-translate`, `translate`, `launcher`, `captions`, `scan-qr`, `convert?file=<path>`). Two-factor codes and clipboard history are never exposed.
+Screenshots, recordings and more can also be triggered by URL: `open "knot://capture"` (also `record`, `pick-color`, `capture-translate`, `translate`, `launcher`, `captions`, `scan-qr`, `convert?file=<path>`). Two-factor codes and clipboard history are never exposed.
 
 ## Reporting problems
 

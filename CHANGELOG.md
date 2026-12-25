@@ -8,7 +8,14 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 
 ### 新功能 · New
 
+- 屏幕取色：在启动器里搜「取色」（也可以在设置里给它设快捷键），放大镜跟着鼠标显示色值，点一下就复制；⇧ 换 HEX、RGB、HSL、OKLCH，方向键一次挪一个像素 · Color picker: search "Pick Color" in the launcher (or give it a hotkey in Settings); a magnifier shows the color under the pointer, click to copy it, ⇧ switches HEX, RGB, HSL and OKLCH, arrow keys move one pixel
+- 截图还没选区域时按 C，直接复制放大镜里的颜色 · Press C in a screenshot before selecting an area to copy the color in the magnifier
+- 命令行 `knot color` 打开取色 · `knot color` opens the color picker from the command line
+
 ### 改进 · Improved
+
+- 剪贴板历史里的颜色值显示成色块；贴到屏幕时也认 HSL 和 OKLCH · Color values in clipboard history show a swatch, and pinning them to the screen now understands HSL and OKLCH too
+- 截图放大镜：中心像素的框在红色上也看得清，靠近屏幕底边时不再挡住鼠标 · Screenshot magnifier: the center pixel is visible on red too, and it no longer covers the pointer near the bottom edge
 
 ### 修复 · Fixed
 

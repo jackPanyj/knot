@@ -1,6 +1,6 @@
 ---
 name: knot
-description: Use the `knot` command (from the Knot macOS menu bar app) to compress or convert images and videos, turn videos into GIFs, inspect an image or video (size, duration, codec), read text out of images or the image on the clipboard (OCR), make a QR code image or read QR codes / barcodes, post a macOS notification, or start a screenshot / screen recording / QR scan on the user's Mac. Use it when the user asks to shrink, compress, resize or convert a photo, screenshot, screen recording or video (HEIC/PNG/JPG/MOV/MP4/GIF), make a GIF, check a media file's resolution or length, extract text from an image or "the screenshot I just copied", turn a link or text into a QR code, decode a QR code / barcode, or be notified when a task finishes, and `knot` is installed.
+description: Use the `knot` command (from the Knot macOS menu bar app) to compress or convert images and videos, turn videos into GIFs, inspect an image or video (size, duration, codec), read text out of images or the image on the clipboard (OCR), make a QR code image or read QR codes / barcodes, post a macOS notification, or start a screenshot / screen recording / color picker / QR scan on the user's Mac. Use it when the user asks to shrink, compress, resize or convert a photo, screenshot, screen recording or video (HEIC/PNG/JPG/MOV/MP4/GIF), make a GIF, check a media file's resolution or length, extract text from an image or "the screenshot I just copied", turn a link or text into a QR code, decode a QR code / barcode, or be notified when a task finishes, and `knot` is installed.
 ---
 
 # Knot command line
@@ -22,7 +22,7 @@ knot info <files…> [--json]
 knot qr <text> [-o <path>] [--size <px>] [--json]
 knot scan <images…> | --clipboard [--json]
 knot notify <message> [--title <title>]
-knot capture | record | captions | launcher | scan
+knot capture | record | color | captions | launcher | scan
 ```
 
 - `knot compress`
@@ -39,8 +39,9 @@ knot capture | record | captions | launcher | scan
 - `knot scan <images…>`: prints the content of every QR code / barcode found, one per line; prints a notice (exit code 0) when there is none. With several files each block starts with `==> path <==`. `knot scan --clipboard` reads the image on the clipboard instead.
 - `knot notify <message> [--title <title>]`: shows a macOS notification with a sound through the running Knot app (title defaults to "Knot"). Use it at the end of a long task the user is waiting on, or from a Claude Code hook. If notifications are not allowed, Knot shows a small on-screen message instead.
 - `-o <path>` (only with a single input file): put the result at that file path (an existing file there is replaced), or inside that folder under the original name (numbered if the name is taken).
-- `capture`, `record`, `captions`, `launcher` and `scan` (without files) ask the running Knot app to start a screenshot, a screen recording, live bilingual captions, open its launcher, or scan a QR code on screen. The user finishes these interactively.
-  - `capture`, `record` and `scan` freeze the screen until the user selects an area or presses Esc. Running them again does not cancel.
+- `capture`, `record`, `color`, `captions`, `launcher` and `scan` (without files) ask the running Knot app to start a screenshot, a screen recording, the color picker, live bilingual captions, open its launcher, or scan a QR code on screen. The user finishes these interactively.
+  - `color` puts the picked value on the clipboard, not on stdout: the command returns right away, before the user has clicked. Read it with `pbpaste` after the user says they picked one.
+  - `capture`, `record`, `color` and `scan` freeze the screen until the user finishes or presses Esc. Running them again does not cancel.
   - `captions` and `launcher` toggle: run them again to close.
 
 ## JSON output

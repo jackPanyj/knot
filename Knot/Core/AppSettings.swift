@@ -34,6 +34,8 @@ final class AppSettings: ObservableObject {
     @Published var captureRegionShadow: Bool { didSet { defaults.set(captureRegionShadow, forKey: "captureRegionShadow") } }
     @Published var captureCorner: CaptureCorner { didSet { defaults.set(captureCorner.rawValue, forKey: "captureCorner") } }
     @Published var captureBackground: CaptureBackground { didSet { defaults.set(captureBackground.rawValue, forKey: "captureBackground") } }
+    /// 取色复制的格式，⇧ 切换，记住上次用的
+    @Published var colorFormat: ColorFormat { didSet { defaults.set(colorFormat.rawValue, forKey: "colorFormat") } }
     @Published var beautifyPreset: BeautifyPreset { didSet { defaults.set(beautifyPreset.rawValue, forKey: "beautifyPreset") } }
     /// 钉到桌面的小组件（位置、在不在最上层）
     @Published var pinnedWidgets: [PinnedWidget] { didSet { save(pinnedWidgets, "pinnedWidgets") } }
@@ -134,6 +136,7 @@ final class AppSettings: ObservableObject {
         captureRegionShadow = defaults.bool(forKey: "captureRegionShadow")
         captureCorner = CaptureCorner(rawValue: defaults.string(forKey: "captureCorner") ?? "") ?? .none
         captureBackground = CaptureBackground(rawValue: defaults.string(forKey: "captureBackground") ?? "") ?? .transparent
+        colorFormat = ColorFormat(rawValue: defaults.string(forKey: "colorFormat") ?? "") ?? .hex
         beautifyPreset = BeautifyPreset(rawValue: defaults.string(forKey: "beautifyPreset") ?? "") ?? .mist
         // 天气卡已经并进日历卡，钉住的天气卡不再显示
         pinnedWidgets = (Self.load(defaults, "pinnedWidgets") ?? []).filter { $0.id != BuiltinWidget.weather.id }

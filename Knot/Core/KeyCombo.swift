@@ -91,12 +91,13 @@ extension KeyCombo {
 
 /// 需要全局快捷键的功能
 enum HotkeyAction: String, CaseIterable, Codable, Sendable {
-    case capture, record, selectionTranslate, captureTranslate, inputTranslate, clipboard, launcher, pinClipboard, togglePins, toggleMenuBarItems
+    case capture, record, pickColor, selectionTranslate, captureTranslate, inputTranslate, clipboard, launcher, pinClipboard, togglePins, toggleMenuBarItems
 
     var title: String {
         switch self {
         case .capture: String(localized: "截图")
         case .record: String(localized: "录屏")
+        case .pickColor: String(localized: "取色")
         case .selectionTranslate: String(localized: "划词翻译")
         case .captureTranslate: String(localized: "截图翻译")
         case .inputTranslate: String(localized: "输入翻译")

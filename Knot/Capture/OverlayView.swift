@@ -140,7 +140,8 @@ final class OverlayView: NSView {
         dim.addRect(bounds)
         if let hole = selection ?? hover { dim.addRect(hole) }
         dimLayer.path = dim
-        dimLayer.isHidden = false
+        // 取色时不压暗：要看着原来的颜色挑
+        dimLayer.isHidden = session.mode == .color
 
         let showHover = hover != nil && selection == nil
         hoverFill.isHidden = !showHover
@@ -177,7 +178,7 @@ final class OverlayView: NSView {
         case .idle, .pressing, .drawing, .resizing: magnify = screen.frame.contains(session.mouse)
         default: break
         }
-        if magnify, let m = magnifier(at: local(session.mouse), mouse: session.mouse) {
+        if magnify, let m = magnifier(at: local(session.mouse), session: session) {
             show(magnifierLayer, in: m.rect) { m.draw() }
         } else {
             magnifierLayer.isHidden = true
@@ -228,24 +229,23 @@ final class OverlayView: NSView {
         CGRect(x: box.minX + (crop.minX - src.minX) * zoom, y: box.minY + (src.maxY - crop.maxY) * zoom, width: crop.width * zoom, height: crop.height * zoom)
     }
 
-    /// 鼠标旁的放大镜：15×15 像素放大 8 倍，带网格、中心像素框、坐标和颜色。返回要画的范围和画法
-    private func magnifier(at p: CGPoint, mouse: CGPoint) -> (rect: CGRect, draw: () -> Void)? {
+    /// 鼠标旁的放大镜：15×15 像素放大 8 倍，带网格、中心像素框，下面是色值和坐标。返回要画的范围和画法
+    @MainActor private func magnifier(at p: CGPoint, session: CaptureSession) -> (rect: CGRect, draw: () -> Void)? {
         let px = 15, zoom: CGFloat = 8
         let side = CGFloat(px) * zoom
-        let cx = Int((p.x * screen.scale).rounded(.down))
-        let cy = Int(((bounds.height - p.y) * screen.scale).rounded(.down))
-        let src = CGRect(x: cx - px / 2, y: cy - px / 2, width: px, height: px)
+        let mouse = session.mouse, center = screen.pixel(at: mouse)
+        let src = CGRect(x: center.x - px / 2, y: center.y - px / 2, width: px, height: px)
         guard let image = frozenImage else { return nil }
         let part = src.intersection(CGRect(x: 0, y: 0, width: image.width, height: image.height))
         guard let crop = image.cropping(to: part) else { return nil }
 
-        var origin = CGPoint(x: p.x + 20, y: p.y - 20 - side)
-        if origin.x + side > bounds.maxX { origin.x = p.x - 20 - side }
-        if origin.y < bounds.minY + 30 { origin.y = p.y + 20 }
-        let box = CGRect(origin: origin, size: CGSize(width: side, height: side))
-        let gx = Int(mouse.x.rounded(.down)), gy = Int(mouse.y.rounded(.down))
-        let text = "\(gx), \(gy)  \(hexColor(atPixel: CGPoint(x: cx, y: cy)))"
-        let label = labelBox(text, at: CGPoint(x: box.minX, y: box.minY - 24))
+        let format = session.settings.colorFormat, picking = session.mode == .color
+        let color = image.srgbPixel(center)
+        let info = MagnifierLabel(color: color, value: color.map(format.string) ?? "",
+                                  trailing: picking ? format.title : "\(Int(mouse.x.rounded(.down))), \(Int(mouse.y.rounded(.down)))",
+                                  hint: !session.canPickColor ? nil : picking ? String(localized: "点击复制 · ⇧ 换格式") : String(localized: "C 复制颜色 · ⇧ 换格式"))
+        let layout = MagnifierLayout(mouse: p, side: side, label: info.size(minWidth: side), in: bounds)
+        let box = layout.box, label = layout.label
         let draw = {
             guard let ctx = NSGraphicsContext.current?.cgContext else { return }
             ctx.saveGState()
@@ -265,23 +265,20 @@ final class OverlayView: NSView {
             ctx.strokePath()
             ctx.restoreGState()
             let center = CGRect(x: box.minX + CGFloat(px / 2) * zoom, y: box.minY + CGFloat(px / 2) * zoom, width: zoom, height: zoom)
-            ctx.setStrokeColor(NSColor.systemRed.cgColor)
+            // 黑白双线：中心像素和放大镜的边在什么颜色上都看得见
             ctx.setLineWidth(1)
-            ctx.stroke(center)
+            ctx.setStrokeColor(NSColor.black.cgColor)
+            ctx.stroke(center.insetBy(dx: -1.5, dy: -1.5))
+            ctx.setStrokeColor(NSColor.white.cgColor)
+            ctx.stroke(center.insetBy(dx: -0.5, dy: -0.5))
+            ctx.setStrokeColor(NSColor.black.withAlphaComponent(0.35).cgColor)
+            ctx.addPath(CGPath(roundedRect: box.insetBy(dx: -1, dy: -1), cornerWidth: 7, cornerHeight: 7, transform: nil))
+            ctx.strokePath()
             ctx.setStrokeColor(NSColor.white.withAlphaComponent(0.8).cgColor)
             ctx.addPath(CGPath(roundedRect: box, cornerWidth: 6, cornerHeight: 6, transform: nil))
             ctx.strokePath()
-            self.drawLabel(text, in: label)
+            info.draw(in: label)
         }
-        return (box.union(label).insetBy(dx: -1, dy: -1), draw)
-    }
-
-    private func hexColor(atPixel p: CGPoint) -> String {
-        guard let one = frozenImage?.cropping(to: CGRect(x: p.x, y: p.y, width: 1, height: 1)) else { return "" }
-        var data = [UInt8](repeating: 0, count: 4)
-        guard let ctx = CGContext(data: &data, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
-                                  space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return "" }
-        ctx.draw(one, in: CGRect(x: 0, y: 0, width: 1, height: 1))
-        return String(format: "#%02X%02X%02X", data[0], data[1], data[2])
+        return (box.union(label).insetBy(dx: -2, dy: -2), draw)
     }
 }

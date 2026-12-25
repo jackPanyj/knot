@@ -52,5 +52,10 @@ final class OverlayWindow: NSPanel {
     override func keyDown(with event: NSEvent) {
         MainActor.assumeIsolated { session?.handleKey(event) }
     }
+
+    override func flagsChanged(with event: NSEvent) {
+        MainActor.assumeIsolated { session?.flagsChanged(keyCode: event.keyCode, flags: event.modifierFlags) }
+        super.flagsChanged(with: event)
+    }
     override var canBecomeMain: Bool { false }
 }

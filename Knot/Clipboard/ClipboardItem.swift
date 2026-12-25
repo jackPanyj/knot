@@ -32,6 +32,9 @@ struct ClipboardItem: Identifiable, Equatable, Sendable {
     /// 能直接改内容的：文字、链接
     var isEditable: Bool { kind == .text || kind == .richText }
 
+    /// 整条就是一个颜色值（列表里显示成色块）
+    var color: RGBA? { isEditable ? ColorText.parse(text) : nil }
+
     var category: ClipboardCategory {
         switch kind {
         case .image: .image

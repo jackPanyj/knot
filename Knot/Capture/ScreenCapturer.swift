@@ -11,7 +11,8 @@ extension NSScreen {
 
 enum ScreenCapturer {
     /// 每块屏截一张（不含鼠标）。截图遮罩是截完才出现的，所以 Knot 自己的翻译窗口、钉图照样截得到
-    static func freezeAll() async throws -> [FrozenScreen] {
+    /// sRGB：取色用，让系统直接换算好。先按屏幕自己的色彩空间存成 8 位再换算，约三分之一的颜色会差 1
+    static func freezeAll(sRGB: Bool = false) async throws -> [FrozenScreen] {
         let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
         let screens = await MainActor.run {
             NSScreen.screens.compactMap { s in s.displayID.map { ($0, s.frame, s.backingScaleFactor) } }
@@ -25,6 +26,7 @@ enum ScreenCapturer {
             config.height = Int(info.1.height * info.2)
             config.showsCursor = false
             config.captureResolution = .best
+            if sRGB { config.colorSpaceName = CGColorSpace.sRGB }
             let image = try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: config)
             out.append(FrozenScreen(displayID: display.displayID, frame: info.1, scale: info.2, image: image))
         }

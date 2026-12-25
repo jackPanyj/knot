@@ -243,6 +243,10 @@ struct ClipboardPanelView: View {
             Image(nsImage: t).resizable().aspectRatio(contentMode: .fill)
                 .frame(width: side, height: side).clipShape(RoundedRectangle(cornerRadius: 5))
                 .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(Color.primary.opacity(0.12), lineWidth: 1))
+        } else if let c = item.color {
+            RoundedRectangle(cornerRadius: 6).fill(Color(cgColor: c.cgColor))
+                .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Color.primary.opacity(0.2), lineWidth: 1))
+                .frame(width: side, height: side)
         } else {
             Image(systemName: symbol(item)).font(.ks(size: 13)).foregroundStyle(.secondary)
                 .frame(width: side, height: side)

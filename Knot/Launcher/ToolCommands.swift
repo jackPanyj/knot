@@ -55,8 +55,11 @@ enum ToolCommands {
     static let scanQR = ToolCommand(id: "scanQR", title: String(localized: "扫二维码"), subtitle: String(localized: "框选屏幕上的二维码，打开链接或复制内容"), icon: "qrcode.viewfinder",
                                     aliases: ["扫码", "识别二维码", "二维码识别", "扫一扫", "条形码", "qr", "qrcode", "qr code", "scan", "barcode", "saoma"])
 
+    static let pickColor = ToolCommand(id: "pickColor", title: String(localized: "取色"), subtitle: String(localized: "点一下复制屏幕上的颜色，⇧ 换 HEX、RGB、HSL、OKLCH"), icon: "eyedropper",
+                                       aliases: ["颜色", "取色器", "拾色器", "吸管", "屏幕取色", "色值", "color", "colour", "color picker", "pick color", "eyedropper", "hex", "rgb", "hsl", "oklch"])
+
     /// 这些命令打开的是 Knot 设置窗口（两步验证码没有账号时也是去设置页）
     static let opensSettingsWindow: Set<String> = [settings.id, twoFactor.id]
 
-    static let all = [capture, record, captureTranslate, scanQR, inputTranslate, clipboard, twoFactor, meetingCaptions, convert, keepAwake, pomodoro, menuBarItems, settings]
+    static let all = [capture, record, captureTranslate, pickColor, scanQR, inputTranslate, clipboard, twoFactor, meetingCaptions, convert, keepAwake, pomodoro, menuBarItems, settings]
 }

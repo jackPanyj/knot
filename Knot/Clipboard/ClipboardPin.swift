@@ -49,35 +49,8 @@ enum ClipboardPin {
         return (img, max(1, CGFloat(dpi / 72).rounded()))
     }
 
-    /// "#RGB" / "#RRGGBB" / "#RRGGBBAA" / "rgb(r, g, b)" / "rgba(r, g, b, a)"；不是纯颜色值返回 nil
-    static func color(from raw: String) -> RGBA? {
-        let s = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        if s.hasPrefix("#") {
-            let hex = String(s.dropFirst())
-            guard [3, 6, 8].contains(hex.count), hex.allSatisfy(\.isHexDigit), let v = UInt64(hex, radix: 16) else { return nil }
-            switch hex.count {
-            case 3:
-                let r = (v >> 8) & 0xF, g = (v >> 4) & 0xF, b = v & 0xF
-                return RGBA(hex: UInt32((r * 17) << 16 | (g * 17) << 8 | (b * 17)))
-            case 6:
-                return RGBA(hex: UInt32(v))
-            default:
-                var c = RGBA(hex: UInt32(v >> 8))
-                c.a = CGFloat(v & 0xFF) / 255
-                return c
-            }
-        }
-        let lower = s.lowercased()
-        guard lower.hasPrefix("rgb"), let open = lower.firstIndex(of: "("), lower.hasSuffix(")") else { return nil }
-        let parts = lower[lower.index(after: open)..<lower.index(before: lower.endIndex)]
-            .split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
-        guard parts.count == 3 || parts.count == 4 else { return nil }
-        let rgb = parts.prefix(3).compactMap { Int($0) }.filter { (0...255).contains($0) }
-        guard rgb.count == 3 else { return nil }
-        var c = RGBA(hex: UInt32(rgb[0] << 16 | rgb[1] << 8 | rgb[2]))
-        if parts.count == 4 { guard let a = Double(parts[3]), (0...1).contains(a) else { return nil }; c.a = CGFloat(a) }
-        return c
-    }
+    /// 纯颜色值（HEX、rgb、hsl、oklch）；夹着别的字返回 nil
+    static func color(from raw: String) -> RGBA? { ColorText.parse(raw) }
 
     // MARK: 渲染
 

@@ -13,7 +13,7 @@ macOS 原生菜单栏工具：启动器 + 小组件、截图、录屏、翻译�
 | `Knot/MenuBar` | 收起菜单栏图标（移植自 Ice，GPL-3.0）：分隔符、位置记录、自动收回 |
 | `Knot/Widgets` | 首页小组件（内置 + 脚本插件）、钉到桌面 |
 | `Knot/Plugins` | 小组件脚本插件：发现、运行、输出解析 |
-| `Knot/Capture` | 截图、标注、长截图、美化、钉图 |
+| `Knot/Capture` | 截图、标注、长截图、美化、钉图、取色 |
 | `Knot/Record` | 录屏、倒计时、控制条、摄像头小窗、剪头尾 |
 | `Knot/Translate` | 翻译窗口与各引擎（系统翻译 / AI） |
 | `Knot/Clipboard` | 剪贴板历史（SQLite + 硬盘上的图片文件）、贴到屏幕 |
@@ -76,6 +76,7 @@ Knot 整天开着，内存用完要能降回来。参考值：Debug 版刚启动
 - **关掉的窗口不一定会被释放**：装了读屏幕的辅助功能工具时，显示过的窗口关掉后系统会继续引用它。所以「关窗就销毁、下次新建」会让内存越用越多；设置、剪贴板、翻译等窗口保持复用。峰值异常时看日志里的 `memory peak` 行（带最近的操作）。
 - **界面组件第一次用到时占的内存，关窗口、清空内容都不还**：设置窗口第一次打开多占约 37 MB（系统加载的控件代码信息、图标、字体缓存），把 `contentView` 清掉只省 1 MB，再开也不会继续涨，不是泄漏。靠 `LockedRestart` 在锁屏后内存超过 150 MB 时自动重启降回来；新功能如果有「重启会打断或丢东西」的状态，要加进 `AppDelegate.busyReason`（开着的窗口会自动算上）。
 - **截图冻结的屏幕画面在显卡内存里**，基本不计入 Knot 的内存。
+- **取颜色要让系统直接按 sRGB 截**（`freezeAll(sRGB: true)`）：先按屏幕自己的色彩空间存成 8 位再换算，实测 10 个颜色有 3～4 个差 1 级。截图保留屏幕的广色域，所以截图时按 C 取的颜色可能有这点误差。
 - **往剪贴板放图只放 PNG，别放 TIFF**：TIFF 没压缩，放进去后一直占着 Knot 的内存，还会累加（一张 4K 截图 32 MB），而且 `heap` 里看不到（不在 malloc 里）。别的 App 要 TIFF 时系统会自己从 PNG 转，尺寸也对。
 - **双语字幕的识别**：`SpeechTranscriber` 不认 `AnalysisContext.contextualStrings`（专业词提示只对 `DictationTranscriber` 有效，苹果论坛确认过），加词表没用。中文模型听英文能出字但拼错多，英文模型听中文是乱码，所以方向要用户选。识别器自己要等明显停顿才定句，连着说就一直攒，靠 `CutPolicy` 在停顿处调 `finalize(through:)` 主动断句；`.fastResults` 加 `prepareToAnalyze` 让第一个词约 1 秒出来。
 - **格式转换压视频别用导出预设**：`AVAssetExportSession` 的预设对录屏几乎压不动（实测 HEVC 只小 25%，「原画质」和「1080p」对 H.264 文件是原样拷贝）。压缩改成 `AVAssetReader` + `AVAssetWriter`，硬件 HEVC 用 `AVVideoQualityKey` 0.5 按质量编码（同 Clop 的 `hevc_videotoolbox -q:v`），录屏小八成、文字看不出差别；本来就压得很狠的视频会变大，所以没变小就丢掉结果。写文件中途删掉的话还要删同目录下的「名字.sb-xxxx」临时副本。

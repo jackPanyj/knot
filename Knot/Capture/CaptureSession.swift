@@ -1,7 +1,8 @@
 import AppKit
+import Carbon.HIToolbox
 
-/// scan：扫二维码，框选完就结束
-enum CaptureMode { case annotate, translate, record, scan }
+/// scan：扫二维码，框选完就结束；color：取色，点一下就结束
+enum CaptureMode { case annotate, translate, record, scan, color }
 
 /// 截完要做什么（工具条上的按钮）
 enum CaptureAction: Sendable { case copy, save, pin, ocr, translate, beautify, scroll, scanQR }
@@ -57,6 +58,19 @@ final class CaptureSession {
     /// 开始标注后选区锁定，不能再拖动或重选
     var isLocked: Bool { annotation?.hasStarted ?? false }
 
+    /// 取到颜色：复制色值，提示一下（测试里换掉，不碰真的剪贴板）
+    var onColor: (String) -> Void = { text in
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
+        ScriptAlert.show(String(localized: "已复制 \(text)"))
+    }
+    /// 方向键挪鼠标（测试里换掉，不动真的鼠标）
+    var moveCursor: (CGPoint) -> Void = { p in
+        // CG 坐标是左上原点；挪完系统会让鼠标停顿 0.25 秒，第二句让它马上能动
+        CGWarpMouseCursorPosition(CGPoint(x: p.x, y: (NSScreen.screens.first?.frame.height ?? 0) - p.y))
+        CGAssociateMouseAndMouseCursorPosition(1)
+    }
+
     /// 画面定格之后、铺遮罩之前调用（AppDelegate 用它关掉 Knot 自己的菜单）
     static var afterFreeze: (() -> Void)?
 
@@ -82,8 +96,8 @@ final class CaptureSession {
 
     private func begin() async {
         do {
-            screens = try await ScreenCapturer.freezeAll()
-            windows = (try? await ScreenCapturer.windows()) ?? []
+            screens = try await ScreenCapturer.freezeAll(sRGB: mode == .color)
+            windows = mode == .color ? [] : (try? await ScreenCapturer.windows()) ?? []
         } catch {
             knotLog("capture failed: \(error)", level: "error")
             finish(nil)
@@ -128,7 +142,7 @@ final class CaptureSession {
 
     func mouseMoved(to p: CGPoint) {
         mouse = p
-        if phase == .idle {
+        if phase == .idle, mode != .color {
             hoverWindow = SelectionGeometry.topWindow(at: p, in: windows)
         }
         changed()
@@ -136,6 +150,7 @@ final class CaptureSession {
 
     func mouseDown(at p: CGPoint, clickCount: Int) {
         mouse = p
+        if mode == .color { phase = .pressing(p); return }
         if phase == .selected, let selection {
             if clickCount == 2, selection.contains(p) { complete(); return }
             if isLocked { return }
@@ -152,6 +167,7 @@ final class CaptureSession {
 
     func mouseDragged(to p: CGPoint) {
         mouse = p
+        if mode == .color { changed(); return }
         if let start = reselectStart {
             guard hypot(p.x - start.x, p.y - start.y) > 3 else { return }
             reselectStart = nil
@@ -186,6 +202,11 @@ final class CaptureSession {
 
     func mouseUp(at p: CGPoint) {
         mouse = p
+        if mode == .color {
+            // 松开才取：按住还能再挪。没在这里按下过的（在启动器上点进来的那一下）不算
+            if case .pressing = phase { copyColor() }
+            return
+        }
         if reselectStart != nil { reselectStart = nil; return }
         switch phase {
         case .pressing:
@@ -239,6 +260,58 @@ final class CaptureSession {
         windowImage = nil
     }
 
+    // MARK: 取色
+
+    /// 现在按键能取色：取色模式，或者截图还没开始选
+    var canPickColor: Bool { mode == .color || (mode == .annotate && phase == .idle) }
+
+    /// 鼠标下那个像素的色值，按当前格式
+    var colorText: String? {
+        guard let screen = screen(at: mouse), let c = screen.image.srgbPixel(screen.geometry.pixel(at: mouse)) else { return nil }
+        return settings.colorFormat.string(c)
+    }
+
+    private func copyColor() {
+        guard let text = colorText else { return }
+        let report = onColor
+        finish(nil)
+        report(text)
+    }
+
+    /// 挪一个像素（y 往下为正）
+    private func nudge(_ dx: Int, _ dy: Int) {
+        guard let g = screen(at: mouse)?.geometry else { return }
+        let from = g.pixel(at: mouse)
+        let to = g.center(of: g.clamped(PixelPoint(x: from.x + dx, y: from.y + dy)))
+        moveCursor(to)
+        mouseMoved(to: to)
+    }
+
+    private func handleColorKey(_ event: NSEvent) -> Bool {
+        switch Int(event.keyCode) {
+        case kVK_LeftArrow: nudge(-1, 0)
+        case kVK_RightArrow: nudge(1, 0)
+        case kVK_UpArrow: nudge(0, -1)
+        case kVK_DownArrow: nudge(0, 1)
+        case kVK_Return, kVK_ANSI_KeypadEnter:
+            guard mode == .color else { return false }
+            // 从启动器按回车进来还没松手时会一直重复，不算
+            if !event.isARepeat { copyColor() }
+        default:
+            guard event.charactersIgnoringModifiers?.lowercased() == "c", event.modifierFlags.isDisjoint(with: [.control, .option, .shift]) else { return false }
+            if !event.isARepeat { copyColor() }
+        }
+        return true
+    }
+
+    /// 单按 ⇧ 换格式；和别的修饰键一起按（⇧⌘4）、松开时都不算
+    func flagsChanged(keyCode: UInt16, flags: NSEvent.ModifierFlags) {
+        guard canPickColor, [kVK_Shift, kVK_RightShift].contains(Int(keyCode)),
+              flags.intersection([.shift, .command, .option, .control]) == .shift else { return }
+        settings.colorFormat = settings.colorFormat.next
+        changed()
+    }
+
     // MARK: 结束
 
     func cancel() { finish(nil) }
@@ -262,6 +335,7 @@ final class CaptureSession {
     /// 遮罩窗口收到的按键
     func handleKey(_ event: NSEvent) {
         if annotation?.handleKey(event) == true { return }
+        if canPickColor, handleColorKey(event) { return }
         switch event.keyCode {
         case 53: cancel()
         case 36, 76: complete()

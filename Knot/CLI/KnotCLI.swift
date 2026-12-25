@@ -10,12 +10,13 @@ import UniformTypeIdentifiers
 enum KnotCLI {
     enum Command: String, CaseIterable, Sendable {
         case compress, convert, gif, ocr, qr, scan, info
-        case capture, record, captions, launcher, notify
+        case capture, record, color, captions, launcher, notify
         case skill, help, version
         /// 要界面的动作 → knot:// 网址
         var uiURL: URL? {
             switch self {
             case .capture, .record, .captions, .launcher: URL(string: "knot://\(rawValue)")
+            case .color: URL(string: "knot://pick-color")
             case .scan: URL(string: "knot://scan-qr")   // 不给图片时：框选屏幕上的二维码
             default: nil
             }
@@ -235,7 +236,7 @@ enum KnotCLI {
             c.queryItems = [URLQueryItem(name: "body", value: inv.texts.joined(separator: " "))] + (inv.title.map { [URLQueryItem(name: "title", value: $0)] } ?? [])
             guard let url = c.url, open(url) else { err(String(localized: "knot: 没能打开 Knot")); return 1 }
             return 0
-        case .scan where inv.files.isEmpty, .capture, .record, .captions, .launcher:
+        case .scan where inv.files.isEmpty, .capture, .record, .color, .captions, .launcher:
             guard let url = inv.command.uiURL, open(url) else {
                 err(String(localized: "knot: 没能打开 Knot"))
                 return 1
@@ -505,6 +506,7 @@ enum KnotCLI {
 
         让正在运行的 Knot 做事：
           knot capture | record | captions | launcher
+          knot color                         取屏幕上的颜色，点一下就复制（⇧ 换 HEX、RGB、HSL、OKLCH）
           knot scan                          不给图片：框选屏幕上的二维码
           knot notify <消息> [--title <标题>]   发一条系统通知（比如 AI 任务跑完了）
 
@@ -533,6 +535,7 @@ enum KnotURL {
         switch host {
         case "capture": return .hotkey(.capture)
         case "record": return .hotkey(.record)
+        case "pick-color": return .hotkey(.pickColor)
         case "capture-translate": return .hotkey(.captureTranslate)
         case "translate": return .hotkey(.inputTranslate)
         case "launcher": return .hotkey(.launcher)

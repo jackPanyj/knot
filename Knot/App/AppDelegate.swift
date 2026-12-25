@@ -376,6 +376,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
         setHandler(.record) { [weak self] in self?.toggleRecording() }
+        // 取色：会话自己复制色值，不用处理结果
+        setHandler(.pickColor) { [settings] in CaptureSession.start(mode: .color, settings: settings) { _ in } }
         recorder.onInterrupted = { [weak self] error in
             guard let self, self.recorder.isRecording else { return }
             knotLog("recording interrupted: \(error.map { "\($0)" } ?? "unknown")", level: "error")
