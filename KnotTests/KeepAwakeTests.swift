@@ -57,6 +57,47 @@ struct KeepAwakeTests {
         #expect(k.endsAt == nil)
     }
 
+    // MARK: 自动重启前后接上
+
+    private func temp() -> (UserDefaults, String) { let n = "knot.awake.\(UUID().uuidString)"; return (UserDefaults(suiteName: n)!, n) }
+
+    @Test func resumesAfterRestart() {
+        let power = FakePower(), (d, n) = temp(); defer { d.removePersistentDomain(forName: n) }
+        let old = KeepAwake(power: power.power)
+        old.start(for: nil, now: t0)
+        old.saveForRestart(in: d)
+        let f = FakePower(), new = KeepAwake(power: f.power)
+        new.resumeAfterRestart(from: d, now: t0.addingTimeInterval(5))
+        #expect(new.isActive && new.endsAt == nil && f.live.count == 1)
+        // 只接一次：以后自己退出再打开，不会又开起来
+        let again = KeepAwake(power: power.power)
+        again.resumeAfterRestart(from: d, now: t0.addingTimeInterval(9))
+        #expect(!again.isActive)
+    }
+
+    @Test func resumeKeepsEndTime() {
+        let power = FakePower(), (d, n) = temp(); defer { d.removePersistentDomain(forName: n) }
+        let old = KeepAwake(power: power.power)
+        old.start(for: 3600, now: t0)
+        old.saveForRestart(in: d)
+        let new = KeepAwake(power: power.power)
+        new.resumeAfterRestart(from: d, now: t0.addingTimeInterval(60))
+        #expect(new.endsAt == t0.addingTimeInterval(3600))
+        // 已经过点的不再打开
+        old.saveForRestart(in: d)
+        let late = KeepAwake(power: power.power)
+        late.resumeAfterRestart(from: d, now: t0.addingTimeInterval(3601))
+        #expect(!late.isActive)
+    }
+
+    @Test func nothingToResumeWhenOff() {
+        let power = FakePower(), (d, n) = temp(); defer { d.removePersistentDomain(forName: n) }
+        KeepAwake(power: power.power).saveForRestart(in: d)
+        let new = KeepAwake(power: power.power)
+        new.resumeAfterRestart(from: d, now: t0)
+        #expect(!new.isActive)
+    }
+
     @Test func toggleIsIndefiniteOrOff() {
         let f = FakePower()
         let k = KeepAwake(power: f.power)

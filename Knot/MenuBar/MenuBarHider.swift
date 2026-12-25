@@ -30,11 +30,20 @@ final class MenuBarHider: NSObject {
     func start() {
         apply()
         // 启动时菜单栏布局好之后查一次顺序：上次被拖乱的话 Knot 图标正藏在屏幕外
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in _ = self?.ensureOrder() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in self?.checkOrderOnLaunch() }
         settings.$menuBarHiding.dropFirst().sink { [weak self] _ in DispatchQueue.main.async { self?.apply() } }.store(in: &observers)
         settings.$menuBarAlwaysHidden.dropFirst().sink { [weak self] _ in DispatchQueue.main.async { self?.apply() } }.store(in: &observers)
         settings.$menuBarRehide.dropFirst().sink { [weak self] _ in DispatchQueue.main.async { self?.restartRehide() } }.store(in: &observers)
         settings.$menuBarRehideSeconds.dropFirst().sink { [weak self] _ in DispatchQueue.main.async { self?.restartRehide() } }.store(in: &observers)
+    }
+
+    /// 锁屏时（自动重启）菜单栏还没显示，读到的位置不准，等解锁后再查
+    private func checkOrderOnLaunch() {
+        guard ScreenLock.isLocked else { _ = ensureOrder(); return }
+        DistributedNotificationCenter.default().publisher(for: ScreenLock.unlocked).first()
+            .delay(for: .seconds(1.5), scheduler: DispatchQueue.main)
+            .sink { [weak self] _ in MainActor.assumeIsolated { _ = self?.ensureOrder() } }
+            .store(in: &observers)
     }
 
     /// 按设置加上 / 去掉分隔符

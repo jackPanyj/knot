@@ -18,6 +18,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let modifierWatcher = ModifierWatcher()
     private let pasteboardWatcher = PasteboardChangeWatcher()
     private let keepAwake = KeepAwake()
+    private var lockedRestart: LockedRestart?
     private var convertService: ConvertService?
     private lazy var captions = MeetingCaptions(settings: settings)
     /// 已知会抢同一快捷键、且正在运行的 App
@@ -147,7 +148,38 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         settings.$launchAtLogin.dropFirst().sink { [weak self] on in self?.applyLaunchAtLogin(on) }.store(in: &observers)
         settings.$clipboardPaused.dropFirst().sink { [weak self] paused in self?.menuBar?.setClipboardPaused(paused) }.store(in: &observers)
+        keepAwake.resumeAfterRestart()
+        setUpLockedRestart()
         open(urlInbox.open())
+    }
+
+    /// 锁屏后内存偏高就悄悄重启一次
+    private func setUpLockedRestart() {
+        let launched = Date()
+        let r = LockedRestart(environment: .init(
+            memoryMB: { MemoryStats.current().now },
+            uptime: { Date().timeIntervalSince(launched) },
+            isLocked: { ScreenLock.isLocked },
+            busy: { [weak self] in self?.busyReason },
+            restart: { [weak self] in
+                guard let self else { return }
+                self.keepAwake.saveForRestart()
+                AppRelaunch.run(background: true, keepAwake: self.keepAwake.isActive)
+            }))
+        r.start()
+        lockedRestart = r
+    }
+
+    /// 正在做的事，重启会打断或丢掉东西（保持唤醒不算：重启后会接着保持）
+    private var busyReason: String? {
+        if recorder.isRecording || savingRecording || startingRecording { return "recording" }
+        if captions.isRunning { return "captions" }
+        if Pomodoro.shared.state != .idle { return "pomodoro" }
+        if CaptureSession.current != nil || ScrollCaptureController.current != nil { return "capture" }
+        if PinWindow.openCount > 0 { return "pinned image" }
+        if ConvertPanel.shared.model.running { return "convert" }
+        if UpdateManager.shared?.downloading == true { return "update download" }
+        return LockedRestart.blockingWindow(in: NSApp.windows).map { "window \($0.className)" }
     }
 
     /// 第一次打开收起菜单栏图标：用过 Ice 的照搬它的布局和收回设置。返回 true = Knot 图标要挪位置

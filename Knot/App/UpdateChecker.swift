@@ -84,6 +84,8 @@ final class UpdateManager {
     private let settings: AppSettings
     private var timer: Timer?
     private var checking = false
+    /// 正在下载新版（这时不能自动重启）
+    private(set) var downloading = false
 
     init(settings: AppSettings) { self.settings = settings }
 
@@ -142,7 +144,9 @@ final class UpdateManager {
     /// 下载 DMG 到「下载」并打开（会挂载出拖拽安装的窗口）；没有 DMG 就打开发布页
     private func download(_ r: Release) {
         guard let url = r.dmgURL else { NSWorkspace.shared.open(r.pageURL); return }
+        downloading = true
         Task {
+            defer { downloading = false }
             do {
                 let (tmp, resp) = try await URLSession.shared.download(from: url)
                 let bytes = (try? FileManager.default.attributesOfItem(atPath: tmp.path)[.size] as? Int) ?? 0

@@ -68,6 +68,24 @@ final class KeepAwake: ObservableObject {
         if now >= endsAt { stop() } else { onChange() }
     }
 
+    // MARK: 自动重启前后接上
+
+    private static let resumeKey = "keepAwakeResume"
+
+    /// 自动重启前记下来：0 = 一直保持，其他 = 到点的时间；没开就清掉
+    func saveForRestart(in d: UserDefaults = .standard) {
+        if isActive { d.set(endsAt?.timeIntervalSince1970 ?? 0, forKey: Self.resumeKey) } else { d.removeObject(forKey: Self.resumeKey) }
+    }
+
+    /// 重启后接着保持；只接一次
+    func resumeAfterRestart(from d: UserDefaults = .standard, now: Date = Date()) {
+        guard let t = d.object(forKey: Self.resumeKey) as? Double else { return }
+        d.removeObject(forKey: Self.resumeKey)
+        if t == 0 { start(for: nil, now: now); return }
+        let left = t - now.timeIntervalSince1970
+        if left > 0 { start(for: left, now: now) }
+    }
+
     private func setState(active: Bool, endsAt: Date?) {
         isActive = active
         self.endsAt = endsAt

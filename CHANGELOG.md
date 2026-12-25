@@ -10,6 +10,8 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 
 ### 改进 · Improved
 
+- 锁屏后，如果 Knot 占用的内存超过 150 MB，会自动在后台重启一次把内存降下来；正在录屏、开字幕、番茄钟计时、有钉图或窗口开着时不会重启，保持唤醒会接着保持 · When the screen is locked and Knot is using more than 150 MB, it quietly restarts once to free memory; it won't while you're recording, showing captions, running a Pomodoro, or have pinned images or windows open, and Keep Awake carries on
+
 ### 修复 · Fixed
 
 ## 0.9.8 · 2026-12-23

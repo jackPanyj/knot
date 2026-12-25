@@ -7,16 +7,6 @@ struct GeneralTab: View {
     /// Knot 启动时的语言；和现在选的不一样就显示「重启生效」（换一页再回来也还在）
     private let startLanguage = AppLanguage.atLaunch
 
-    static func relaunch() {
-        let path = Bundle.main.bundlePath
-        let p = Process()
-        p.executableURL = URL(fileURLWithPath: "/bin/sh")
-        p.arguments = ["-c", "while kill -0 $1 2>/dev/null; do sleep 0.2; done; /usr/bin/open \"$0\"", path,
-                       String(ProcessInfo.processInfo.processIdentifier)]   // 等旧的真退了再开（录屏收尾可能要一会儿）
-        try? p.run()
-        NSApp.terminate(nil)
-    }
-
     var body: some View {
         Form {
             Toggle("开机自动启动", isOn: $settings.launchAtLogin)
@@ -35,7 +25,7 @@ struct GeneralTab: View {
                     }
                     .labelsHidden().fixedSize()
                     if settings.appLanguage != startLanguage {
-                        Button("重启 Knot 生效") { Self.relaunch() }
+                        Button("重启 Knot 生效") { AppRelaunch.run() }
                     }
                 }
             }
