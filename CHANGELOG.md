@@ -13,6 +13,7 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 - 取完颜色弹出小卡片，列出四种格式，点一下就改复制那一种，几秒后自己消失 · After picking, a small card lists all four formats; click one to copy it instead. It goes away after a few seconds
 - 启动器里输入颜色值（比如 `#FF3B30`、`rgb(255, 59, 48)`），直接列出其他格式，回车复制 · Type a color value such as `#FF3B30` or `rgb(255, 59, 48)` in the launcher to see the other formats and copy one with Return
 - 截图还没选区域时按 C，直接复制放大镜里的颜色 · Press C in a screenshot before selecting an area to copy the color in the magnifier
+- 启动器里输入 `kill` 结束进程：列出正在运行的应用和命令行程序，占内存多的在前；`kill chrome` 按名字找，`kill 3000` 找占用 3000 端口的。回车正常退出，⌘↩ 强制结束（要再按一次确认）· End processes from the launcher: type `kill` to list running apps and command-line programs, largest memory first; `kill chrome` finds by name, `kill 3000` finds what's using port 3000. Return quits normally, ⌘↩ force quits (press twice to confirm)
 - 命令行 `knot color` 打开取色 · `knot color` opens the color picker from the command line
 
 ### 改进 · Improved

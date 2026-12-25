@@ -20,6 +20,10 @@ enum LauncherItem: Equatable, Identifiable {
     case qr(String)
     /// 输入颜色值：换成另一种写法
     case color(ColorFormat, RGBA)
+    /// 输入「kill」：结束 App 或命令行程序
+    case kill(KillTarget)
+    /// kill 模式里的一句说明，按回车没反应
+    case killNote(String)
 
     var id: String {
         switch self {
@@ -36,6 +40,8 @@ enum LauncherItem: Equatable, Identifiable {
         case .file(let f): "file:" + f.url.path
         case .qr(let t): "qr:" + t
         case .color(let f, _): "color:" + f.rawValue
+        case .kill(let t): "kill:" + t.id
+        case .killNote: "killnote"
         }
     }
 }
@@ -60,6 +66,7 @@ enum LauncherRoute: Equatable {
 final class LauncherViewModel: ObservableObject {
     @Published var query = "" {
         didSet {
+            pendingKill = nil
             // 在详情页打字：回到首页显示搜索结果（回答页里打字是追问，不跳）
             if case .ai = route {} else if route != .home, !query.isEmpty { route = .home }
             recompute()
@@ -98,6 +105,54 @@ final class LauncherViewModel: ObservableObject {
         query = "2fa "
         return true
     }
+
+    // MARK: 结束进程
+
+    /// 读进程列表（后台线程读，读完回主线程）
+    var loadProcesses: ((@escaping (ProcessSnapshot) -> Void) -> Void)?
+    /// 只在 kill 模式里留着，离开就清掉
+    private var processes: ProcessSnapshot?
+    private var loadingProcesses = false
+
+    struct PendingKill: Equatable { let id: String; let force: Bool }
+    /// 已经按过一次、等着按第二次的那一行
+    @Published var pendingKill: PendingKill? {
+        didSet { if pendingKill == nil, oldValue != nil { notice = nil } }   // 「再按一次」的提示跟着走
+    }
+    /// 正在等它退出的那一行
+    @Published var endingID: String?
+
+    /// 能不能动手。强制结束、一次结束一组，第一次返回 false，再来一次才行；
+    /// 只输入 kill、没往下选时的第一行也一样：免得打完 kill 顺手一个回车，把占内存最多的 App 关了
+    func confirmKill(_ t: KillTarget, force: Bool) -> Bool {
+        let untouched = selection == 0 && KillQuery.parse(query) == ""
+        let p = PendingKill(id: t.id, force: force)
+        if !(force || untouched || (!t.isApp && t.processes.count > 1)) || pendingKill == p {
+            pendingKill = nil
+            return true
+        }
+        pendingKill = p
+        return false
+    }
+
+    /// 一组同名的程序，还没展开
+    func canExpand(_ t: KillTarget) -> Bool { t.isGroup && KillQuery.parse(query)?.lowercased() != t.title.lowercased() }
+
+    /// 重新读一遍进程。选中的那一行没了，就停在原来的位置
+    func reloadProcesses() {
+        loadProcesses? { [weak self] snapshot in
+            guard let self else { return }
+            self.loadingProcesses = false
+            guard self.route == .home, KillQuery.parse(self.query) != nil else { return }
+            let place = self.processes == nil ? nil : (id: self.selected?.id, index: self.selection)
+            self.processes = snapshot
+            self.recompute()
+            guard let place else { return }
+            let last = self.items.lastIndex { if case .kill = $0 { true } else { false } } ?? 0
+            self.selection = self.items.firstIndex { $0.id == place.id } ?? min(place.index, last)
+        }
+    }
+
     private var fileHits: [FileHit] = []
     private var fileHitsQuery = ""
     /// 后台列好的外接盘、网络盘目录
@@ -120,6 +175,12 @@ final class LauncherViewModel: ObservableObject {
 
     private func recompute() {
         let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        let killFilter = route == .home ? KillQuery.parse(q) : nil
+        if killFilter == nil { processes = nil }
+        else if processes == nil, !loadingProcesses, loadProcesses != nil {
+            loadingProcesses = true
+            reloadProcesses()
+        }
         if case .ai = route { items = []; selection = 0; return }
         guard !q.isEmpty else { items = []; selection = 0; return }
         // 路径：只列文件
@@ -139,7 +200,7 @@ final class LauncherViewModel: ObservableObject {
             return
         }
         if q != fileHitsQuery { fileHits = [] }
-        if q.count >= 2, q != fileHitsQuery, let search = fileSearch {
+        if q.count >= 2, killFilter == nil, q != fileHitsQuery, let search = fileSearch {
             search(q) { [weak self] hits in
                 guard let self, self.query.trimmingCharacters(in: .whitespacesAndNewlines) == q else { return }
                 self.fileHitsQuery = q
@@ -150,6 +211,11 @@ final class LauncherViewModel: ObservableObject {
             }
         }
         var out: [LauncherItem] = []
+        if let killFilter, let processes {
+            let list = KillList.make(killFilter, in: processes)
+            out += list.targets.map { .kill($0) }
+            if let note = list.note { out.append(.killNote(note)) }
+        }
         if let content = QRQuery.parse(q) { out.append(.qr(content)) }
         if let c = ColorConversion.formats(for: q) { out += c.formats.map { .color($0, c.color) } }
         if let c = CurrencyQuery.parse(q) { out.append(.currency(CurrencyResult(query: c, rates: rates))) }
@@ -169,6 +235,7 @@ final class LauncherViewModel: ObservableObject {
             let inTwoFactor = TwoFactorStore.isListAllQuery(q)
             let commands = ToolCommands.all.compactMap { c -> (ToolCommand, Int)? in
                 if inTwoFactor, c.id == ToolCommands.twoFactor.id { return nil }
+                if killFilter != nil, c.id == ToolCommands.kill.id { return nil }
                 guard let s = AppEntry.bestScore(query: q, keys: c.keys), s >= bestApp else { return nil }
                 return (c, s)
             }
@@ -193,6 +260,7 @@ final class LauncherViewModel: ObservableObject {
 
     func move(_ delta: Int) {
         guard !items.isEmpty else { return }
+        pendingKill = nil
         selection = min(max(selection + delta, 0), items.count - 1)
     }
 

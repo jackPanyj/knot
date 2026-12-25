@@ -58,8 +58,11 @@ enum ToolCommands {
     static let pickColor = ToolCommand(id: "pickColor", title: String(localized: "取色"), subtitle: String(localized: "点一下复制屏幕上的颜色，⇧ 换 HEX、RGB、HSL、OKLCH"), icon: "eyedropper",
                                        aliases: ["颜色", "取色器", "拾色器", "吸管", "屏幕取色", "色值", "color", "colour", "color picker", "pick color", "eyedropper", "hex", "rgb", "hsl", "oklch"])
 
+    static let kill = ToolCommand(id: "kill", title: String(localized: "结束进程"), subtitle: String(localized: "输入 kill 加名字或端口号，比如 kill 3000"), icon: "xmark.octagon",
+                                  aliases: ["kill", "强制退出", "强制结束", "退出应用", "杀进程", "端口", "force quit", "quit app", "process", "port"])
+
     /// 这些命令打开的是 Knot 设置窗口（两步验证码没有账号时也是去设置页）
     static let opensSettingsWindow: Set<String> = [settings.id, twoFactor.id]
 
-    static let all = [capture, record, captureTranslate, pickColor, scanQR, inputTranslate, clipboard, twoFactor, meetingCaptions, convert, keepAwake, pomodoro, menuBarItems, settings]
+    static let all = [capture, record, captureTranslate, pickColor, scanQR, inputTranslate, clipboard, twoFactor, meetingCaptions, convert, keepAwake, pomodoro, kill, menuBarItems, settings]
 }

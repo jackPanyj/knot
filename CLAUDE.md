@@ -8,7 +8,7 @@ macOS 原生菜单栏工具：启动器 + 小组件、截图、录屏、翻译�
 |---|---|
 | `Knot/App` | 入口、`AppDelegate`（各功能接线、快捷键分发）、菜单栏、检查更新、反馈、更新内容窗口 |
 | `Knot/Core` | 设置（`AppSettings`，UserDefaults）、快捷键、钥匙串、浮窗基类 `FloatingPanel`、日志 `AppLog`、AI 服务配置、内存诊断 |
-| `Knot/Launcher` | 启动器：App 索引与拼音搜索、计算、汇率、单位换算、文件搜索、问 AI、Knot 命令 |
+| `Knot/Launcher` | 启动器：App 索引与拼音搜索、计算、汇率、单位换算、文件搜索、问 AI、Knot 命令、结束进程（`kill`） |
 | `Knot/Scripting` | 脚本 `~/.config/knot/init.js`（JavaScriptCore）：快捷键、打开 App、用辅助功能接口摆窗口 |
 | `Knot/MenuBar` | 收起菜单栏图标（移植自 Ice，GPL-3.0）：分隔符、位置记录、自动收回 |
 | `Knot/Widgets` | 首页小组件（内置 + 脚本插件）、钉到桌面 |
@@ -82,6 +82,8 @@ Knot 整天开着，内存用完要能降回来。参考值：Debug 版刚启动
 - **格式转换压视频别用导出预设**：`AVAssetExportSession` 的预设对录屏几乎压不动（实测 HEVC 只小 25%，「原画质」和「1080p」对 H.264 文件是原样拷贝）。压缩改成 `AVAssetReader` + `AVAssetWriter`，硬件 HEVC 用 `AVVideoQualityKey` 0.5 按质量编码（同 Clop 的 `hevc_videotoolbox -q:v`），录屏小八成、文字看不出差别；本来就压得很狠的视频会变大，所以没变小就丢掉结果。写文件中途删掉的话还要删同目录下的「名字.sb-xxxx」临时副本。
 - **命令行 `knot` 和 App 是同一个可执行文件**：`main.swift` 里第一个参数不是 `-` 开头（或环境变量 `KNOT_CLI=1`）就走 `KnotCLI`，跑完 `exit`，不建 NSApplication；系统启动 App 只会带 `-NSxxx` 这类参数。装到 PATH 的是一个 `exec` 完整路径的小脚本，不是软链接：软链接启动时 `Bundle.main` 认不出 App，读不到资源和设置。命令行里别调界面类型的方法（SwiftUI View 默认在主线程上）。
 - **经 claude 命令行调 AI 很慢**：haiku 做「按上下文改错字」这类活会先思考上千个 token，`--effort low`、提示里要求直接答都压不下来，一批 6～13 秒，所以双语字幕没做 AI 纠错。
+- **锁屏或熄屏时点击类测试必定失败**：`ClipboardEditTests`、`ColorCardTests` 里模拟点击的几条收不到事件，解锁后再跑就过，不是代码坏了（`ioreg -n Root -d1 | grep IOConsoleLocked` 看是否锁着）。别改成 `NSApp.sendEvent`，按下鼠标后会一直等松开，整个测试卡死。
+- **进程的路径和名字不能全信**：Chrome 的主进程跑在 `/private/var/folders/…/code_sign_clone/` 的副本里，App 开着时更新过路径会读不到，所以 App 以 `NSRunningApplication.bundleURL` 为准；有的命令行程序文件名是版本号（claude 是 `2.1.x`），名字要从启动参数取。没有窗口的 App 会被系统悄悄关掉，`NSWorkspace.runningApplications` 里却还在、`isTerminated` 也是 false，要看进程还在不在。
 - **启动器是不激活 App 的浮窗**（像 Spotlight）：从浮窗里打开别的窗口要先打开再关浮窗，并 `orderFrontRegardless()`，否则新窗口可能开在别的 App 后面或别的桌面上。
 - **App 级的 `NSEvent` 本地监听会影响所有窗口**：只该在某个视图里生效的监听（比如小组件的滚轮翻页）要自己判断鼠标位置，不在范围内就放行。
 - **设置页别把窗口撑高**：设置页里的文字别用 `.fixedSize(horizontal: false, vertical: true)`，算窗口最小尺寸时会按极窄的宽度量，一页的最小高度能变成上千点，整个设置窗口被撑高、内容上下溢出。`SettingsPageFitTests` 会逐页检查。

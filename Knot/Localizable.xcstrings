@@ -241,6 +241,22 @@
         }
       }
     },
+    "%@ 端口被系统的 %@ 占着，不能在这里结束": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Port %@ is used by the system process %@, which can't be ended here"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 端口被系统的 %@ 占着，不能在这里结束"
+          }
+        }
+      }
+    },
     "%@ 等 %lld 个账号": {
       "localizations": {
         "en": {
@@ -269,6 +285,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ 要填 %lld～%lld 的整数，收到的是 %@"
+          }
+        }
+      }
+    },
+    "%@ 还在运行；⌘↩ 强制结束": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is still running. ⌘↩ to force quit"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 还在运行；⌘↩ 强制结束"
+          }
+        }
+      }
+    },
+    "%@ 还没退出，可能在等你保存；⌘↩ 强制结束": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ hasn't quit; it may be asking you to save. ⌘↩ to force quit"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 还没退出，可能在等你保存；⌘↩ 强制结束"
           }
         }
       }
@@ -441,6 +489,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld 个账号"
+          }
+        }
+      }
+    },
+    "%lld 个进程": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld processes"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 个进程"
           }
         }
       }
@@ -3293,6 +3357,54 @@
         }
       }
     },
+    "再按一次 ↩ 结束全部 %lld 个 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Press ↩ again to end all %lld %@ processes"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再按一次 ↩ 结束全部 %lld 个 %@"
+          }
+        }
+      }
+    },
+    "再按一次 ↩ 退出 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Press ↩ again to quit %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再按一次 ↩ 退出 %@"
+          }
+        }
+      }
+    },
+    "再按一次 ⌘↩ 强制结束 %@，没保存的内容会丢": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Press ⌘↩ again to force quit %@. Unsaved work will be lost"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再按一次 ⌘↩ 强制结束 %@，没保存的内容会丢"
+          }
+        }
+      }
+    },
     "再试一次": {
       "localizations": {
         "en": {
@@ -5341,6 +5453,22 @@
         }
       }
     },
+    "展开": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expand"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "展开"
+          }
+        }
+      }
+    },
     "已保存到 %@": {
       "localizations": {
         "en": {
@@ -5949,6 +6077,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "开着的服务同时翻译，结果按这里的顺序排，拖动可以调整。"
+          }
+        }
+      }
+    },
+    "强制结束": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Force Quit"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "强制结束"
           }
         }
       }
@@ -8257,6 +8401,22 @@
         }
       }
     },
+    "正在结束…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ending…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在结束…"
+          }
+        }
+      }
+    },
     "正在请求系统下载…": {
       "localizations": {
         "en": {
@@ -8465,6 +8625,22 @@
         }
       }
     },
+    "没找到占用 %@ 端口的程序，也可能是系统程序在用": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing found on port %@; a system process may be using it"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没找到占用 %@ 端口的程序，也可能是系统程序在用"
+          }
+        }
+      }
+    },
     "没找到要录的窗口或屏幕，换个区域再试一次。": {
       "localizations": {
         "en": {
@@ -8557,6 +8733,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "没有日程"
+          }
+        }
+      }
+    },
+    "没有权限结束 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No permission to end %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有权限结束 %@"
+          }
+        }
+      }
+    },
+    "没有正在运行的 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ isn't running"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有正在运行的 %@"
           }
         }
       }
@@ -9617,6 +9825,22 @@
         }
       }
     },
+    "端口 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "port %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "端口 %@"
+          }
+        }
+      }
+    },
     "第 %lld 名": {
       "localizations": {
         "en": {
@@ -9917,6 +10141,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "繁体中文"
+          }
+        }
+      }
+    },
+    "结束": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "End"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "结束"
+          }
+        }
+      }
+    },
+    "结束进程": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kill Process"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "结束进程"
           }
         }
       }
@@ -11121,6 +11377,22 @@
         }
       }
     },
+    "输入 kill 加名字或端口号，比如 kill 3000": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type kill plus a name or port, such as kill 3000"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "输入 kill 加名字或端口号，比如 kill 3000"
+          }
+        }
+      }
+    },
     "输入或粘贴要翻译的文字…": {
       "localizations": {
         "en": {
@@ -11613,6 +11885,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "追问"
+          }
+        }
+      }
+    },
+    "退出": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quit"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "退出"
           }
         }
       }

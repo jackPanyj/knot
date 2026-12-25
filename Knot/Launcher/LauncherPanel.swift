@@ -181,10 +181,11 @@ struct LauncherView<Home: View, Detail: View>: View {
     }
 
     private var sections: [Section] {
-        var qr: [(Int, LauncherItem)] = [], colors: [(Int, LauncherItem)] = [], money: [(Int, LauncherItem)] = [], units: [(Int, LauncherItem)] = [], otp: [(Int, LauncherItem)] = [], calc: [(Int, LauncherItem)] = [], tools: [(Int, LauncherItem)] = [],
+        var kills: [(Int, LauncherItem)] = [], qr: [(Int, LauncherItem)] = [], colors: [(Int, LauncherItem)] = [], money: [(Int, LauncherItem)] = [], units: [(Int, LauncherItem)] = [], otp: [(Int, LauncherItem)] = [], calc: [(Int, LauncherItem)] = [], tools: [(Int, LauncherItem)] = [],
             apps: [(Int, LauncherItem)] = [], files: [(Int, LauncherItem)] = [], other: [(Int, LauncherItem)] = []
         for (i, item) in model.items.enumerated() {
             switch item {
+            case .kill, .killNote: kills.append((i, item))
             case .qr: qr.append((i, item))
             case .color: colors.append((i, item))
             case .currency: money.append((i, item))
@@ -197,7 +198,7 @@ struct LauncherView<Home: View, Detail: View>: View {
             case .translate, .askAI, .continueAI: other.append((i, item))
             }
         }
-        return [Section(title: String(localized: "二维码"), rows: qr), Section(title: String(localized: "颜色"), rows: colors), Section(title: String(localized: "货币换算"), rows: money), Section(title: String(localized: "单位换算"), rows: units), Section(title: String(localized: "计算器"), rows: calc),
+        return [Section(title: String(localized: "结束进程"), rows: kills), Section(title: String(localized: "二维码"), rows: qr), Section(title: String(localized: "颜色"), rows: colors), Section(title: String(localized: "货币换算"), rows: money), Section(title: String(localized: "单位换算"), rows: units), Section(title: String(localized: "计算器"), rows: calc),
                 Section(title: String(localized: "两步验证"), rows: otp), Section(title: "Knot", rows: tools),
                 Section(title: String(localized: "应用"), rows: apps), Section(title: String(localized: "文件"), rows: files),
                 Section(title: String(localized: "命令"), rows: other)]
@@ -218,7 +219,12 @@ struct LauncherView<Home: View, Detail: View>: View {
                             rowView(row.item, index: row.index)
                                 .id(row.index)
                                 .contentShape(Rectangle())
-                                .onTapGesture { model.selection = row.index; activate(row.item) }
+                                .onTapGesture {
+                                    // 结束进程：第一下只选中，再点一下才动手
+                                    if case .kill = row.item, model.selection != row.index { model.move(row.index - model.selection); return }
+                                    model.selection = row.index
+                                    activate(row.item)
+                                }
                         }
                     }
                 }
@@ -255,6 +261,16 @@ struct LauncherView<Home: View, Detail: View>: View {
             .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.primary.opacity(selected ? 0.15 : 0), lineWidth: 1))
         case .qr(let t):
             QRRow(text: t, selected: selected)
+        case .kill(let t):
+            KillRow(target: t, selected: selected, confirming: model.pendingKill?.id == t.id, ending: model.endingID == t.id)
+        case .killNote(let text):
+            HStack(spacing: 10) {
+                Image(systemName: "info.circle").font(.ks(size: 13)).foregroundStyle(.secondary).frame(width: UIScale.s(22), height: UIScale.s(22))
+                Text(text).font(.ks(size: 13)).foregroundStyle(.secondary).lineLimit(1)
+                Spacer()
+            }
+            .padding(.horizontal, 10).frame(height: UIScale.s(38))
+            .background(RoundedRectangle(cornerRadius: 8).fill(selected ? Color.primary.opacity(0.1) : .clear))
         case .color(let f, let c):
             HStack(spacing: 10) {
                 RoundedRectangle(cornerRadius: 5).fill(Color(cgColor: c.cgColor))
@@ -431,6 +447,11 @@ struct LauncherView<Home: View, Detail: View>: View {
             if let key = model.commandHotkeys[c.id] { return [(String(localized: "执行"), "↩"), (String(localized: "快捷键"), key)] }
             return [(String(localized: "执行"), "↩")]
         case .calc?, .currency?, .unit?, .color?: return [(String(localized: "复制结果"), "↩")]
+        case .kill(let t)?:
+            var hints = [(t.isApp ? String(localized: "退出") : String(localized: "结束"), "↩"), (String(localized: "强制结束"), "⌘↩")]
+            if model.canExpand(t) { hints.append((String(localized: "展开"), "Tab")) }
+            return hints
+        case .killNote?: return []
         case .otp?: return [(String(localized: "复制验证码"), "↩")]
         case .qr?: return [(String(localized: "钉到屏幕"), "↩")]
         case .otpHint?: return [(String(localized: "查看验证码"), "↩")]
@@ -486,6 +507,10 @@ final class LauncherController<Home: View, Detail: View> {
         self.home = home
         self.detail = detail
         model.fileSearch = { [spotlight] q, done in spotlight.search(q, done: done) }
+        model.loadProcesses = { done in
+            let apps = NSWorkspace.shared.runningApplications.map(RunningApp.init)
+            Task { done(await Task.detached(priority: .userInitiated) { ProcessSnapshot.read(apps: apps) }.value) }
+        }
         rescan()
         model.rates = rateStore.rates
         rateStore.onUpdate = { [weak self] in self?.model.rates = $0 }
@@ -552,6 +577,7 @@ final class LauncherController<Home: View, Detail: View> {
                                                              home: home, detail: detail))
         p.onClose = { [weak self] in
             self?.removeKeys()
+            if let model = self?.model, KillQuery.parse(model.query) != nil { model.query = "" }   // 进程列表不留着
             self?.onHide?()
         }
         return p
@@ -572,6 +598,8 @@ final class LauncherController<Home: View, Detail: View> {
                 if case .file(let f)? = model.selected { model.query = PathQuery.completion(for: f, query: q) }
                 return true
             }
+            // 一组同名的程序：Tab 展开，一个一个列出来
+            if model.route == .home, case .kill(let t)? = model.selected, model.canExpand(t) { model.query = "kill \(t.title)"; return true }
             if model.route == .home, !q.isEmpty { askAI(q) }
             return true
         case #selector(NSResponder.insertBacktab(_:)):
@@ -611,6 +639,11 @@ final class LauncherController<Home: View, Detail: View> {
             if FloatingPanel.isCommandComma(e), let open = FloatingPanel.openSettings {
                 open()
                 self.panel?.close()
+                return nil
+            }
+            // 选中进程时：⌘↩ 强制结束
+            if case .kill(let t)? = self.model.selected, self.model.route == .home, e.keyCode == 36 || e.keyCode == 76 {
+                self.end(t, force: true)
                 return nil
             }
             // 选中文件时：⌘↩ 在 Finder 中显示，⌘C 复制路径
@@ -657,6 +690,10 @@ final class LauncherController<Home: View, Detail: View> {
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(u.copyText, forType: .string)
             panel?.close()
+        case .kill(let t):
+            end(t, force: false)
+        case .killNote:
+            break
         case .color(let f, let c):
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(f.string(c), forType: .string)
@@ -676,6 +713,7 @@ final class LauncherController<Home: View, Detail: View> {
         case .command(let c):
             // 两步验证码：有账号就留在启动器里进入 2fa 模式，没有账号走下面去打开设置页
             if c.id == ToolCommands.twoFactor.id, model.enterTwoFactorMode() { return }
+            if c.id == ToolCommands.kill.id { model.query = "kill "; return }
             // 打开设置窗口的：先开窗口再关启动器。反过来的话焦点先还给原来的 App，设置窗口会被它盖在下面
             if ToolCommands.opensSettingsWindow.contains(c.id) {
                 onToolCommand?(c.id)
@@ -706,12 +744,36 @@ final class LauncherController<Home: View, Detail: View> {
     private var noticeTask: Task<Void, Never>?
 
     private func showNoAIHint() {
-        model.notice = String(localized: "还没有配置 AI：在 设置 → AI 里添加（Claude Code、OpenAI、DeepSeek 等）")
+        showNotice(String(localized: "还没有配置 AI：在 设置 → AI 里添加（Claude Code、OpenAI、DeepSeek 等）"))
+    }
+
+    private func showNotice(_ text: String?) {
+        model.notice = text
         noticeTask?.cancel()
         noticeTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(4))
             guard !Task.isCancelled else { return }
             self?.model.notice = nil
+            self?.model.pendingKill = nil
+        }
+    }
+
+    private let killer = ProcessKiller()
+
+    /// 结束进程，启动器留着，结束后刷新列表
+    private func end(_ t: KillTarget, force: Bool) {
+        // 按住回车不放会一直重复：不能让它一个接一个地关下去
+        if let e = NSApp.currentEvent, e.type == .keyDown, e.isARepeat { return }
+        guard model.endingID == nil else { return }
+        guard model.confirmKill(t, force: force) else { showNotice(t.confirmText(force: force)); return }
+        showNotice(nil)
+        model.endingID = t.id
+        Task {
+            let outcome = await killer.end(t, force: force)
+            knotLog("end process: app=\(t.isApp) count=\(t.processes.count) force=\(force) \(outcome)")
+            model.endingID = nil
+            if let text = t.text(for: outcome) { showNotice(text) }
+            model.reloadProcesses()
         }
     }
 
@@ -761,6 +823,33 @@ final class LauncherController<Home: View, Detail: View> {
             guard let p = self?.panel, let field = Self.findField(in: p.contentView) else { return }
             p.makeFirstResponder(field)
         }
+    }
+}
+
+/// 启动器里「kill」的一行：图标、名字、说明，右边是占多少内存
+struct KillRow: View {
+    let target: KillTarget
+    let selected: Bool
+    /// 按过一次、等着按第二次
+    let confirming: Bool
+    let ending: Bool
+
+    var body: some View {
+        HStack(spacing: 10) {
+            if let path = target.appPath {
+                Image(nsImage: IconCache.icon(for: URL(fileURLWithPath: path))).resizable().frame(width: UIScale.s(22), height: UIScale.s(22))
+            } else {
+                Image(systemName: target.isGroup ? "square.stack.3d.up" : "terminal").font(.ks(size: 11, weight: .semibold)).foregroundStyle(.secondary)
+                    .frame(width: UIScale.s(22), height: UIScale.s(22)).background(RoundedRectangle(cornerRadius: 5).fill(Color.primary.opacity(0.08)))
+            }
+            Text(verbatim: target.title).font(.ks(size: 13.5)).lineLimit(1).layoutPriority(1)
+            Text(verbatim: target.detail).font(.ks(size: 12)).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+            Spacer()
+            if ending { Text("正在结束…").font(.ks(size: 12)).foregroundStyle(.secondary) }
+            else { Text(verbatim: MemoryStats.text(mb: max(1, Int(target.memory >> 20))) ?? "").font(.ks(size: 12)).monospacedDigit().foregroundStyle(.secondary) }
+        }
+        .padding(.horizontal, 10).frame(height: UIScale.s(38))
+        .background(RoundedRectangle(cornerRadius: 8).fill(confirming ? Color.red.opacity(0.25) : selected ? Color.primary.opacity(0.1) : .clear))
     }
 }
 
