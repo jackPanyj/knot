@@ -5433,6 +5433,22 @@
         }
       }
     },
+    "已取 %lld 个 · 松开 ⌥ 复制": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld picked · release ⌥ to copy"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已取 %lld 个 · 松开 ⌥ 复制"
+          }
+        }
+      }
+    },
     "已复制": {
       "localizations": {
         "en": {
@@ -5445,22 +5461,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "已复制"
-          }
-        }
-      }
-    },
-    "已复制 %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Copied %@"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已复制 %@"
           }
         }
       }
@@ -8913,18 +8913,18 @@
         }
       }
     },
-    "点击复制 · ⇧ 换格式": {
+    "点击复制 · 按住 ⌥ 取多个 · ⇧ 换格式": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Click to copy · ⇧ switches format"
+            "value": "Click to copy · hold ⌥ for several · ⇧ format"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "点击复制 · ⇧ 换格式"
+            "value": "点击复制 · 按住 ⌥ 取多个 · ⇧ 换格式"
           }
         }
       }
@@ -12349,6 +12349,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "韩语"
+          }
+        }
+      }
+    },
+    "颜色": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Colors"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "颜色"
           }
         }
       }

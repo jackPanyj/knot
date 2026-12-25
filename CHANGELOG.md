@@ -9,6 +9,9 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 ### 新功能 · New
 
 - 屏幕取色：在启动器里搜「取色」（也可以在设置里给它设快捷键），放大镜跟着鼠标显示色值，点一下就复制；⇧ 换 HEX、RGB、HSL、OKLCH，方向键一次挪一个像素 · Color picker: search "Pick Color" in the launcher (or give it a hotkey in Settings); a magnifier shows the color under the pointer, click to copy it, ⇧ switches HEX, RGB, HSL and OKLCH, arrow keys move one pixel
+- 一次取多个颜色：取色时按住 ⌥ 连续点，松开后一起复制，每行一个 · Pick several colors at once: hold ⌥ and click each one, then release ⌥ to copy them all, one per line
+- 取完颜色弹出小卡片，列出四种格式，点一下就改复制那一种，几秒后自己消失 · After picking, a small card lists all four formats; click one to copy it instead. It goes away after a few seconds
+- 启动器里输入颜色值（比如 `#FF3B30`、`rgb(255, 59, 48)`），直接列出其他格式，回车复制 · Type a color value such as `#FF3B30` or `rgb(255, 59, 48)` in the launcher to see the other formats and copy one with Return
 - 截图还没选区域时按 C，直接复制放大镜里的颜色 · Press C in a screenshot before selecting an area to copy the color in the magnifier
 - 命令行 `knot color` 打开取色 · `knot color` opens the color picker from the command line
 

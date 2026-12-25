@@ -181,11 +181,12 @@ struct LauncherView<Home: View, Detail: View>: View {
     }
 
     private var sections: [Section] {
-        var qr: [(Int, LauncherItem)] = [], money: [(Int, LauncherItem)] = [], units: [(Int, LauncherItem)] = [], otp: [(Int, LauncherItem)] = [], calc: [(Int, LauncherItem)] = [], tools: [(Int, LauncherItem)] = [],
+        var qr: [(Int, LauncherItem)] = [], colors: [(Int, LauncherItem)] = [], money: [(Int, LauncherItem)] = [], units: [(Int, LauncherItem)] = [], otp: [(Int, LauncherItem)] = [], calc: [(Int, LauncherItem)] = [], tools: [(Int, LauncherItem)] = [],
             apps: [(Int, LauncherItem)] = [], files: [(Int, LauncherItem)] = [], other: [(Int, LauncherItem)] = []
         for (i, item) in model.items.enumerated() {
             switch item {
             case .qr: qr.append((i, item))
+            case .color: colors.append((i, item))
             case .currency: money.append((i, item))
             case .unit: units.append((i, item))
             case .otp, .otpHint: otp.append((i, item))
@@ -196,7 +197,7 @@ struct LauncherView<Home: View, Detail: View>: View {
             case .translate, .askAI, .continueAI: other.append((i, item))
             }
         }
-        return [Section(title: String(localized: "二维码"), rows: qr), Section(title: String(localized: "货币换算"), rows: money), Section(title: String(localized: "单位换算"), rows: units), Section(title: String(localized: "计算器"), rows: calc),
+        return [Section(title: String(localized: "二维码"), rows: qr), Section(title: String(localized: "颜色"), rows: colors), Section(title: String(localized: "货币换算"), rows: money), Section(title: String(localized: "单位换算"), rows: units), Section(title: String(localized: "计算器"), rows: calc),
                 Section(title: String(localized: "两步验证"), rows: otp), Section(title: "Knot", rows: tools),
                 Section(title: String(localized: "应用"), rows: apps), Section(title: String(localized: "文件"), rows: files),
                 Section(title: String(localized: "命令"), rows: other)]
@@ -254,6 +255,17 @@ struct LauncherView<Home: View, Detail: View>: View {
             .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.primary.opacity(selected ? 0.15 : 0), lineWidth: 1))
         case .qr(let t):
             QRRow(text: t, selected: selected)
+        case .color(let f, let c):
+            HStack(spacing: 10) {
+                RoundedRectangle(cornerRadius: 5).fill(Color(cgColor: c.cgColor))
+                    .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(Color.primary.opacity(0.2), lineWidth: 1))
+                    .frame(width: UIScale.s(22), height: UIScale.s(22))
+                Text(verbatim: f.string(c)).font(.system(size: UIScale.s(13.5), design: .monospaced))
+                Spacer()
+                Text(verbatim: f.title).font(.ks(size: 12)).foregroundStyle(.secondary)
+            }
+            .padding(.horizontal, 10).frame(height: UIScale.s(38))
+            .background(RoundedRectangle(cornerRadius: 8).fill(selected ? Color.primary.opacity(0.1) : .clear))
         case .otp(let a):
             OTPRow(account: a, selected: selected)
         case .otpHint(let title, let q):
@@ -418,7 +430,7 @@ struct LauncherView<Home: View, Detail: View>: View {
         case .command(let c)?:
             if let key = model.commandHotkeys[c.id] { return [(String(localized: "执行"), "↩"), (String(localized: "快捷键"), key)] }
             return [(String(localized: "执行"), "↩")]
-        case .calc?, .currency?, .unit?: return [(String(localized: "复制结果"), "↩")]
+        case .calc?, .currency?, .unit?, .color?: return [(String(localized: "复制结果"), "↩")]
         case .otp?: return [(String(localized: "复制验证码"), "↩")]
         case .qr?: return [(String(localized: "钉到屏幕"), "↩")]
         case .otpHint?: return [(String(localized: "查看验证码"), "↩")]
@@ -644,6 +656,10 @@ final class LauncherController<Home: View, Detail: View> {
         case .unit(let u):
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(u.copyText, forType: .string)
+            panel?.close()
+        case .color(let f, let c):
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(f.string(c), forType: .string)
             panel?.close()
         case .otp(let a):
             NSPasteboard.general.copySecret(a.code())

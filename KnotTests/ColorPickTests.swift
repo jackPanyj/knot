@@ -22,7 +22,7 @@ struct ColorPickTests {
         let settings = AppSettings(defaults: UserDefaults(suiteName: "knot-color-\(UUID().uuidString)")!)
         let s = CaptureSession(mode: mode, settings: settings) { _ in log.finished += 1 }
         s.screens = [screen(origin: origin)]
-        s.onColor = { log.copied.append($0) }
+        s.onColor = { log.copied.append($1.string($0)) }
         s.moveCursor = { log.moved.append($0) }
         return s
     }

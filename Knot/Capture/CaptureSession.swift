@@ -58,12 +58,10 @@ final class CaptureSession {
     /// 开始标注后选区锁定，不能再拖动或重选
     var isLocked: Bool { annotation?.hasStarted ?? false }
 
-    /// 取到颜色：复制色值，提示一下（测试里换掉，不碰真的剪贴板）
-    var onColor: (String) -> Void = { text in
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(text, forType: .string)
-        ScriptAlert.show(String(localized: "已复制 \(text)"))
-    }
+    /// 取到颜色：复制色值，弹出小卡片（测试里换掉，不碰真的剪贴板）
+    var onColor: ([RGBA], ColorFormat) -> Void = { ColorCard.shared.show($0, format: $1) }
+    /// 按住 ⌥ 连续取到的，还没复制
+    private(set) var picked: [RGBA] = []
     /// 方向键挪鼠标（测试里换掉，不动真的鼠标）
     var moveCursor: (CGPoint) -> Void = { p in
         // CG 坐标是左上原点；挪完系统会让鼠标停顿 0.25 秒，第二句让它马上能动
@@ -84,6 +82,7 @@ final class CaptureSession {
         let session = CaptureSession(mode: mode, settings: settings, onFinish: onFinish)
         session.previousKey = NSApp.keyWindow as? FloatingPanel
         FloatingPanel.holdOpen = true
+        ColorCard.shared.close()
         current = session
         Task { await session.begin() }
     }
@@ -200,11 +199,18 @@ final class CaptureSession {
         }
     }
 
-    func mouseUp(at p: CGPoint) {
+    func mouseUp(at p: CGPoint, flags: NSEvent.ModifierFlags = []) {
         mouse = p
         if mode == .color {
             // 松开才取：按住还能再挪。没在这里按下过的（在启动器上点进来的那一下）不算
-            if case .pressing = phase { copyColor() }
+            guard case .pressing = phase else { return }
+            // 按着 ⌥：先记下，接着取
+            if flags.intersection(Self.modifiers) == .option, let c = colorUnderMouse {
+                picked.append(c)
+                phase = .idle
+            } else {
+                copyColors()
+            }
             return
         }
         if reselectStart != nil { reselectStart = nil; return }
@@ -265,17 +271,30 @@ final class CaptureSession {
     /// 现在按键能取色：取色模式，或者截图还没开始选
     var canPickColor: Bool { mode == .color || (mode == .annotate && phase == .idle) }
 
-    /// 鼠标下那个像素的色值，按当前格式
-    var colorText: String? {
-        guard let screen = screen(at: mouse), let c = screen.image.srgbPixel(screen.geometry.pixel(at: mouse)) else { return nil }
-        return settings.colorFormat.string(c)
+    private static let modifiers: NSEvent.ModifierFlags = [.shift, .command, .option, .control]
+
+    /// 鼠标下那个像素
+    private var colorUnderMouse: RGBA? {
+        screen(at: mouse).flatMap { $0.image.srgbPixel($0.geometry.pixel(at: mouse)) }
     }
 
-    private func copyColor() {
-        guard let text = colorText else { return }
+    /// 鼠标下那个像素的色值，按当前格式
+    var colorText: String? { colorUnderMouse.map { settings.colorFormat.string($0) } }
+
+    /// 放大镜下面的按键提示；不能取色时没有
+    var colorHint: String? {
+        guard canPickColor else { return nil }
+        if mode != .color { return String(localized: "C 复制颜色 · ⇧ 换格式") }
+        return picked.isEmpty ? String(localized: "点击复制 · 按住 ⌥ 取多个 · ⇧ 换格式") : String(localized: "已取 \(picked.count) 个 · 松开 ⌥ 复制")
+    }
+
+    /// 复制并结束：已经取的，加上鼠标下这个
+    private func copyColors(withCurrent: Bool = true) {
+        let colors = picked + (withCurrent ? [colorUnderMouse].compactMap { $0 } : [])
+        guard !colors.isEmpty else { return }
         let report = onColor
         finish(nil)
-        report(text)
+        report(colors, settings.colorFormat)
     }
 
     /// 挪一个像素（y 往下为正）
@@ -296,18 +315,24 @@ final class CaptureSession {
         case kVK_Return, kVK_ANSI_KeypadEnter:
             guard mode == .color else { return false }
             // 从启动器按回车进来还没松手时会一直重复，不算
-            if !event.isARepeat { copyColor() }
+            if !event.isARepeat { copyColors(withCurrent: picked.isEmpty) }
         default:
             guard event.charactersIgnoringModifiers?.lowercased() == "c", event.modifierFlags.isDisjoint(with: [.control, .option, .shift]) else { return false }
-            if !event.isARepeat { copyColor() }
+            if !event.isARepeat { copyColors(withCurrent: picked.isEmpty) }
         }
         return true
     }
 
-    /// 单按 ⇧ 换格式；和别的修饰键一起按（⇧⌘4）、松开时都不算
+    /// 松开 ⌥：连续取的一起复制。单按 ⇧ 换格式；和别的修饰键一起按（⇧⌘4）、松开时都不算
     func flagsChanged(keyCode: UInt16, flags: NSEvent.ModifierFlags) {
+        if [kVK_Option, kVK_RightOption].contains(Int(keyCode)), !flags.contains(.option), !picked.isEmpty {
+            // 鼠标还按着：等它松开，那个也算上
+            if case .pressing = phase { return }
+            copyColors(withCurrent: false)
+            return
+        }
         guard canPickColor, [kVK_Shift, kVK_RightShift].contains(Int(keyCode)),
-              flags.intersection([.shift, .command, .option, .control]) == .shift else { return }
+              flags.intersection(Self.modifiers) == .shift else { return }
         settings.colorFormat = settings.colorFormat.next
         changed()
     }

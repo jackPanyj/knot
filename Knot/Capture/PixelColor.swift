@@ -57,12 +57,15 @@ struct MagnifierLayout: Equatable {
     }
 }
 
-/// 放大镜下面的说明：色块、色值、坐标（取色时是格式名），能取色时再加一行按键提示
+/// 放大镜下面的说明：色块、色值、坐标（取色时是格式名），能取色时再加一行按键提示；连续取时最下面一行是已经取的
 @MainActor struct MagnifierLabel {
     let color: RGBA?
     let value: String
     let trailing: String
     let hint: String?
+    var picked: [RGBA] = []
+    /// 只画最近的这几个，取得再多也不变宽
+    private var shown: ArraySlice<RGBA> { picked.suffix(10) }
 
     private static let valueAttrs: [NSAttributedString.Key: Any] = [.font: NSFont.monospacedSystemFont(ofSize: 11, weight: .medium), .foregroundColor: NSColor.white]
     private static let trailingAttrs: [NSAttributedString.Key: Any] = [.font: NSFont.monospacedDigitSystemFont(ofSize: 10, weight: .regular), .foregroundColor: NSColor.white.withAlphaComponent(0.65)]
@@ -72,7 +75,9 @@ struct MagnifierLayout: Equatable {
     func size(minWidth: CGFloat) -> CGSize {
         let first = Self.swatch + 5 + width(value, Self.valueAttrs) + 10 + width(trailing, Self.trailingAttrs)
         let second = hint.map { width($0, Self.hintAttrs) } ?? 0
-        return CGSize(width: max(minWidth, ceil(max(first, second)) + Self.pad * 2), height: (hint == nil ? 1 : 2) * Self.row + 7)
+        let third = CGFloat(shown.count) * (Self.swatch + 3)
+        let rows: CGFloat = 1 + (hint == nil ? 0 : 1) + (shown.isEmpty ? 0 : 1)
+        return CGSize(width: max(minWidth, ceil(max(first, second, third)) + Self.pad * 2), height: rows * Self.row + 7)
     }
 
     func draw(in r: CGRect) {
@@ -80,18 +85,23 @@ struct MagnifierLayout: Equatable {
         NSBezierPath(roundedRect: r, xRadius: 5, yRadius: 5).fill()
         let top = r.maxY - 3.5 - Self.row
         let box = CGRect(x: r.minX + Self.pad, y: top + (Self.row - Self.swatch) / 2, width: Self.swatch, height: Self.swatch)
-        if let color {
-            let path = NSBezierPath(roundedRect: box.insetBy(dx: 0.5, dy: 0.5), xRadius: 2.5, yRadius: 2.5)
-            (NSColor(cgColor: color.cgColor) ?? .black).setFill()
-            path.fill()
-            // 黑色块在黑底上也看得见
-            NSColor.white.withAlphaComponent(0.5).setStroke()
-            path.lineWidth = 1
-            path.stroke()
-        }
+        if let color { fill(color, in: box) }
         put(value, Self.valueAttrs, x: box.maxX + 5, y: top)
         put(trailing, Self.trailingAttrs, x: r.maxX - Self.pad - width(trailing, Self.trailingAttrs), y: top)
         if let hint { put(hint, Self.hintAttrs, x: r.minX + Self.pad, y: top - Self.row) }
+        for (i, c) in shown.enumerated() {
+            fill(c, in: CGRect(x: box.minX + CGFloat(i) * (Self.swatch + 3), y: r.minY + 3.5 + (Self.row - Self.swatch) / 2, width: Self.swatch, height: Self.swatch))
+        }
+    }
+
+    private func fill(_ color: RGBA, in box: CGRect) {
+        let path = NSBezierPath(roundedRect: box.insetBy(dx: 0.5, dy: 0.5), xRadius: 2.5, yRadius: 2.5)
+        (NSColor(cgColor: color.cgColor) ?? .black).setFill()
+        path.fill()
+        // 黑色块在黑底上也看得见
+        NSColor.white.withAlphaComponent(0.5).setStroke()
+        path.lineWidth = 1
+        path.stroke()
     }
 
     private func width(_ s: String, _ a: [NSAttributedString.Key: Any]) -> CGFloat { (s as NSString).size(withAttributes: a).width }

@@ -76,7 +76,7 @@ final class OverlayView: NSView {
         if case .moving = session?.phase { NSCursor.closedHand.set() } else { updateCursor(at: global(event)) }
     }
     @MainActor override func mouseUp(with event: NSEvent) {
-        session?.mouseUp(at: global(event))
+        session?.mouseUp(at: global(event), flags: event.modifierFlags)
         updateCursor(at: global(event))
     }
     @MainActor override func rightMouseDown(with event: NSEvent) { session?.cancel() }
@@ -243,7 +243,7 @@ final class OverlayView: NSView {
         let color = image.srgbPixel(center)
         let info = MagnifierLabel(color: color, value: color.map(format.string) ?? "",
                                   trailing: picking ? format.title : "\(Int(mouse.x.rounded(.down))), \(Int(mouse.y.rounded(.down)))",
-                                  hint: !session.canPickColor ? nil : picking ? String(localized: "点击复制 · ⇧ 换格式") : String(localized: "C 复制颜色 · ⇧ 换格式"))
+                                  hint: session.colorHint, picked: session.picked)
         let layout = MagnifierLayout(mouse: p, side: side, label: info.size(minWidth: side), in: bounds)
         let box = layout.box, label = layout.label
         let draw = {

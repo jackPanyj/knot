@@ -12,20 +12,25 @@ enum ColorFormat: String, CaseIterable, Sendable {
         return all[(all.firstIndex(of: self)! + 1) % all.count]
     }
 
-    /// CSS 里能直接用的写法（不带透明度：屏幕上的颜色都是不透明的）
+    /// 几个颜色，每行一个
+    func string(_ colors: [RGBA]) -> String { colors.map { string($0) }.joined(separator: "\n") }
+
+    /// CSS 里能直接用的写法；半透明的带上透明度
     func string(_ c: RGBA) -> String {
+        let alpha = c.a < 1 ? Self.number(Double(c.a), 3) : nil
         let (r, g, b) = (Int((c.r * 255).rounded()), Int((c.g * 255).rounded()), Int((c.b * 255).rounded()))
         switch self {
-        case .hex: return String(format: "#%02X%02X%02X", r, g, b)
-        case .rgb: return "rgb(\(r), \(g), \(b))"
+        case .hex: return String(format: "#%02X%02X%02X", r, g, b) + (alpha == nil ? "" : String(format: "%02X", Int((c.a * 255).rounded())))
+        case .rgb: return alpha.map { "rgba(\(r), \(g), \(b), \($0))" } ?? "rgb(\(r), \(g), \(b))"
         case .hsl:
             let (h, s, l) = ColorMath.hsl(c)
-            return "hsl(\(Int(h.rounded()) % 360), \(Int((s * 100).rounded()))%, \(Int((l * 100).rounded()))%)"
+            let v = "\(Int(h.rounded()) % 360), \(Int((s * 100).rounded()))%, \(Int((l * 100).rounded()))%"
+            return alpha.map { "hsla(\(v), \($0))" } ?? "hsl(\(v))"
         case .oklch:
             let (l, chroma, h) = ColorMath.oklch(c)
             // 位数再少，鲜艳的颜色读回来会差好几级
             let ch = Self.number(chroma, 4)
-            return "oklch(\(Self.number(l, 4)) \(ch) \(ch == "0" ? "0" : Self.number(h, 2)))"
+            return "oklch(\(Self.number(l, 4)) \(ch) \(ch == "0" ? "0" : Self.number(h, 2))\(alpha.map { " / \($0)" } ?? ""))"
         }
     }
 
@@ -36,6 +41,16 @@ enum ColorFormat: String, CaseIterable, Sendable {
         if s.hasSuffix(".") { s.removeLast() }
         return s == "-0" ? "0" : s
     }
+}
+
+/// 启动器里输入颜色值：列出别的写法（已经是输入的那种就不列）
+enum ColorConversion {
+    static func formats(for raw: String) -> (color: RGBA, formats: [ColorFormat])? {
+        guard let c = ColorText.parse(raw) else { return nil }
+        return (c, ColorFormat.allCases.filter { plain($0.string(c)) != plain(raw) })
+    }
+
+    private static func plain(_ s: String) -> String { s.lowercased().filter { !$0.isWhitespace } }
 }
 
 /// 认一段文字是不是颜色值

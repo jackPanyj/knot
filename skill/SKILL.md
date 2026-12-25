@@ -40,7 +40,7 @@ knot capture | record | color | captions | launcher | scan
 - `knot notify <message> [--title <title>]`: shows a macOS notification with a sound through the running Knot app (title defaults to "Knot"). Use it at the end of a long task the user is waiting on, or from a Claude Code hook. If notifications are not allowed, Knot shows a small on-screen message instead.
 - `-o <path>` (only with a single input file): put the result at that file path (an existing file there is replaced), or inside that folder under the original name (numbered if the name is taken).
 - `capture`, `record`, `color`, `captions`, `launcher` and `scan` (without files) ask the running Knot app to start a screenshot, a screen recording, the color picker, live bilingual captions, open its launcher, or scan a QR code on screen. The user finishes these interactively.
-  - `color` puts the picked value on the clipboard, not on stdout: the command returns right away, before the user has clicked. Read it with `pbpaste` after the user says they picked one.
+  - `color` puts the picked value on the clipboard, not on stdout: the command returns right away, before the user has clicked. Read it with `pbpaste` after the user says they picked one. If they picked several (⌥-click), there is one value per line.
   - `capture`, `record`, `color` and `scan` freeze the screen until the user finishes or presses Esc. Running them again does not cancel.
   - `captions` and `launcher` toggle: run them again to close.
 

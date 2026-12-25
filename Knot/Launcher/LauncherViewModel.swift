@@ -18,6 +18,8 @@ enum LauncherItem: Equatable, Identifiable {
     case file(FileHit)
     /// 输入「qr 内容」「二维码 内容」：生成二维码
     case qr(String)
+    /// 输入颜色值：换成另一种写法
+    case color(ColorFormat, RGBA)
 
     var id: String {
         switch self {
@@ -33,6 +35,7 @@ enum LauncherItem: Equatable, Identifiable {
         case .continueAI(let t): "aic:" + t
         case .file(let f): "file:" + f.url.path
         case .qr(let t): "qr:" + t
+        case .color(let f, _): "color:" + f.rawValue
         }
     }
 }
@@ -148,6 +151,7 @@ final class LauncherViewModel: ObservableObject {
         }
         var out: [LauncherItem] = []
         if let content = QRQuery.parse(q) { out.append(.qr(content)) }
+        if let c = ColorConversion.formats(for: q) { out += c.formats.map { .color($0, c.color) } }
         if let c = CurrencyQuery.parse(q) { out.append(.currency(CurrencyResult(query: c, rates: rates))) }
         else if let u = UnitConversion.convert(q) { out.append(.unit(u)) }
         if let v = Calculator.evaluate(q) { out.append(.calc(Calculator.format(v))) }
