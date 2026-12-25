@@ -133,6 +133,85 @@ struct KillListTests {
     }
 }
 
+private let home = NSHomeDirectory()
+/// Homebrew 的 Python：真正跑着的可执行文件在一个 Python.app 里
+private let brewPython = "/opt/homebrew/Cellar/python@3.14/3.14.6/Frameworks/Python.framework/Versions/3.14/Resources/Python.app/Contents/MacOS/Python"
+private let xcodePython = "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/Resources/Python.app/Contents/MacOS/Python"
+/// 同时开着好几个 worktree 的开发机
+private let dev = ProcessSnapshot(processes: [
+    proc(100, "node", mb: 70, ports: [5173], script: "vite", cwd: home + "/work/shop/.claude/worktrees/eng-14576"),
+    proc(101, "node", mb: 60, script: "playwright-mcp", cwd: home + "/work/shop/.claude/worktrees/eng-14301"),
+    proc(102, "claude", mb: 300, cwd: home + "/work/shop/.claude/worktrees/eng-14576"),
+    proc(103, "python", path: brewPython, mb: 20, ports: [8000], script: "http.server", cwd: home + "/work/blog"),
+    proc(104, "python", path: brewPython, mb: 10, script: "serve.py", cwd: home + "/tools"),
+    proc(105, "node", mb: 5, script: "run.mjs", cwd: "/private/tmp/claude-501/x"),
+    proc(711, "Finder", path: "/System/Library/CoreServices/Finder.app/Contents/MacOS/Finder"),
+    proc(712, "SafariLaunchAgent", path: "/System/Cryptexes/App/usr/libexec/SafariLaunchAgent"),
+], apps: [RunningApp(pid: 711, name: "访达", regular: true)])
+
+/// 按脚本名、目录找命令行程序
+struct KillSearchTests {
+    private func pids(_ filter: String) -> [pid_t] { KillList.make(filter, in: dev).targets.flatMap { $0.processes.map(\.pid) } }
+    private func note(_ filter: String) -> String? { KillList.make(filter, in: dev).note }
+
+    @Test func findsByScript() {
+        #expect(pids("vite") == [100])
+        #expect(pids("HTTP.server") == [103])
+    }
+
+    /// 目录名、路径中间的一段都行，占内存多的在前
+    @Test func findsByFolder() {
+        #expect(pids("eng-14576") == [102, 100])
+        #expect(pids("shop") == [102, 100, 101])
+    }
+
+    /// 几个词要都对上：名字 + 目录
+    @Test func everyWordMustMatch() {
+        #expect(pids("node eng-14576") == [100])
+        #expect(pids("node nowhere").isEmpty)
+    }
+
+    /// 名字正好就是它：不把目录里带这几个字的也拉进来；隐藏目录（.claude）、个人目录本身不算
+    @Test func folderMatchesStayOutOfTheWay() {
+        #expect(pids("claude") == [102])
+        #expect(!pids("claud").contains(100) && !pids("claud").contains(101))
+        #expect(pids((home as NSString).lastPathComponent).isEmpty)
+        #expect(pids("v").isEmpty)   // 一个字母不搜脚本和目录，太多了
+    }
+
+    /// Python 是命令行程序，不是 App：能展开，看得出跑的是哪个脚本
+    @Test func pythonIsACommand() {
+        #expect(KillList.make("pyth", in: dev).targets.map(\.isGroup) == [true])
+        let all = KillList.make("python", in: dev).targets
+        #expect(all.map(\.processes.count) == [2, 1, 1])
+        #expect(all.last?.detail == "serve.py · ~/tools · PID 104")
+    }
+
+    @Test func pythonPaths() {
+        #expect(proc(1, "python", path: brewPython).appPaths.isEmpty)
+        #expect(proc(1, "python", path: xcodePython).appPaths.isEmpty)   // /usr/bin/python3 跑的是它，不算 Xcode 的
+        #expect(proc(1, "python", path: "/Applications/Foo.app/Contents/Frameworks/Python.framework/Versions/3.11/Resources/Python.app/Contents/MacOS/Python").appPaths == ["/Applications/Foo.app"])
+        #expect(RunningProcess.isCommand(brewPython) && RunningProcess.isCommand("/bin/zsh"))
+        #expect(!RunningProcess.isCommand(chrome + "/Contents/MacOS/Google Chrome") && !RunningProcess.isCommand("/usr/libexec/rapportd"))
+        #expect(RunningProcess.displayName(argument: brewPython, path: brewPython) == "python")
+    }
+
+    /// 明明开着却说「没有正在运行」会让人糊涂：系统进程和 Knot 自己要说清楚
+    @Test func explainsProtected() {
+        for q in ["finder", "访达", "fangda"] { #expect(note(q) == "访达 是系统进程，不能在这里结束", "\(q)") }
+        #expect(note("safari") == "没有正在运行的 safari")   // 只有后台的帮助进程在跑，不算
+        #expect(note("Knot")?.contains("菜单栏") == true)
+    }
+
+    /// 端口对上的和 PID 碰巧一样的要分得开
+    @Test func tellsPIDFromPort() {
+        #expect(KillList.make("8000", in: dev).targets.map(\.matchedPID) == [nil])
+        #expect(KillList.make("104", in: dev).targets.map(\.matchedPID) == [104])
+        #expect(KillList.make("20", in: snapshot).targets.map(\.matchedPID) == [20])   // App 也一样
+        #expect(KillList.make("104", in: dev).targets[0].confirmText(force: false) == "104 是 PID，不是端口；再按一次 ↩ 结束 python")
+    }
+}
+
 /// 启动器里的 kill 模式
 @MainActor
 struct KillLauncherTests {
@@ -242,6 +321,96 @@ struct KillLauncherTests {
         #expect(all[0].confirmText(force: true) == "再按一次 ⌘↩ 强制结束 Google Chrome，没保存的内容会丢")
         #expect(all[1].confirmText(force: false) == "再按一次 ↩ 结束全部 2 个 claude")
     }
+
+    /// 想结束占端口的，却碰巧对上一个 PID：要再按一次
+    @Test func pidAsksFirst() {
+        let m = model()
+        m.query = "kill 20"
+        guard case .kill(let t)? = m.selected else { Issue.record("no row"); return }
+        #expect(!m.confirmKill(t, force: false))
+        #expect(m.confirmKill(t, force: false))
+        m.query = "kill 3000"
+        guard case .kill(let port)? = m.selected else { Issue.record("no row"); return }
+        #expect(m.confirmKill(port, force: false))
+    }
+
+    /// 按目录找到好几个：第一行可能是正在干活的 claude，不能顺手一个回车就关了。只找到一个、或自己往下选过就直接来
+    @Test func folderMatchAsksFirst() {
+        let m = model()
+        m.loadProcesses = { $0(dev) }
+        m.query = "kill eng-14576"
+        guard case .kill(let top)? = m.selected else { Issue.record("no row"); return }
+        #expect(top.title == "claude")
+        #expect(!m.confirmKill(top, force: false))
+        #expect(m.confirmKill(top, force: false))
+        m.move(1)
+        guard case .kill(let second)? = m.selected else { Issue.record("no row"); return }
+        #expect(m.confirmKill(second, force: false))
+        m.query = "kill vite"
+        guard case .kill(let only)? = m.selected else { Issue.record("no row"); return }
+        #expect(m.confirmKill(only, force: false))
+    }
+
+    // MARK: 等它退出
+
+    private final class Fake { var gone = false; var shown: [String] = [] }
+
+    /// 不真的结束谁；fake.gone 变成 true 就当它退出了
+    private func killer(_ fake: Fake, timeout: Duration = .seconds(5)) -> ProcessKiller {
+        var k = ProcessKiller()
+        k.quitApp = { _, _ in true }
+        k.signal = { _, _ in true }
+        k.startTime = { MainActor.assumeIsolated { fake.gone } ? nil : UInt64($0) * 1000 }
+        k.windows = { _ in [] }
+        k.slow = .milliseconds(30)
+        k.timeout = timeout
+        return k
+    }
+
+    private func wait(_ done: () -> Bool) async { for _ in 0..<200 where !done() { try? await Task.sleep(for: .milliseconds(10)) } }
+
+    private func start(_ m: LauncherViewModel, _ fake: Fake, timeout: Duration = .seconds(5)) async throws -> (KillTarget, Task<Void, Never>) {
+        m.query = "kill 微信"
+        guard case .kill(let t)? = m.selected else { throw CancellationError() }
+        let k = killer(fake, timeout: timeout)
+        let task = Task { await m.end(t, force: false, with: k) { fake.shown.append($0) } }
+        await wait { m.waitingIDs.contains(t.id) }
+        return (t, task)
+    }
+
+    /// 退得慢的：不挡着别的操作，那一行说还在退出；退掉了列表自己刷新，不用提示
+    @Test func slowQuitKeepsWatching() async throws {
+        let log = Log(), m = model(log), fake = Fake()
+        let (t, task) = try await start(m, fake)
+        #expect(m.waitingIDs == [t.id] && m.endingID == nil)
+        let loads = log.loads
+        fake.gone = true
+        await task.value
+        #expect(m.waitingIDs.isEmpty && log.loads == loads + 1 && fake.shown.isEmpty)
+    }
+
+    /// 一直不退：如实说没有退出，不猜原因
+    @Test func neverQuitsSaysSo() async throws {
+        let m = model(), fake = Fake()
+        let (_, task) = try await start(m, fake, timeout: .milliseconds(200))
+        await task.value
+        #expect(fake.shown == ["微信 没有退出；⌘↩ 强制结束"])
+        #expect(m.waitingIDs.isEmpty)
+    }
+
+    /// 已经在干别的了：不拿旧的结果打扰，也不盖掉「再按一次」
+    @Test func staleResultIsQuiet() async throws {
+        let m = model(), fake = Fake()
+        let (_, left) = try await start(m, fake, timeout: .milliseconds(200))
+        m.query = "safari"
+        await left.value
+        #expect(fake.shown.isEmpty)
+
+        let (t, task) = try await start(m, fake, timeout: .milliseconds(200))
+        #expect(!m.confirmKill(t, force: true))
+        await task.value
+        #expect(fake.shown.isEmpty && m.pendingKill != nil)
+    }
 }
 
 /// 真的结束进程（只结束测试自己起的 sleep / sh）
@@ -279,7 +448,7 @@ struct ProcessKillerTests {
         let s = ProcessSnapshot.read(apps: NSWorkspace.shared.runningApplications.map(RunningApp.init))
         let mains = Set(KillList.groups(in: s).flatMap(\.mains))
         // 系统会悄悄关掉没有窗口的 App，却还登记成开着：进程已经没了的不算
-        for a in open where ProcessReader.startTime(a.processIdentifier) != nil && a.bundleURL?.path != Bundle.main.bundlePath && !RunningProcess.isProtected(a.bundleURL!.path + "/") {
+        for a in open where ProcessReader.startTime(a.processIdentifier) != nil && a.bundleURL?.path != Bundle.main.bundlePath && a.bundleURL?.lastPathComponent != "Python.app" && !RunningProcess.isProtected(a.bundleURL!.path + "/") {
             #expect(mains.contains(a.processIdentifier), "\(a.localizedName ?? "?")")
         }
     }
@@ -338,5 +507,33 @@ struct ProcessKillerTests {
         let t = KillList.make("chrome", in: snapshot).targets[0]
         #expect(await killer.end(t, force: false) == .stillRunning)
         #expect(asked.map(\.0) == [10] && asked.map(\.1) == [false] && signalled == 0)
+    }
+
+    /// 弹出了新窗口才说可能在等保存；没有就是没退出
+    @Test func onlyBlamesSavingWhenAWindowAppears() async {
+        var killer = ProcessKiller()
+        killer.slow = .milliseconds(20)
+        killer.timeout = .milliseconds(200)
+        killer.quitApp = { _, _ in true }
+        killer.startTime = { UInt64($0) * 1000 }
+        let t = KillList.make("chrome", in: snapshot).targets[0]
+        killer.windows = { _ in [1, 2] }
+        #expect(await killer.end(t, force: false) == .stillRunning)
+        var looks = 0
+        killer.windows = { _ in looks += 1; return looks == 1 ? [1, 2] : [1, 2, 3] }
+        #expect(await killer.end(t, force: false) == .waitingForUser)
+        #expect(t.text(for: .waitingForUser) == "Google Chrome 弹出了窗口，可能在等你保存")
+    }
+
+    /// 真的能看到新开的窗口（放在屏幕外面，不抢焦点）
+    @Test func seesNewWindow() async {
+        let look = ProcessKiller().windows, before = look([getpid()])
+        let w = NSPanel(contentRect: NSRect(x: -9000, y: -9000, width: 300, height: 200), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        w.isReleasedWhenClosed = false
+        w.orderFrontRegardless()
+        defer { w.close() }
+        for _ in 0..<50 where !look([getpid()]).contains(CGWindowID(w.windowNumber)) { try? await Task.sleep(for: .milliseconds(20)) }
+        #expect(look([getpid()]).subtracting(before).contains(CGWindowID(w.windowNumber)))
+        #expect(!look([1]).contains(CGWindowID(w.windowNumber)))
     }
 }

@@ -119,15 +119,30 @@ final class LauncherViewModel: ObservableObject {
     @Published var pendingKill: PendingKill? {
         didSet { if pendingKill == nil, oldValue != nil { notice = nil } }   // 「再按一次」的提示跟着走
     }
-    /// 正在等它退出的那一行
-    @Published var endingID: String?
+    /// 刚让它退出的那一行：这时候不接着结束别的
+    @Published private(set) var endingID: String?
+    /// 过了两秒还没退的：不挡着别的操作，退掉了那一行自己消失
+    @Published private(set) var waitingIDs: Set<String> = []
 
-    /// 能不能动手。强制结束、一次结束一组，第一次返回 false，再来一次才行；
-    /// 只输入 kill、没往下选时的第一行也一样：免得打完 kill 顺手一个回车，把占内存最多的 App 关了
+    /// 结束它并等到有结果，然后刷新列表。show：没能结束时的提示
+    func end(_ t: KillTarget, force: Bool, with killer: ProcessKiller, show: (String) -> Void) async {
+        endingID = t.id
+        var slow = false
+        let outcome = await killer.end(t, force: force) { slow = true; endingID = nil; waitingIDs.insert(t.id) }
+        if slow { waitingIDs.remove(t.id) } else { endingID = nil }
+        knotLog("end process: app=\(t.isApp) count=\(t.processes.count) force=\(force) \(outcome)")
+        // 等的时候已经去干别的了：不拿旧的结果打扰，也不盖掉「再按一次」的提示
+        if let text = t.text(for: outcome), endingID == nil, pendingKill == nil, KillQuery.parse(query) != nil { show(text) }
+        reloadProcesses()
+    }
+
+    /// 能不能动手。强制结束、一次结束一组、输入的数字只对上 PID，第一次返回 false，再来一次才行；
+    /// 没往下选时的第一行，如果是只输入 kill、或按目录找到了好几个，也一样：免得顺手一个回车，把占内存最多的 App、正在干活的 claude 关了
     func confirmKill(_ t: KillTarget, force: Bool) -> Bool {
-        let untouched = selection == 0 && KillQuery.parse(query) == ""
+        let several = items.count { if case .kill = $0 { true } else { false } } > 1
+        let untouched = selection == 0 && (KillQuery.parse(query) == "" || (t.byPlace && several))
         let p = PendingKill(id: t.id, force: force)
-        if !(force || untouched || (!t.isApp && t.processes.count > 1)) || pendingKill == p {
+        if !(force || untouched || t.matchedPID != nil || (!t.isApp && t.processes.count > 1)) || pendingKill == p {
             pendingKill = nil
             return true
         }

@@ -177,6 +177,54 @@
         }
       }
     },
+    "%@ 弹出了窗口，可能在等你保存": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ opened a window; it may be asking you to save"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 弹出了窗口，可能在等你保存"
+          }
+        }
+      }
+    },
+    "%@ 是 PID，不是端口；再按一次 ↩ 结束 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is a PID, not a port. Press ↩ again to end %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 是 PID，不是端口；再按一次 ↩ 结束 %@"
+          }
+        }
+      }
+    },
+    "%@ 是 PID，不是端口；再按一次 ↩ 退出 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is a PID, not a port. Press ↩ again to quit %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 是 PID，不是端口；再按一次 ↩ 退出 %@"
+          }
+        }
+      }
+    },
     "%@ 是别的软件的命令，没有覆盖": {
       "localizations": {
         "en": {
@@ -193,6 +241,22 @@
         }
       }
     },
+    "%@ 是系统进程，不能在这里结束": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is a system process and can't be ended here"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 是系统进程，不能在这里结束"
+          }
+        }
+      }
+    },
     "%@ 有两步验证码": {
       "localizations": {
         "en": {
@@ -205,6 +269,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ 有两步验证码"
+          }
+        }
+      }
+    },
+    "%@ 没有退出；⌘↩ 强制结束": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ didn't quit. ⌘↩ to force quit"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 没有退出；⌘↩ 强制结束"
           }
         }
       }
@@ -301,22 +381,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ 还在运行；⌘↩ 强制结束"
-          }
-        }
-      }
-    },
-    "%@ 还没退出，可能在等你保存；⌘↩ 强制结束": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ hasn't quit; it may be asking you to save. ⌘↩ to force quit"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ 还没退出，可能在等你保存；⌘↩ 强制结束"
           }
         }
       }
@@ -10881,6 +10945,22 @@
         }
       }
     },
+    "要退出 Knot，点菜单栏图标，选「退出 Knot」": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To quit Knot, click its menu bar icon and choose Quit Knot"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要退出 Knot，点菜单栏图标，选「退出 Knot」"
+          }
+        }
+      }
+    },
     "视频": {
       "localizations": {
         "en": {
@@ -11581,6 +11661,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "返回（esc）"
+          }
+        }
+      }
+    },
+    "还在退出…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Still quitting…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还在退出…"
           }
         }
       }

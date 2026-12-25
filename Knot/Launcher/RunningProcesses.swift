@@ -24,6 +24,9 @@ struct RunningProcess: Equatable, Sendable {
         return ["/System/", "/usr/libexec/", "/usr/sbin/", "/sbin/", "/Library/Apple/"].contains { path.hasPrefix($0) }
     }
 
+    /// 命令行程序：不属于哪个 App，也不是系统的
+    static func isCommand(_ path: String) -> Bool { appPaths(path).isEmpty && !isProtected(path) }
+
     /// App 以系统登记的位置（bundle）为准：Chrome 的主进程跑在临时目录的副本里；App 开着时更新过，real 会读不到
     static func path(real: String?, bundle: String?) -> String? {
         guard let bundle else { return real }
@@ -33,7 +36,16 @@ struct RunningProcess: Equatable, Sendable {
     }
 
     /// 路径上的每一层 .app，从外到里
-    var appPaths: [String] {
+    var appPaths: [String] { Self.appPaths(path) }
+
+    /// python 真正跑着的可执行文件在一个 Python.app 里：那只是个壳，不算 App。Xcode 自带的那份（/usr/bin/python3）也不算 Xcode 的
+    private static let pythonShell = "/Resources/Python.app/Contents/MacOS/Python"
+
+    static func appPaths(_ path: String) -> [String] {
+        if path.hasSuffix(pythonShell) {
+            if path.contains(".app/Contents/Developer/Library/Frameworks/Python") { return [] }
+            return appPaths(String(path.dropLast(pythonShell.count)) + "/")
+        }
         var out: [String] = [], from = path.startIndex
         while let r = path.range(of: ".app/", range: from..<path.endIndex) {
             out.append(String(path[..<path.index(before: r.upperBound)]))
@@ -47,7 +59,20 @@ struct RunningProcess: Equatable, Sendable {
         let first = argument.split(separator: " ", maxSplits: 1).first.map(String.init) ?? ""
         var name = (first as NSString).lastPathComponent
         if name.hasPrefix("-") { name.removeFirst() }
+        if name == "Python" { return "python" }   // Python.app 里的可执行文件叫这个
         return name.isEmpty || name == "/" ? (path as NSString).lastPathComponent : name
+    }
+
+    /// 每个词都要在名字、脚本名或目录里，而且至少有一个词靠的是脚本或目录（只对上名字的按名字找就行）。
+    /// 一个字母的不算；个人目录本身和隐藏目录（.claude 这种）不算，不然几乎谁都对得上
+    func matches(words: [String]) -> Bool {
+        guard !words.isEmpty, words.allSatisfy({ $0.count > 1 }) else { return false }
+        var folder = directory ?? ""
+        if folder == NSHomeDirectory() { folder = "" } else if folder.hasPrefix(NSHomeDirectory() + "/") { folder.removeFirst(NSHomeDirectory().count) }
+        let places = (folder.split(separator: "/").filter { !$0.hasPrefix(".") }.map(String.init) + [script].compactMap { $0 }).map { $0.lowercased() }
+        let title = name.lowercased()
+        let placed = words.map { w in places.contains { $0.contains(w) } }
+        return placed.contains(true) && zip(words, placed).allSatisfy { $1 || title.contains($0) }
     }
 
     private static let interpreters = ["node", "python", "ruby", "bun", "deno", "php", "perl", "sh", "bash", "zsh"]
@@ -107,7 +132,7 @@ final class ProcessReader {
         let me = getuid(), own = getpid(), knot = Bundle.main.bundlePath + "/"
         return pids.prefix(max(n, 0)).compactMap { pid in
             guard pid > 1, pid != own, let info = Self.info(pid), info.pbi_uid == me, let path = RunningProcess.path(real: Self.path(pid), bundle: bundles[pid]), !path.hasPrefix(knot) else { return nil }
-            let isCommand = !path.contains(".app/") && !RunningProcess.isProtected(path)
+            let isCommand = RunningProcess.isCommand(path)
             let args = isCommand ? launchArguments(pid) : []
             let name = isCommand ? RunningProcess.displayName(argument: args.first ?? "", path: path) : (path as NSString).lastPathComponent
             return RunningProcess(pid: pid, start: Self.start(info), path: path, name: name, memory: Self.memory(pid), ports: ports(of: pid),

@@ -23,6 +23,10 @@ struct KillTarget: Equatable, Identifiable, Sendable {
     /// App 的主进程：退出走系统的退出事件，不直接发信号
     let mains: [pid_t]
     let processes: [RunningProcess]
+    /// 输入的数字没有对上端口，只是碰巧和它的 PID 一样
+    var matchedPID: pid_t?
+    /// 按脚本名、目录找到的，不是按名字
+    var byPlace = false
 
     var memory: UInt64 { processes.reduce(0) { $0 + $1.memory } }
     /// 一组同名的命令行程序：可以展开
@@ -47,6 +51,9 @@ struct KillTarget: Equatable, Identifiable, Sendable {
     /// 要按第二次时的提示
     func confirmText(force: Bool) -> String {
         if force { return String(localized: "再按一次 ⌘↩ 强制结束 \(title)，没保存的内容会丢") }
+        if let pid = matchedPID.map(String.init) {
+            return isApp ? String(localized: "\(pid) 是 PID，不是端口；再按一次 ↩ 退出 \(title)") : String(localized: "\(pid) 是 PID，不是端口；再按一次 ↩ 结束 \(title)")
+        }
         if !isApp, processes.count > 1 { return String(localized: "再按一次 ↩ 结束全部 \(processes.count) 个 \(title)") }
         return String(localized: "再按一次 ↩ 退出 \(title)")
     }
@@ -55,7 +62,8 @@ struct KillTarget: Equatable, Identifiable, Sendable {
     func text(for outcome: ProcessKiller.Outcome) -> String? {
         switch outcome {
         case .ended: nil
-        case .stillRunning: isApp ? String(localized: "\(title) 还没退出，可能在等你保存；⌘↩ 强制结束") : String(localized: "\(title) 还在运行；⌘↩ 强制结束")
+        case .stillRunning: isApp ? String(localized: "\(title) 没有退出；⌘↩ 强制结束") : String(localized: "\(title) 还在运行；⌘↩ 强制结束")
+        case .waitingForUser: String(localized: "\(title) 弹出了窗口，可能在等你保存")
         case .failed: String(localized: "没有权限结束 \(title)")
         }
     }
@@ -82,12 +90,32 @@ enum KillList {
         }
         .sorted { $0.1 != $1.1 ? $0.1 > $1.1 : $0.0.memory > $1.0.memory }
         .prefix(maxFound).map(\.0)
-        if found.isEmpty { return ([], String(localized: "没有正在运行的 \(filter)")) }
-        // 输入了全名：一个一个列在下面
-        return (found.flatMap { g in
-            guard g.isGroup, g.title.lowercased() == f else { return [g] }
-            return [g] + g.processes.sorted { $0.memory > $1.memory }.prefix(maxExpanded).map { KillTarget(process: $0) }
-        }, nil)
+        // 输入了全名：一个一个列在下面，不再按目录找
+        if found.contains(where: { $0.title.lowercased() == f }) {
+            return (found.flatMap { g in
+                guard g.isGroup, g.title.lowercased() == f else { return [g] }
+                return [g] + g.processes.sorted { $0.memory > $1.memory }.prefix(maxExpanded).map { KillTarget(process: $0) }
+            }, nil)
+        }
+        // 脚本名、目录对得上的命令行程序排在后面
+        let words = f.split(whereSeparator: \.isWhitespace).map(String.init)
+        let placed = s.processes.filter { RunningProcess.isCommand($0.path) && $0.matches(words: words) }
+            .sorted { $0.memory > $1.memory }.prefix(maxAll).map { p in var t = KillTarget(process: p); t.byPlace = true; return t }
+            .filter { t in !found.contains { $0.id == t.id } }
+        guard found.isEmpty, placed.isEmpty else { return (found + placed, nil) }
+        return ([], notFound(filter, in: s))
+    }
+
+    /// 一个都没有时说清楚：Knot 自己、系统进程开着也不列，别说成没在运行
+    private static func notFound(_ filter: String, in s: ProcessSnapshot) -> String {
+        let f = filter.lowercased()
+        if f == "knot" { return String(localized: "要退出 Knot，点菜单栏图标，选「退出 Knot」") }
+        // 要全名对上：safari 不能算成后台的 SafariLaunchAgent
+        for p in s.processes where p.isProtected {
+            let title = s.apps.first { $0.pid == p.pid && !$0.name.isEmpty }?.name ?? p.name
+            if AppEntry.keys(name: title, fileName: p.name).contains(where: { $0.lowercased() == f }) { return String(localized: "\(title) 是系统进程，不能在这里结束") }
+        }
+        return String(localized: "没有正在运行的 \(filter)")
     }
 
     private static func byNumber(_ number: String, groups: [KillTarget], in s: ProcessSnapshot) -> ([KillTarget], String?) {
@@ -98,7 +126,8 @@ enum KillList {
         for p in picked {
             // 占着端口的就是 App 的主进程：退出 App；是它下面的子进程：只结束这一个
             let app = groups.first { $0.appPath != nil && $0.processes.contains(p) }
-            let t = app.flatMap { $0.mains.contains(p.pid) ? $0 : nil } ?? KillTarget(process: p, appName: app?.title)
+            var t = app.flatMap { $0.mains.contains(p.pid) ? $0 : nil } ?? KillTarget(process: p, appName: app?.title)
+            if !holders.contains(p) { t.matchedPID = p.pid }
             if !out.contains(where: { $0.id == t.id }) { out.append(t) }
         }
         guard out.isEmpty else { return (out, nil) }
@@ -136,7 +165,7 @@ enum KillList {
 
 /// 结束进程，并等它真的没了
 struct ProcessKiller {
-    enum Outcome { case ended, stillRunning, failed }
+    enum Outcome { case ended, stillRunning, waitingForUser, failed }
 
     /// 发信号；进程已经没了也算成功
     var signal: (pid_t, Int32) -> Bool = { kill($0, $1) == 0 || errno == ESRCH }
@@ -145,17 +174,38 @@ struct ProcessKiller {
         return force ? app.forceTerminate() : app.terminate()
     }
     var startTime: (pid_t) -> UInt64? = ProcessReader.startTime
-    var timeout: Duration = .seconds(2)
+    /// 这些进程开着的窗口（不要录屏权限）。太矮太窄的是菜单栏、提示条，不算
+    var windows: @MainActor ([pid_t]) -> Set<CGWindowID> = { pids in
+        autoreleasepool {
+            let all = CGWindowListCopyWindowInfo(.optionAll, kCGNullWindowID) as? [[String: Any]] ?? []
+            return Set(all.compactMap { w in
+                guard let pid = w[kCGWindowOwnerPID as String] as? pid_t, pids.contains(pid), let id = w[kCGWindowNumber as String] as? CGWindowID,
+                      let b = w[kCGWindowBounds as String] as? [String: Double], b["Width"] ?? 0 >= 100, b["Height"] ?? 0 >= 60 else { return nil }
+                return id
+            })
+        }
+    }
+    /// 过了这么久还没退，先告诉界面一声
+    var slow: Duration = .seconds(2)
+    var timeout: Duration = .seconds(10)
 
-    @MainActor func end(_ t: KillTarget, force: Bool) async -> Outcome {
+    @MainActor func end(_ t: KillTarget, force: Bool, onSlow: () -> Void = {}) async -> Outcome {
         // PID 已经被别的进程用了（启动时间对不上）就不碰
         func alive() -> [RunningProcess] { t.processes.filter { (t.isApp ? t.mains.contains($0.pid) : true) && startTime($0.pid) == $0.start } }
-        var refused = false
+        let before = t.isApp && !force ? windows(t.mains) : nil
+        var refused = false, slowed = false
         for p in alive() where !(t.isApp ? quitApp(p.pid, force) : signal(p.pid, force ? SIGKILL : SIGTERM)) { refused = true }
-        let deadline = ContinuousClock.now + timeout
+        let started = ContinuousClock.now
         while !alive().isEmpty {
-            if refused || ContinuousClock.now >= deadline { return refused ? .failed : .stillRunning }
-            try? await Task.sleep(for: .milliseconds(50))
+            let waited = ContinuousClock.now - started
+            if refused { return .failed }
+            if waited >= slow {
+                // 多出来一个窗口：八成是在问要不要保存
+                if let before, !windows(t.mains).isSubset(of: before) { return .waitingForUser }
+                if !slowed { slowed = true; onSlow() }
+            }
+            if waited >= timeout { return .stillRunning }
+            try? await Task.sleep(for: .milliseconds(slowed ? 200 : 50))
         }
         return .ended
     }

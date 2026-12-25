@@ -10,7 +10,15 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 
 ### 改进 · Improved
 
+- `kill` 也能按脚本名和目录找：`kill vite` 找到跑 vite 的 node，`kill node my-project` 只列那个目录里的。按目录找到好几个时，第一行要再按一次回车才结束 · `kill` also finds processes by script name and folder: `kill vite` finds the node running vite, `kill node my-project` lists only the ones in that folder. When a folder matches several, the first row needs a second Return
+- 退得慢的应用会显示「还在退出…」，不挡着你结束别的，退掉后自动从列表里消失 · Apps that take a while to quit show "Still quitting…" without blocking you, and drop off the list once they're gone
+- 输入的数字没有对上端口、只是碰巧和某个进程的 PID 一样时，要再按一次确认 · If the number you type matches a process ID rather than a port, Knot asks you to press Return again
+
 ### 修复 · Fixed
+
+- `kill python` 把所有 Python 程序合成一行，看不出哪个是哪个；现在能展开，显示各自的脚本、目录和端口 · `kill python` lumped every Python program into one row; it now expands to show each one's script, folder and ports
+- 应用没退出时，不管什么原因都提示「可能在等你保存」；现在只在它真的弹出窗口时才这么说 · Apps that didn't quit were always described as waiting for you to save; Knot now says so only when the app has actually opened a window
+- 访达、程序坞这类系统进程开着，`kill` 却说「没有正在运行」；现在会说明它们不能在这里结束 · `kill` said Finder, the Dock and other system processes weren't running; it now explains they can't be ended here
 
 ## 0.9.10 · 2026-12-25
 

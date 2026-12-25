@@ -262,7 +262,8 @@ struct LauncherView<Home: View, Detail: View>: View {
         case .qr(let t):
             QRRow(text: t, selected: selected)
         case .kill(let t):
-            KillRow(target: t, selected: selected, confirming: model.pendingKill?.id == t.id, ending: model.endingID == t.id)
+            KillRow(target: t, selected: selected, confirming: model.pendingKill?.id == t.id,
+                    status: model.endingID == t.id ? String(localized: "正在结束…") : model.waitingIDs.contains(t.id) ? String(localized: "还在退出…") : nil)
         case .killNote(let text):
             HStack(spacing: 10) {
                 Image(systemName: "info.circle").font(.ks(size: 13)).foregroundStyle(.secondary).frame(width: UIScale.s(22), height: UIScale.s(22))
@@ -767,14 +768,7 @@ final class LauncherController<Home: View, Detail: View> {
         guard model.endingID == nil else { return }
         guard model.confirmKill(t, force: force) else { showNotice(t.confirmText(force: force)); return }
         showNotice(nil)
-        model.endingID = t.id
-        Task {
-            let outcome = await killer.end(t, force: force)
-            knotLog("end process: app=\(t.isApp) count=\(t.processes.count) force=\(force) \(outcome)")
-            model.endingID = nil
-            if let text = t.text(for: outcome) { showNotice(text) }
-            model.reloadProcesses()
-        }
+        Task { await model.end(t, force: force, with: killer) { showNotice($0) } }
     }
 
     private func askAI(_ q: String) {
@@ -832,7 +826,8 @@ struct KillRow: View {
     let selected: Bool
     /// 按过一次、等着按第二次
     let confirming: Bool
-    let ending: Bool
+    /// 「正在结束…」这类，有就代替内存显示
+    let status: String?
 
     var body: some View {
         HStack(spacing: 10) {
@@ -845,7 +840,7 @@ struct KillRow: View {
             Text(verbatim: target.title).font(.ks(size: 13.5)).lineLimit(1).layoutPriority(1)
             Text(verbatim: target.detail).font(.ks(size: 12)).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
             Spacer()
-            if ending { Text("正在结束…").font(.ks(size: 12)).foregroundStyle(.secondary) }
+            if let status { Text(verbatim: status).font(.ks(size: 12)).foregroundStyle(.secondary) }
             else { Text(verbatim: MemoryStats.text(mb: max(1, Int(target.memory >> 20))) ?? "").font(.ks(size: 12)).monospacedDigit().foregroundStyle(.secondary) }
         }
         .padding(.horizontal, 10).frame(height: UIScale.s(38))
