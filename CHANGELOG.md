@@ -8,6 +8,14 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 
 ### 新功能 · New
 
+### 改进 · Improved
+
+### 修复 · Fixed
+
+## 0.9.10 · 2026-12-25
+
+### 新功能 · New
+
 - 屏幕取色：在启动器里搜「取色」（也可以在设置里给它设快捷键），放大镜跟着鼠标显示色值，点一下就复制；⇧ 换 HEX、RGB、HSL、OKLCH，方向键一次挪一个像素 · Color picker: search "Pick Color" in the launcher (or give it a hotkey in Settings); a magnifier shows the color under the pointer, click to copy it, ⇧ switches HEX, RGB, HSL and OKLCH, arrow keys move one pixel
 - 一次取多个颜色：取色时按住 ⌥ 连续点，松开后一起复制，每行一个 · Pick several colors at once: hold ⌥ and click each one, then release ⌥ to copy them all, one per line
 - 取完颜色弹出小卡片，列出四种格式，点一下就改复制那一种，几秒后自己消失 · After picking, a small card lists all four formats; click one to copy it instead. It goes away after a few seconds
@@ -20,8 +28,6 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 
 - 剪贴板历史里的颜色值显示成色块；贴到屏幕时也认 HSL 和 OKLCH · Color values in clipboard history show a swatch, and pinning them to the screen now understands HSL and OKLCH too
 - 截图放大镜：中心像素的框在红色上也看得清，靠近屏幕底边时不再挡住鼠标 · Screenshot magnifier: the center pixel is visible on red too, and it no longer covers the pointer near the bottom edge
-
-### 修复 · Fixed
 
 ## 0.9.9 · 2026-12-25
 
