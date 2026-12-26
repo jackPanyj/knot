@@ -10,6 +10,12 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 
 ### 改进 · Improved
 
+### 修复 · Fixed
+
+## 0.9.12 · 2026-12-26
+
+### 改进 · Improved
+
 - 「AI 额度」查不到最新的 Codex 额度时，会标明显示的是几点的数据 · When the latest Codex quota can't be fetched, the AI quota card says when its numbers are from
 
 ### 修复 · Fixed
