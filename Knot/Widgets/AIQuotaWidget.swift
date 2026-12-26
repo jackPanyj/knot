@@ -1,8 +1,9 @@
 import Foundation
 
 /// 内置小组件「AI 额度」：Claude Code 和 Codex 订阅的 5 小时、每周额度用了多少（和 claude.ai 一样显示已用）。
-/// Codex 读本机会话记录里的 rate_limits（不联网，用过 codex 才会更新）；
-/// Claude 用 Claude Code 存在钥匙串里的登录去问 Anthropic 的用量接口（接口没公开文档，变了要跟着改）。
+/// 两家都用本机已有的登录去问官方的用量接口（接口没公开文档，变了要跟着改）：
+/// Claude 用 Claude Code 存在钥匙串里的，Codex 用 ~/.codex/auth.json 里的。
+/// Codex 查不到时用上次查到的或会话记录里的 rate_limits（用过 codex 才会有新的，额度提前重置时会是旧数）。
 /// 只读，不刷新、不改写任何登录凭证。
 enum AIQuota {
     enum Kind: Equatable, Sendable { case fiveHour, weekly }
@@ -29,6 +30,8 @@ enum AIQuota {
         /// 用到多少变橙、变红；Claude 接口的 meter 会给，没有就用 75 / 90
         var warning: Double = 75
         var critical: Double = 90
+        /// 刚从接口查到的；false 是没查到、拿上次的或会话记录里的顶上
+        var live = true
         func window(_ k: Kind) -> Window? { windows.first { $0.kind == k } }
     }
 
@@ -69,6 +72,8 @@ enum AIQuota {
         }
     }
 
+    struct CodexCredential: Equatable { var token: String; var account: String? }
+
     struct Credential: Equatable { var token: String; var expires: Date?; var subscription: String?; var tier: String? }
 
     // MARK: 解析
@@ -86,11 +91,36 @@ enum AIQuota {
                 windows.append(Window(kind: kind, usedPercent: used, resetsAt: reset))
             }
             guard !windows.isEmpty else { continue }
-            let plan = (rl["plan_type"] as? String).map { $0.prefix(1).uppercased() + $0.dropFirst() }
-            return Usage(windows: windows, updated: (obj["timestamp"] as? String).flatMap(parseDate), plan: plan)
+            return Usage(windows: windows, updated: (obj["timestamp"] as? String).flatMap(parseDate), plan: codexPlan(rl["plan_type"]), live: false)
         }
         return nil
     }
+
+    /// ~/.codex/auth.json 里的 ChatGPT 登录；用 API key 的没有订阅额度，返回 nil
+    static func codexCredential(_ data: Data) -> CodexCredential? {
+        guard let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let t = obj["tokens"] as? [String: Any], let token = t["access_token"] as? String, !token.isEmpty else { return nil }
+        return CodexCredential(token: token, account: t["account_id"] as? String)
+    }
+
+    /// OpenAI 的用量接口。窗口是 5 小时还是每周看时长：只有每周额度时它排在 primary
+    static func parseCodexUsage(_ data: Data, now: Date) -> Usage? {
+        guard let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let rl = obj["rate_limit"] as? [String: Any] else { return nil }
+        let windows = [("primary_window", Kind.fiveHour), ("secondary_window", Kind.weekly)].compactMap { key, usual -> Window? in
+            guard let w = rl[key] as? [String: Any], let used = (w["used_percent"] as? NSNumber)?.doubleValue else { return nil }
+            let kind: Kind = switch (w["limit_window_seconds"] as? NSNumber)?.intValue {
+            case 18_000: .fiveHour
+            case 604_800: .weekly
+            default: usual
+            }
+            return Window(kind: kind, usedPercent: used, resetsAt: (w["reset_at"] as? NSNumber).map { Date(timeIntervalSince1970: $0.doubleValue) })
+        }
+        return windows.isEmpty ? nil : Usage(windows: windows, updated: now, plan: codexPlan(obj["plan_type"]))
+    }
+
+    /// plus → Plus
+    private static func codexPlan(_ v: Any?) -> String? { (v as? String).map { $0.prefix(1).uppercased() + $0.dropFirst() } }
 
     /// Anthropic 用量接口：优先读 limits 列表（session、weekly_all、按模型的 weekly_scoped），没有就读 five_hour / seven_day
     static func parseClaude(_ data: Data, now: Date) -> Usage? {
@@ -275,7 +305,7 @@ enum AIQuota {
                                             detail: w.resetsAt.map { resetShort($0, now: now, calendar: calendar) },
                                             progress: used / 100,
                                             tint: used >= u.critical ? "red" : used >= u.warning ? "orange" : nil)
-                }))
+                }, note: oldDataNote(u, now: now, calendar: calendar)))
                 stats = u.windows.map { w in
                     PluginOutput.StatCell(title: windowTitle(w.kind) + (w.scope.map { " · " + $0 } ?? ""), value: percentText(w, now: now),
                                           sub: w.resetsAt.map { resetText($0, now: now, calendar: calendar) })
@@ -300,7 +330,7 @@ enum AIQuota {
             }
             var notes: [String] = []
             if let updated { notes.append(String(localized: "额度 \(timeText(updated, now: now, calendar: calendar)) 更新")) }
-            if name == "Codex" { notes.append(String(localized: "Codex 的额度来自本机会话记录，用过 codex 之后才会更新")) }
+            if name == "Codex", case .ok(let u) = status, !u.live { notes.append(String(localized: "没查到最新的 Codex 额度，先显示上次的")) }
             notes.append(String(localized: "Tokens 含缓存读写，从本机记录统计"))
             if priced { notes.append(String(localized: "API 价格按 Anthropic、OpenAI 官方标价估算，订阅不按这个收费")) }
             var warning: String?
@@ -345,6 +375,12 @@ enum AIQuota {
                     String(localized: "Knot 只读榜单，不上传你的数据")]
         return .init(title: String(localized: "近 7 天"), subtitle: nil, badge: nil, warning: nil, value: compact(week),
                      tint: "#8E7CC3", stats: stats, table: nil, note: note.joined(separator: " · "))
+    }
+
+    /// 不是刚查到的、又超过 10 分钟（错过两次刷新）：卡片上写明是几点的数据
+    private static func oldDataNote(_ u: Usage, now: Date, calendar: Calendar) -> String? {
+        guard !u.live, let at = u.updated, now.timeIntervalSince(at) > 10 * 60 else { return nil }
+        return String(localized: "\(timeText(at, now: now, calendar: calendar)) 的数据")
     }
 
     static func windowTitle(_ k: Kind) -> String { k == .fiveHour ? String(localized: "5 小时") : String(localized: "本周") }
@@ -400,7 +436,7 @@ enum AIQuota {
 
     static func load(now: Date = Date()) async throws -> PluginOutput {
         async let claude = loadClaude(now: now)
-        async let codex = Task.detached { loadCodex(now: now) }.value
+        async let codex = Task.detached { await loadCodex(now: now) }.value
         let tokens = await Task.detached { todayTokens(now: now) }.value
         let week = tokens.values.reduce(0) { $0 + $1.week }
         let board = week > 0 ? await TokscaleBoard.load(mine: week, now: now) : nil
@@ -434,10 +470,59 @@ enum AIQuota {
         return String(format: "%04d/%02d/%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
     }
 
+    /// 上次查到的 Codex 额度（只在内存里）
+    private static let lastCodex = LastValue<Usage>()
+
+    /// 回复里带着邮箱：不写缓存文件，也不留 cookie
+    private static let codexSession: URLSession = {
+        let c = URLSessionConfiguration.ephemeral
+        c.urlCache = nil
+        c.httpCookieStorage = nil
+        return URLSession(configuration: c)
+    }()
+
+    static func loadCodex(now: Date) async -> Status {
+        await loadCodex(now: now, home: codexHome, last: lastCodex) { req in
+            let (data, resp) = try await codexSession.data(for: req)
+            return (data, (resp as? HTTPURLResponse)?.statusCode ?? 0)
+        }
+    }
+
+    /// 用 Codex 自己的登录去查。只读：登录被拒也不替它刷新（刷新会换掉它手里的凭证，把 Codex 弄掉线），
+    /// 查不到就用上次查到的和会话记录里的，哪个新用哪个
+    static func loadCodex(now: Date, home: URL, last: LastValue<Usage> = LastValue(),
+                          send: @Sendable (URLRequest) async throws -> (Data, Int)) async -> Status {
+        guard let auth = try? Data(contentsOf: home.appendingPathComponent("auth.json")), let cred = codexCredential(auth) else {
+            return loadCodexLog(now: now, home: home)
+        }
+        var req = URLRequest(url: URL(string: "https://chatgpt.com/backend-api/wham/usage")!, timeoutInterval: 10)
+        req.setValue("Bearer \(cred.token)", forHTTPHeaderField: "Authorization")
+        if let a = cred.account { req.setValue(a, forHTTPHeaderField: "ChatGPT-Account-Id") }
+        req.setValue("application/json", forHTTPHeaderField: "Accept")
+        req.setValue("Knot", forHTTPHeaderField: "User-Agent")
+        var reason = String(localized: "Codex 额度暂时读不到")
+        do {
+            let (data, code) = try await send(req)
+            if code == 200, let u = parseCodexUsage(data, now: now) {
+                last.set(u)
+                return .ok(u)
+            }
+            if code == 401 || code == 403 { reason = String(localized: "Codex 登录过期，打开 Codex 用一下就好") }
+            knotLog("ai quota: codex usage http \(code)", level: "warn")
+        } catch {
+            knotLog("ai quota: codex usage request failed: \(error.localizedDescription)", level: "warn")
+        }
+        var found = [last.get()].compactMap { $0 }
+        if case .ok(let u) = loadCodexLog(now: now, home: home) { found.append(u) }
+        guard var u = found.max(by: { ($0.updated ?? .distantPast) < ($1.updated ?? .distantPast) }) else { return .failed(reason) }
+        u.live = false
+        return .ok(u)
+    }
+
     /// 最近 14 天里最新的一份会话记录，读尾部找最后一条额度
-    static func loadCodex(now: Date) -> Status {
+    static func loadCodexLog(now: Date, home: URL) -> Status {
         let fm = FileManager.default
-        let sessions = codexHome.appendingPathComponent("sessions")
+        let sessions = home.appendingPathComponent("sessions")
         guard fm.fileExists(atPath: sessions.path) else { return .missing }
         let cal = Calendar.current
         var files: [(URL, Date)] = []

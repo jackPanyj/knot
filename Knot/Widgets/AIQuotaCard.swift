@@ -133,7 +133,7 @@ private struct ProviderColumn: View {
     var body: some View {
         let rings = (page.rows ?? []).filter { $0.progress != nil }.prefix(maxRings)
         VStack(spacing: UIScale.s(10)) {
-            ProviderTitle(name: page.title ?? "", plan: page.value, color: color)
+            ProviderTitle(name: page.title ?? "", plan: page.value, note: page.note, color: color)
             if rings.isEmpty {
                 ForEach(Array((page.rows ?? []).enumerated()), id: \.offset) { _, row in
                     if let msg = row.detail {
@@ -192,6 +192,8 @@ private struct QuotaRing: View {
 private struct ProviderTitle: View {
     let name: String
     let plan: String?
+    /// 不是刚查到的数据：写明是几点的
+    let note: String?
     let color: Color
 
     var body: some View {
@@ -202,6 +204,9 @@ private struct ProviderTitle: View {
                 Text(plan).font(.ks(size: 9.5, weight: .semibold)).foregroundStyle(.secondary).lineLimit(1)
                     .padding(.horizontal, 5).padding(.vertical, 1)
                     .background(Capsule().fill(Color.primary.opacity(0.08)))
+            }
+            if let note {
+                Text(note).font(.ks(size: 9.5)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
             }
         }
     }

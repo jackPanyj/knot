@@ -321,6 +321,22 @@
         }
       }
     },
+    "%@ 的数据": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "as of %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 的数据"
+          }
+        }
+      }
+    },
     "%@ 端口被系统的 %@ 占着，不能在这里结束": {
       "localizations": {
         "en": {
@@ -1357,18 +1373,34 @@
         }
       }
     },
-    "Codex 的额度来自本机会话记录，用过 codex 之后才会更新": {
+    "Codex 登录过期，打开 Codex 用一下就好": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Codex quota comes from local session logs and updates after you use codex"
+            "value": "Codex sign-in expired; open Codex and use it once"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Codex 的额度来自本机会话记录，用过 codex 之后才会更新"
+            "value": "Codex 登录过期，打开 Codex 用一下就好"
+          }
+        }
+      }
+    },
+    "Codex 额度暂时读不到": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codex quota is unavailable right now"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codex 额度暂时读不到"
           }
         }
       }
@@ -8845,6 +8877,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "没有识别到文字"
+          }
+        }
+      }
+    },
+    "没查到最新的 Codex 额度，先显示上次的": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't get the latest Codex quota, showing the last known numbers"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没查到最新的 Codex 额度，先显示上次的"
           }
         }
       }

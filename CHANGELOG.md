@@ -10,7 +10,11 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 
 ### 改进 · Improved
 
+- 「AI 额度」查不到最新的 Codex 额度时，会标明显示的是几点的数据 · When the latest Codex quota can't be fetched, the AI quota card says when its numbers are from
+
 ### 修复 · Fixed
+
+- Codex 额度提前重置后，「AI 额度」还显示重置前的数，要用一次 codex 才更新；现在直接向 OpenAI 查，用的是本机 Codex 已有的登录，只读 · After an early Codex reset, the AI quota card kept showing the old numbers until you used codex again; Knot now asks OpenAI directly, read-only, using your existing Codex sign-in
 
 ## 0.9.11 · 2026-12-25
 

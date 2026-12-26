@@ -568,3 +568,147 @@ struct TokenUsageScheduleTests {
         #expect(s.identifier == "com.jack.knot.token-usage")
     }
 }
+
+/// Codex 额度：拿本机 Codex 的登录直接查；查不到才用上次的或会话记录里的，并标明是几点的数据
+struct CodexLiveQuotaTests {
+    let now = Date(timeIntervalSince1970: 1_800_000_000)
+    static let reply = #"{"email":"a@example.com","plan_type":"plus","rate_limit":{"allowed":true,"limit_reached":false,"primary_window":{"used_percent":13,"limit_window_seconds":18000,"reset_after_seconds":17243,"reset_at":1800010000},"secondary_window":{"used_percent":2,"limit_window_seconds":604800,"reset_after_seconds":604043,"reset_at":1800500000}},"additional_rate_limits":null}"#
+    static let auth = #"{"auth_mode":"chatgpt","OPENAI_API_KEY":null,"tokens":{"access_token":"at-1","refresh_token":"rt-1","account_id":"acc-1"}}"#
+
+    /// 记下发出去的请求，按给定的结果回
+    final class Server: @unchecked Sendable {
+        private let lock = NSLock()
+        private var seen: [URLRequest] = []
+        let result: Result<(Data, Int), URLError>
+        init(_ code: Int, _ body: String = "{}") { result = .success((Data(body.utf8), code)) }
+        init(error: URLError) { result = .failure(error) }
+        var requests: [URLRequest] { lock.withLock { seen } }
+        @Sendable func send(_ r: URLRequest) async throws -> (Data, Int) {
+            lock.withLock { seen.append(r) }
+            return try result.get()
+        }
+    }
+
+    /// 假的 ~/.codex：auth 是登录文件，logged 是会话记录里那条额度的时间（本周用到 100%，还有两天才重置）
+    func home(auth: String? = CodexLiveQuotaTests.auth, logged: Date?) throws -> URL {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("knot-codex-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        if let auth { try Data(auth.utf8).write(to: dir.appendingPathComponent("auth.json")) }
+        if let logged {
+            let day = dir.appendingPathComponent("sessions/" + AIQuota.codexDayPath(logged))
+            try FileManager.default.createDirectory(at: day, withIntermediateDirectories: true)
+            let ts = ISO8601DateFormatter.withFraction.string(from: logged)
+            let line = #"{"timestamp":"\#(ts)","payload":{"rate_limits":{"primary":{"used_percent":2,"window_minutes":300,"resets_at":\#(Int(logged.timeIntervalSince1970) + 18000)},"secondary":{"used_percent":100,"window_minutes":10080,"resets_at":\#(Int(now.timeIntervalSince1970) + 172_800)},"plan_type":"plus"}}}"#
+            try Data(line.utf8).write(to: day.appendingPathComponent("rollout-1.jsonl"))
+        }
+        return dir
+    }
+
+    func usage(_ s: AIQuota.Status) -> AIQuota.Usage? { if case .ok(let u) = s { u } else { nil } }
+
+    @Test func parsesReply() throws {
+        let u = try #require(AIQuota.parseCodexUsage(Data(Self.reply.utf8), now: now))
+        #expect(u.windows == [.init(kind: .fiveHour, usedPercent: 13, resetsAt: Date(timeIntervalSince1970: 1_800_010_000)),
+                              .init(kind: .weekly, usedPercent: 2, resetsAt: Date(timeIntervalSince1970: 1_800_500_000))])
+        #expect(u.plan == "Plus")
+        #expect(u.updated == now)
+        #expect(u.live)
+        #expect(AIQuota.parseCodexUsage(Data(#"{"plan_type":"plus","rate_limit":null}"#.utf8), now: now) == nil)
+        #expect(AIQuota.parseCodexUsage(Data("<html>".utf8), now: now) == nil)
+    }
+
+    /// 只有一个每周窗口时它排在第一个：看时长，不能当成 5 小时
+    @Test func windowKindFollowsLength() throws {
+        let json = #"{"rate_limit":{"primary_window":{"used_percent":40,"limit_window_seconds":604800,"reset_at":1800500000},"secondary_window":null}}"#
+        #expect(try #require(AIQuota.parseCodexUsage(Data(json.utf8), now: now)).windows.map(\.kind) == [.weekly])
+    }
+
+    @Test func readsCredential() {
+        #expect(AIQuota.codexCredential(Data(Self.auth.utf8)) == .init(token: "at-1", account: "acc-1"))
+        // 用 API key 登录的没有订阅额度
+        #expect(AIQuota.codexCredential(Data(#"{"auth_mode":"apikey","OPENAI_API_KEY":"k","tokens":null}"#.utf8)) == nil)
+        #expect(AIQuota.codexCredential(Data("x".utf8)) == nil)
+    }
+
+    /// 额度提前重置了：会话记录还停在昨天的 100%，要显示刚查到的
+    @Test func liveBeatsOldLog() async throws {
+        let dir = try home(logged: now.addingTimeInterval(-64_000))
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let server = Server(200, Self.reply)
+        let u = try #require(usage(await AIQuota.loadCodex(now: now, home: dir, send: server.send)))
+        #expect(u.window(.weekly)?.usedPercent == 2)
+        #expect(u.live)
+        let r = try #require(server.requests.first)
+        #expect(r.url?.absoluteString == "https://chatgpt.com/backend-api/wham/usage")
+        #expect(r.httpMethod == "GET")
+        #expect(r.value(forHTTPHeaderField: "Authorization") == "Bearer at-1")
+        #expect(r.value(forHTTPHeaderField: "ChatGPT-Account-Id") == "acc-1")
+    }
+
+    /// 断网：用会话记录里的，并标成不是刚查到的
+    @Test func offlineUsesLog() async throws {
+        let at = now.addingTimeInterval(-64_000)
+        let dir = try home(logged: at)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let u = try #require(usage(await AIQuota.loadCodex(now: now, home: dir, send: Server(error: URLError(.timedOut)).send)))
+        #expect(u.window(.weekly)?.usedPercent == 100)
+        #expect(u.live == false)
+        #expect(u.updated == at)
+    }
+
+    /// 上次查到的和会话记录里的，哪个新用哪个
+    @Test func fallbackPicksNewer() async throws {
+        let last = LastValue<AIQuota.Usage>()
+        let dir = try home(logged: now.addingTimeInterval(-64_000))
+        defer { try? FileManager.default.removeItem(at: dir) }
+        _ = await AIQuota.loadCodex(now: now.addingTimeInterval(-300), home: dir, last: last, send: Server(200, Self.reply).send)
+        let u = try #require(usage(await AIQuota.loadCodex(now: now, home: dir, last: last, send: Server(503).send)))
+        #expect(u.window(.weekly)?.usedPercent == 2)
+        #expect(u.live == false)
+        #expect(u.updated == now.addingTimeInterval(-300))
+
+        let fresh = try home(logged: now.addingTimeInterval(-60))
+        defer { try? FileManager.default.removeItem(at: fresh) }
+        let v = try #require(usage(await AIQuota.loadCodex(now: now, home: fresh, last: last, send: Server(503).send)))
+        #expect(v.window(.weekly)?.usedPercent == 100)
+    }
+
+    /// 登录被拒：只问一次，不去刷新、不改登录文件（会把 Codex 弄掉线）
+    @Test func rejectedLoginIsLeftAlone() async throws {
+        let dir = try home(logged: nil)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let server = Server(401)
+        #expect(await AIQuota.loadCodex(now: now, home: dir, send: server.send) == .failed("Codex 登录过期，打开 Codex 用一下就好"))
+        #expect(server.requests.count == 1)
+        #expect(try String(contentsOf: dir.appendingPathComponent("auth.json"), encoding: .utf8) == Self.auth)
+        #expect(await AIQuota.loadCodex(now: now, home: dir, send: Server(500).send) == .failed("Codex 额度暂时读不到"))
+    }
+
+    /// 没有订阅登录就不联网，只看会话记录；什么都没有算没装
+    @Test func withoutLoginStaysLocal() async throws {
+        let server = Server(200, Self.reply)
+        let dir = try home(auth: nil, logged: now.addingTimeInterval(-60))
+        let empty = try home(auth: nil, logged: nil)
+        defer { for d in [dir, empty] { try? FileManager.default.removeItem(at: d) } }
+        #expect(usage(await AIQuota.loadCodex(now: now, home: dir, send: server.send))?.live == false)
+        #expect(await AIQuota.loadCodex(now: now, home: empty, send: server.send) == .missing)
+        #expect(server.requests.isEmpty)
+    }
+
+    /// 卡片上：刚查到的不标；不是刚查到、又超过 10 分钟的，套餐旁边写明是几点的
+    @Test func oldDataIsLabelled() {
+        func out(_ ago: TimeInterval, live: Bool) -> PluginOutput {
+            var u = AIQuota.Usage(windows: [.init(kind: .weekly, usedPercent: 100, resetsAt: now.addingTimeInterval(86400))],
+                                  updated: now.addingTimeInterval(-ago), plan: "Plus")
+            u.live = live
+            return AIQuota.output(claude: .missing, codex: .ok(u), now: now)
+        }
+        let old = out(86400, live: false)
+        #expect(old.pages[0].value == "Plus")
+        #expect(old.pages[0].note?.hasSuffix(" 的数据") == true)
+        #expect(old.detail?.items[0].note?.contains("没查到最新的 Codex 额度") == true)
+        #expect(out(120, live: false).pages[0].note == nil)
+        #expect(out(0, live: true).pages[0].note == nil)
+        #expect(out(0, live: true).detail?.items[0].note?.contains("没查到") == false)
+    }
+}

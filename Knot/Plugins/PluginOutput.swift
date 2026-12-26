@@ -52,6 +52,8 @@ struct PluginOutput: Codable, Equatable, Sendable {
         var chart: Chart?
         var stat: Stat?
         var rows: [Row]?
+        /// 标题旁的小字（目前只有「AI 额度」标数据是几点的用；插件不写）
+        var note: String? = nil
     }
 
     struct StatCell: Codable, Equatable, Sendable {
