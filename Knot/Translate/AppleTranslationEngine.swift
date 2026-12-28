@@ -26,6 +26,21 @@ struct AppleTranslationEngine: TranslationEngine {
         }
     }
 
+    /// 一次翻很多句（字幕文件）：共用一个会话，分批翻好报进度。语言包要先装好
+    @available(macOS 26, *)
+    static func translateAll(_ texts: [String], from: Locale.Language, to: Locale.Language, progress: (Double) -> Void) async throws -> [String] {
+        let session = TranslationSession(installedSource: from, target: to)
+        var out: [String] = []
+        while out.count < texts.count {
+            let batch = texts[out.count..<min(out.count + 40, texts.count)].map { TranslationSession.Request(sourceText: $0) }
+            let done = try await session.translations(from: batch)
+            guard done.count == batch.count else { throw TranslationError.service(String(localized: "系统翻译没有返回全部结果")) }
+            out += done.map { normalize($0.targetText, to: to) }
+            progress(Double(out.count) / Double(texts.count))
+        }
+        return out
+    }
+
     /// 系统翻译偶尔把几个字翻成繁体（「這不是真正的对话」）：目标是简体就整句转成简体
     static func normalize(_ text: String, to: Locale.Language) -> String {
         guard to.languageCode == .chinese, to.script == .hanSimplified else { return text }

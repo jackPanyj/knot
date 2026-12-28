@@ -27,7 +27,12 @@ enum MediaConverter {
     }
 
     enum VideoTarget: String, CaseIterable, Identifiable, Sendable {
-        case compress, compress1080, compress720, mp4, gif
+        case compress, compress1080, compress720, mp4, gif, subtitles
+        /// 字幕靠 macOS 26 的离线语音识别，旧系统上不列出来
+        static var available: [VideoTarget] {
+            if #available(macOS 26, *) { return allCases }
+            return allCases.filter { $0 != .subtitles }
+        }
         var id: String { rawValue }
         var title: String {
             switch self {
@@ -36,6 +41,7 @@ enum MediaConverter {
             case .compress720: String(localized: "压缩 · 720p")
             case .mp4: String(localized: "转 MP4（不压缩）")
             case .gif: "GIF"
+            case .subtitles: String(localized: "字幕文件（SRT）")
             }
         }
         /// 压缩时缩到的框（短边）；nil = 原尺寸
@@ -191,6 +197,9 @@ enum MediaConverter {
         switch target {
         case .gif: return try await makeGIF(url, options: gif)
         case .mp4: return try await remux(url)
+        case .subtitles:
+            guard #available(macOS 26, *) else { throw Subtitles.Failure.needsNewerSystem }
+            return try await SubtitleMaker.make(url, options: .standard()) { _ in }.url
         case .compress, .compress1080, .compress720:
             return try await compressVideo(url, box: target.box, requireSmaller: requireSmaller, minimumSaving: minimumSaving)
         }

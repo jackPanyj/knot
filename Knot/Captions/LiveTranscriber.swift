@@ -30,13 +30,17 @@ final class LiveTranscriber: @unchecked Sendable {
     static func prepare(locale: Locale) async throws -> (SpeechTranscriber, AVAudioFormat) {
         guard let match = await SpeechTranscriber.supportedLocale(equivalentTo: locale) else { throw Failure.unsupportedLocale }
         let t = SpeechTranscriber(locale: match, transcriptionOptions: [], reportingOptions: [.volatileResults, .fastResults], attributeOptions: [])
-        if await AssetInventory.status(forModules: [t]) != .installed,
-           let request = try await AssetInventory.assetInstallationRequest(supporting: [t]) {
-            knotLog("captions: downloading speech model for \(match.identifier)")
-            try await request.downloadAndInstall()
-        }
+        try await installModel(for: t)
         guard let f = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [t]) else { throw Failure.noFormat }
         return (t, f)
+    }
+
+    /// 这种语言的识别模型没装就下载（第一次用时）
+    static func installModel(for t: SpeechTranscriber) async throws {
+        guard await AssetInventory.status(forModules: [t]) != .installed,
+              let request = try await AssetInventory.assetInstallationRequest(supporting: [t]) else { return }
+        knotLog("captions: downloading speech model")
+        try await request.downloadAndInstall()
     }
 
     init(transcriber: SpeechTranscriber, format: AVAudioFormat) {

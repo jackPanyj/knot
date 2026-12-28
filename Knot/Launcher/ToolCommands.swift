@@ -45,8 +45,8 @@ enum ToolCommands {
     static let meetingCaptions = ToolCommand(id: "meetingCaptions", title: String(localized: "双语字幕"), subtitle: String(localized: "把电脑里播放的英文或中文实时转成中英字幕；开着时再选一次就关"), icon: "captions.bubble",
                                              aliases: ["会议字幕", "字幕", "实时字幕", "会议翻译", "视频翻译", "同传", "同声传译", "captions", "bilingual", "live captions", "subtitles", "meeting"])
 
-    static let convert = ToolCommand(id: "convert", title: String(localized: "格式转换"), subtitle: String(localized: "图片转 JPG / PNG / HEIC、压缩缩小；视频转 MP4、压缩、转 GIF；会带上访达里选中的文件"), icon: "arrow.triangle.2.circlepath",
-                                     aliases: ["转换格式", "压缩图片", "压缩视频", "图片压缩", "视频压缩", "图片转换", "视频转换", "转 jpg", "转 mp4", "heic", "heic 转 jpg", "mov 转 mp4",
+    static let convert = ToolCommand(id: "convert", title: String(localized: "格式转换"), subtitle: String(localized: "图片转 JPG / PNG / HEIC、压缩缩小；视频转 MP4、压缩、转 GIF、出字幕文件；会带上访达里选中的文件"), icon: "arrow.triangle.2.circlepath",
+                                     aliases: ["转换格式", "压缩图片", "压缩视频", "图片压缩", "视频压缩", "图片转换", "视频转换", "转 jpg", "转 mp4", "heic", "heic 转 jpg", "mov 转 mp4", "视频字幕", "字幕文件", "提取字幕", "视频转文字", "srt",
                                                "convert", "converter", "compress", "resize", "image convert", "video convert", "permute"])
 
     static let scanQR = ToolCommand(id: "scanQR", title: String(localized: "扫二维码"), subtitle: String(localized: "框选屏幕上的二维码，打开链接或复制内容"), icon: "qrcode.viewfinder",

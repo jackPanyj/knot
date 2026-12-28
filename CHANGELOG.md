@@ -8,6 +8,8 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 
 ### 新功能 · New
 
+- 格式转换可以给视频出字幕文件（SRT）：听出视频里说的中文或英文，按停顿断句、带好时间，可选中英双语、只要原文或只要译文，存在视频旁边，能直接拖进剪辑软件。识别和翻译都在本机完成，不联网；需要 macOS 26 · Convert can now make a subtitle file (SRT) from a video: it transcribes spoken Chinese or English, splits lines at pauses with accurate timing, and saves Chinese + English, the original only, or the translation only next to the video, ready to drop into your editor. Transcription and translation run on your Mac, offline; needs macOS 26
+
 ### 改进 · Improved
 
 - 去掉收起菜单栏图标：macOS 27 改了菜单栏，这个做法失效了。放不下的图标系统会自己收进 `«`，不想看到的可以在 系统设置 → 菜单栏 里关掉 · Removed hiding menu bar icons: macOS 27 changed how the menu bar works and it no longer had any effect. macOS now tucks icons that don't fit behind `«`, and you can turn off ones you don't want in System Settings → Menu Bar

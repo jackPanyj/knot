@@ -1981,6 +1981,22 @@
         }
       }
     },
+    "下好后自动继续": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continues when it's done"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下好后自动继续"
+          }
+        }
+      }
+    },
     "下载": {
       "localizations": {
         "en": {
@@ -2025,6 +2041,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "下载翻译语言包"
+          }
+        }
+      }
+    },
+    "下载翻译语言包…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download Language Pack…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下载翻译语言包…"
           }
         }
       }
@@ -2473,6 +2505,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "中文翻成英文，其他语言翻成简体中文"
+          }
+        }
+      }
+    },
+    "中英双语": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chinese + English"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中英双语"
           }
         }
       }
@@ -3209,6 +3257,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "全部"
+          }
+        }
+      }
+    },
+    "共 %lld 句字幕": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld subtitle line"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld subtitle lines"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共 %lld 句字幕"
           }
         }
       }
@@ -4285,6 +4361,38 @@
         }
       }
     },
+    "只要原文": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Original only"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只要原文"
+          }
+        }
+      }
+    },
+    "只要译文": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Translation only"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只要译文"
+          }
+        }
+      }
+    },
     "可以在设置里加回系统、天气、日历，或者往插件文件夹放一个脚本做自己的卡片。": {
       "localizations": {
         "en": {
@@ -4733,34 +4841,34 @@
         }
       }
     },
-    "图片转 JPG / PNG / HEIC、压缩缩小；视频转 MP4、压缩、转 GIF；会带上访达里选中的文件": {
+    "图片转 JPG / PNG / HEIC、压缩缩小；视频转 MP4、压缩、转 GIF、出字幕文件；会带上访达里选中的文件": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Images to JPG / PNG / HEIC, compress or resize; videos to MP4, compress, GIF; picks up files selected in Finder"
+            "value": "Images to JPG / PNG / HEIC, compress and resize; videos to MP4, compressed, GIF or a subtitle file. Picks up files selected in Finder"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "图片转 JPG / PNG / HEIC、压缩缩小；视频转 MP4、压缩、转 GIF；会带上访达里选中的文件"
+            "value": "图片转 JPG / PNG / HEIC、压缩缩小；视频转 MP4、压缩、转 GIF、出字幕文件；会带上访达里选中的文件"
           }
         }
       }
     },
-    "图片转 JPG、PNG、HEIC，压缩缩小\n视频压缩、转 MP4、转 GIF": {
+    "图片转 JPG、PNG、HEIC，压缩缩小\n视频压缩、转 MP4、转 GIF、出字幕": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Images to JPG, PNG, HEIC, compress or shrink\nVideos: compress, to MP4, to GIF"
+            "value": "Images: JPG, PNG, HEIC, compress, resize\nVideos: compress, MP4, GIF, subtitles"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "图片转 JPG、PNG、HEIC，压缩缩小\n视频压缩、转 MP4、转 GIF"
+            "value": "图片转 JPG、PNG、HEIC，压缩缩小\n视频压缩、转 MP4、转 GIF、出字幕"
           }
         }
       }
@@ -5213,6 +5321,22 @@
         }
       }
     },
+    "字幕": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "字幕"
+          }
+        }
+      }
+    },
     "字幕中断了，关掉再打开试试": {
       "localizations": {
         "en": {
@@ -5225,6 +5349,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "字幕中断了，关掉再打开试试"
+          }
+        }
+      }
+    },
+    "字幕文件（SRT）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subtitles (SRT)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "字幕文件（SRT）"
           }
         }
       }
@@ -8209,6 +8349,22 @@
         }
       }
     },
+    "正在准备语音识别…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preparing speech recognition…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在准备语音识别…"
+          }
+        }
+      }
+    },
     "正在剪辑…": {
       "localizations": {
         "en": {
@@ -8429,6 +8585,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "没删掉，可以在 Finder 里手动删"
+          }
+        }
+      }
+    },
+    "没听到说话，看看语言选对了没有": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No speech heard. Check the language setting"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没听到说话，看看语言选对了没有"
           }
         }
       }
@@ -9841,6 +10013,22 @@
         }
       }
     },
+    "系统翻译没有返回全部结果": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The system translator didn't return every line"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统翻译没有返回全部结果"
+          }
+        }
+      }
+    },
     "系统翻译要先下载这个方向的语言包（离线用，只下一次）。下好后已经出来的句子会自动补上翻译": {
       "localizations": {
         "en": {
@@ -10173,6 +10361,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "翻译"
+          }
+        }
+      }
+    },
+    "翻译中 %lld%%": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Translating %lld%%"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "翻译中 %lld%%"
           }
         }
       }
@@ -10641,6 +10845,22 @@
         }
       }
     },
+    "要先下载翻译语言包": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download the translation language pack first"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要先下载翻译语言包"
+          }
+        }
+      }
+    },
     "要给至少一个文件，比如 knot %@ 录屏.mov": {
       "localizations": {
         "en": {
@@ -10689,6 +10909,54 @@
         }
       }
     },
+    "视频说中文": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spoken in Chinese"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "视频说中文"
+          }
+        }
+      }
+    },
+    "视频说英文": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spoken in English"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "视频说英文"
+          }
+        }
+      }
+    },
+    "视频转字幕需要 macOS 26 或更新": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video subtitles need macOS 26 or later"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "视频转字幕需要 macOS 26 或更新"
+          }
+        }
+      }
+    },
     "计算器": {
       "localizations": {
         "en": {
@@ -10717,6 +10985,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "设置…"
+          }
+        }
+      }
+    },
+    "识别中 %lld%%": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transcribing %lld%%"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "识别中 %lld%%"
           }
         }
       }
@@ -11581,6 +11865,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "这个插件已经不在了"
+          }
+        }
+      }
+    },
+    "这个视频没有声音": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This video has no audio"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个视频没有声音"
           }
         }
       }

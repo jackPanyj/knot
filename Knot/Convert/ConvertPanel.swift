@@ -17,6 +17,10 @@ final class ConvertModel: ObservableObject {
         var state: State = .waiting
         var output: URL?
         var outputSize: Int64?
+        /// 转好后显示的说明，比如「共 42 句字幕」；没有就显示体积变化
+        var note: String?
+        /// 正在做哪一步，比如「识别中 43%」
+        var progress: String?
     }
 
     @Published private(set) var items: [Item] = []
@@ -30,6 +34,15 @@ final class ConvertModel: ObservableObject {
     @Published var gif = MediaConverter.GIFOptions.standard
     /// 测试用：压缩至少要省下的比例
     var minimumSaving = MediaConverter.defaultMinimumSaving
+    @Published var subtitles = Subtitles.Options.standard()
+    /// 要译文、但系统翻译的语言包还没下载：窗口上给下载按钮
+    @Published private(set) var needsLanguagePack = false
+    typealias SubtitleRun = @Sendable (URL, Subtitles.Options, @escaping @Sendable (Subtitles.Step) -> Void) async throws -> (url: URL, count: Int)
+    /// 测试时换掉，不真的跑识别
+    var makeSubtitles: SubtitleRun = { url, options, progress in
+        guard #available(macOS 26, *) else { throw Subtitles.Failure.needsNewerSystem }
+        return try await SubtitleMaker.make(url, options: options, progress: progress)
+    }
 
     static let edges = [3840, 2560, 1920, 1280, 800]
 
@@ -77,18 +90,34 @@ final class ConvertModel: ObservableObject {
         return true
     }
 
+    /// 弹系统的下载窗口，下好后自动重做
+    func downloadLanguagePack() {
+        guard #available(macOS 15, *) else { return }
+        let d = subtitles.direction
+        LanguagePackWindow.present(source: d.source, target: d.target) { [weak self] in Task { await self?.run() } }
+    }
+
     /// 依次转换还没转过的文件；转过的再点一次「开始」会按新选项重转
     func run() async {
         guard !running else { return }
         running = true
         defer { running = false }
-        if !pending { for i in items.indices { items[i].state = .waiting; items[i].output = nil; items[i].outputSize = nil } }
+        if !pending { for i in items.indices { items[i].state = .waiting; items[i].output = nil; items[i].outputSize = nil; items[i].note = nil } }
         let image = MediaConverter.ImageOptions(format: imageFormat, quality: quality, maxEdge: maxEdge)
-        let target = videoTarget, gif = gif, saving = minimumSaving
+        let target = videoTarget, gif = gif, saving = minimumSaving, subtitles = subtitles, makeSubtitles = makeSubtitles
+        needsLanguagePack = false
         // 按 id 找，不按下标：转换中可以把还在排队的移出列表
         for item in items where item.state == .waiting {
-            guard update(item.id, { $0.state = .working }) else { continue }
+            guard update(item.id, { $0.state = .working; $0.progress = nil }) else { continue }
             do {
+                if item.kind == .video, target == .subtitles {
+                    let id = item.id
+                    let r = try await makeSubtitles(item.url, subtitles) { step in
+                        Task { @MainActor [weak self] in self?.update(id) { if $0.state == .working { $0.progress = step.text } } }
+                    }
+                    update(id) { $0.output = r.url; $0.note = String(localized: "共 \(r.count) 句字幕"); $0.state = .done }
+                    continue
+                }
                 let out: URL
                 switch item.kind {
                 case .image: out = try await Task.detached { try MediaConverter.convertImage(item.url, options: image) }.value
@@ -101,7 +130,11 @@ final class ConvertModel: ObservableObject {
                 }
             } catch MediaConverter.ConvertError.notSmaller {
                 update(item.id) { $0.state = .skipped(MediaConverter.ConvertError.notSmaller.localizedDescription) }
+            } catch TranslationError.languagePackNotInstalled {
+                needsLanguagePack = true
+                update(item.id) { $0.state = .failed(String(localized: "要先下载翻译语言包")) }
             } catch {
+                if target == .subtitles { knotLog("subtitles failed: \(error.localizedDescription)", level: "warn") }
                 update(item.id) { $0.state = .failed(error.localizedDescription) }
             }
         }
@@ -260,7 +293,7 @@ struct ConvertView: View {
             Image(systemName: "arrow.down.doc").font(.system(size: 30, weight: .light)).foregroundStyle(dropping ? Color.accentColor : .secondary)
             VStack(spacing: 4) {
                 Text("把图片或视频拖到这里").font(.system(size: 13, weight: .medium))
-                Text("图片转 JPG、PNG、HEIC，压缩缩小\n视频压缩、转 MP4、转 GIF").font(.system(size: 11.5)).foregroundStyle(.secondary)
+                Text("图片转 JPG、PNG、HEIC，压缩缩小\n视频压缩、转 MP4、转 GIF、出字幕").font(.system(size: 11.5)).foregroundStyle(.secondary)
                     .multilineTextAlignment(.center).lineSpacing(2)
             }
             Button("选择文件…", action: choose).controlSize(.regular)
@@ -311,7 +344,7 @@ struct ConvertView: View {
             if model.hasVideos {
                 optionRow("视频") {
                     Picker("", selection: $model.videoTarget) {
-                        ForEach(MediaConverter.VideoTarget.allCases) { Text($0.title).tag($0) }
+                        ForEach(MediaConverter.VideoTarget.available) { Text($0.title).tag($0) }
                     }
                     .labelsHidden().fixedSize()
                 }
@@ -325,6 +358,25 @@ struct ConvertView: View {
                             ForEach(MediaConverter.GIFOptions.edgeChoices, id: \.self) { Text("最长 \($0)").tag($0) }
                         }
                         .labelsHidden().fixedSize()
+                    }
+                }
+                if model.videoTarget == .subtitles {
+                    optionRow("字幕") {
+                        Picker("", selection: $model.subtitles.direction) {
+                            Text("视频说中文").tag(CaptionDirection.zhToEn)
+                            Text("视频说英文").tag(CaptionDirection.enToZh)
+                        }
+                        .labelsHidden().fixedSize()
+                        Picker("", selection: $model.subtitles.content) {
+                            ForEach(Subtitles.Content.allCases) { Text($0.title).tag($0) }
+                        }
+                        .labelsHidden().fixedSize()
+                    }
+                    if model.needsLanguagePack {
+                        optionRow("") {
+                            Button("下载翻译语言包…") { model.downloadLanguagePack() }
+                            Text("下好后自动继续").font(.system(size: 11.5)).foregroundStyle(.secondary)
+                        }
                     }
                 }
             }
@@ -397,8 +449,9 @@ struct ConvertRow: View {
 
     @ViewBuilder private var status: some View {
         switch item.state {
+        case .done where item.note != nil: Text(item.note ?? "").foregroundStyle(.secondary)
         case .done: Text("\(Self.size(item.size)) → \(Self.size(item.outputSize))").foregroundStyle(.secondary)
-        case .working: Text("转换中…").foregroundStyle(.secondary)
+        case .working: Text(item.progress ?? String(localized: "转换中…")).monospacedDigit().foregroundStyle(.secondary)
         case .failed(let m): Text(m).foregroundStyle(.orange)
         case .skipped(let m): Text(m).foregroundStyle(.secondary)
         case .waiting: Text(Self.size(item.size)).foregroundStyle(.secondary)
