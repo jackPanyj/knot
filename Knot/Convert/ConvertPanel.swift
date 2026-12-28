@@ -167,6 +167,7 @@ final class ConvertPanel {
         let p = FloatingPanel(contentRect: NSRect(x: 0, y: 0, width: ConvertView.width, height: 300), closesOnResignKey: false, borderless: true)
         p.isOpaque = false
         p.backgroundColor = .clear
+        p.isMovableByWindowBackground = false   // 用 dragsWindow() 自己拖（系统的对三指拖移不起作用），两套一起会叠加位移
         let host = NSHostingView(rootView: ConvertView(model: model, choose: { [weak self] in self?.choose() },
                                                        close: { [weak self] in self?.panel?.close() }))
         host.sizingOptions = [.intrinsicContentSize]
@@ -241,14 +242,15 @@ struct ConvertView: View {
 
     var body: some View {
         VStack(spacing: 12) {
-            header
-            if model.items.isEmpty { dropZone } else { list }
+            header.contentShape(Rectangle()).dragsWindow()
+            if model.items.isEmpty { dropZone.dragsWindow() } else { list.dragsWindow() }
             if model.hasImages || model.hasVideos { options }
-            if !model.items.isEmpty { footer }
+            if !model.items.isEmpty { footer.contentShape(Rectangle()).dragsWindow() }
         }
         .padding(14)
         .frame(width: Self.width)
         .fixedSize(horizontal: false, vertical: true)
+        .background(Color.clear.contentShape(Rectangle()).dragsWindow())   // 四周和各块之间的空隙
         .background(.regularMaterial)
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.primary.opacity(0.12), lineWidth: 1))
@@ -383,8 +385,9 @@ struct ConvertView: View {
         }
         .padding(12)
         .frame(width: Self.width - 28, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 12).fill(Color.primary.opacity(0.035)))
         .disabled(model.running)
+        // 只有底板能拖：挂在整块上的话，调质量滑块时窗口会跟着跑
+        .background(RoundedRectangle(cornerRadius: 12).fill(Color.primary.opacity(0.035)).dragsWindow())
     }
 
     private func optionRow<C: View>(_ title: LocalizedStringKey, @ViewBuilder _ content: () -> C) -> some View {
