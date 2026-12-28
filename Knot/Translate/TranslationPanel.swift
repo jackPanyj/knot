@@ -117,12 +117,9 @@ enum ServiceStyle {
     }
 }
 
-/// 照启动器的样子：圆角毛玻璃，上面原文，中间语言条，下面各服务的结果卡，最下面按键提示
-struct TranslationPanelView: View {
+/// 目标语言菜单里的各项。用 Toggle 才是菜单自己的勾选状态；拿符号图标当勾，macOS 27 默认不显示菜单图标，就看不到了
+struct TargetLanguageItems: View {
     @ObservedObject var model: TranslationViewModel
-    var close: () -> Void
-    /// 离屏渲染检查时关掉毛玻璃
-    var material = true
 
     private static let targets: [(String, Locale.Language?)] = [
         (String(localized: "自动"), nil),
@@ -135,6 +132,23 @@ struct TranslationPanelView: View {
         (String(localized: "德语"), Locale.Language(identifier: "de")),
         (String(localized: "西班牙语"), Locale.Language(identifier: "es")),
     ]
+
+    var body: some View {
+        ForEach(Self.targets.indices, id: \.self) { i in
+            Toggle(Self.targets[i].0, isOn: Binding(get: { Self.targets[i].1 == model.targetOverride }, set: { _ in
+                model.targetOverride = Self.targets[i].1
+                model.run()
+            }))
+        }
+    }
+}
+
+/// 照启动器的样子：圆角毛玻璃，上面原文，中间语言条，下面各服务的结果卡，最下面按键提示
+struct TranslationPanelView: View {
+    @ObservedObject var model: TranslationViewModel
+    var close: () -> Void
+    /// 离屏渲染检查时关掉毛玻璃
+    var material = true
 
     var body: some View {
         VStack(spacing: 0) {
@@ -169,14 +183,7 @@ struct TranslationPanelView: View {
                 .font(.system(size: 12, weight: .medium)).foregroundStyle(.secondary)
             Image(systemName: "arrow.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(.tertiary)
             Menu {
-                ForEach(Self.targets.indices, id: \.self) { i in
-                    Button {
-                        model.targetOverride = Self.targets[i].1
-                        model.run()
-                    } label: {
-                        if Self.targets[i].1 == model.targetOverride { Label(Self.targets[i].0, systemImage: "checkmark") } else { Text(Self.targets[i].0) }
-                    }
-                }
+                TargetLanguageItems(model: model)
             } label: {
                 HStack(spacing: 3) {
                     Text(targetLabel).font(.system(size: 12, weight: .medium))

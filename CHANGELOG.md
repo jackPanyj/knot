@@ -15,6 +15,10 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 
 ### 修复 · Fixed
 
+- 录屏的颜色不再发淡，和屏幕上看到的一致 · Screen recordings no longer look washed out; colors match what's on screen
+- macOS 27.3 把「辅助功能」权限改名叫「系统与App保护覆盖」，设置和提示里跟着用新名字 · macOS 27.3 renamed the Accessibility permission to "System & App Protection Override"; settings and messages now use the new name
+- 翻译窗口的目标语言菜单：macOS 27 上选中的语言前面会显示勾 · Translation window: the target language menu shows a checkmark next to the current language on macOS 27
+
 ## 0.9.12 · 2026-12-26
 
 ### 改进 · Improved
