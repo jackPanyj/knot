@@ -12,7 +12,7 @@
 // 用法 / Setup
 //   1. Claude 桌面版：设置 → Desktop app → Quick write，打开 Dictate anywhere，记下 Key 选的是哪个键。
 //   2. 把下面这段复制到 ~/.config/knot/init.js（没有就在 Knot 设置 → 脚本 里点「新建脚本」），保存即生效。
-//   3. KEY 改成和 Claude 里一样的键；Knot 需要辅助功能权限（系统设置 → 隐私与安全性 → 辅助功能）。
+//   3. KEY 改成和 Claude 里一样的键；Knot 需要辅助功能权限（系统设置 → 隐私与安全性 → 辅助功能，macOS 27.3 起叫「系统与App保护覆盖」）。
 //   1. In the Claude desktop app: Settings → Desktop app → Quick write, turn on Dictate anywhere and note the Key.
 //   2. Copy this into ~/.config/knot/init.js (or click New Script in Knot Settings → Script). Saving reloads it.
 //   3. Set KEY to the same key as in Claude. Knot needs Accessibility access.

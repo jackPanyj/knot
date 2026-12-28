@@ -231,7 +231,7 @@ final class ScrollCaptureController {
         if model.auto { stopAuto(nil); return }
         guard Permissions.accessibility else {
             Permissions.request(.accessibility)
-            model.hint = String(localized: "自动滚动需要「辅助功能」权限，允许后再点一次")
+            model.hint = String(localized: "自动滚动需要「\(Permissions.accessibilityName())」权限，允许后再点一次")
             return
         }
         // 滚轮事件发给鼠标下面的窗口：先把鼠标挪到选区中间

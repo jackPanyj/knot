@@ -158,8 +158,13 @@ final class ScriptEngine: ObservableObject {
 
     private func sendStroke(_ combo: KeyCombo, call: String) -> Bool {
         if actions.keystroke(combo) { return true }
-        fail(String(localized: "\(call)：需要辅助功能权限（系统设置 → 隐私与安全性 → 辅助功能，勾上 Knot）"))
+        failMissingPermission(call)
         return false
+    }
+
+    private func failMissingPermission(_ call: String) {
+        let name = Permissions.accessibilityName()
+        fail(String(localized: "\(call)：需要「\(name)」权限（系统设置 → 隐私与安全性 → \(name)，勾上 Knot）"))
     }
 
     private func addHotkey(_ mods: JSValue, _ key: JSValue, _ fn: JSValue) {
@@ -203,7 +208,7 @@ final class ScriptEngine: ObservableObject {
         let ok = actions.startModifierWatch { [weak self] release in self?.modifierReleased(release) }
         if !ok {
             modifierHandlers = []
-            fail(String(localized: "knot.onModifier：需要辅助功能权限（系统设置 → 隐私与安全性 → 辅助功能，勾上 Knot）"))
+            failMissingPermission("knot.onModifier")
         }
     }
 
@@ -300,7 +305,8 @@ final class ScriptEngine: ObservableObject {
     // knot.keystroke(修饰键, 键)   模拟按一次组合键，比如 knot.keystroke("cmd+shift", "t")；单个键可以只写键：knot.keystroke("return")
     // knot.frontApp()   最前面 App 的 bundle ID
     //
-    // 摆放窗口、onModifier、paste、keystroke 需要辅助功能权限（系统设置 → 隐私与安全性 → 辅助功能，勾上 Knot）。
+    // 摆放窗口、onModifier、paste、keystroke 需要辅助功能权限（系统设置 → 隐私与安全性 → 辅助功能，
+    // macOS 27.3 起叫「系统与App保护覆盖」，勾上 Knot）。
 
     // const hyper = "hyper"   // 比如用 Karabiner 把 Caps Lock 改成 ⌘⌥⌃⇧
     // knot.hotkey(hyper, "T", () => knot.openApp("Terminal", { at: "topRight", width: 0.5, height: 0.6 }))

@@ -8,7 +8,7 @@ struct PermissionsTab: View {
     var body: some View {
         Form {
             row(String(localized: "屏幕录制"), String(localized: "截图、截图翻译"), granted: screen, kind: .screenRecording)
-            row(String(localized: "辅助功能"), String(localized: "划词翻译取选中文字、剪贴板历史回车直接粘贴（没有时只复制，需要自己 ⌘V）"), granted: accessibility, kind: .accessibility)
+            row(Permissions.accessibilityName(), String(localized: "划词翻译取选中文字、剪贴板历史回车直接粘贴（没有时只复制，需要自己 ⌘V）"), granted: accessibility, kind: .accessibility)
             Section {
                 Text("授权后如果还不生效，退出 Knot 再打开一次。").font(.callout).foregroundStyle(.secondary)
             }

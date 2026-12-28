@@ -497,18 +497,18 @@
         }
       }
     },
-    "%@：需要辅助功能权限（系统设置 → 隐私与安全性 → 辅助功能，勾上 Knot）": {
+    "%@：需要「%@」权限（系统设置 → 隐私与安全性 → %@，勾上 Knot）": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@: needs Accessibility access (System Settings → Privacy & Security → Accessibility, turn on Knot)"
+            "value": "%@: needs the %@ permission (System Settings → Privacy & Security → %@, turn on Knot)"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@：需要辅助功能权限（系统设置 → 隐私与安全性 → 辅助功能，勾上 Knot）"
+            "value": "%@：需要「%@」权限（系统设置 → 隐私与安全性 → %@，勾上 Knot）"
           }
         }
       }
@@ -1753,22 +1753,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "knot.onModifier：第二个参数要是函数（%@）"
-          }
-        }
-      }
-    },
-    "knot.onModifier：需要辅助功能权限（系统设置 → 隐私与安全性 → 辅助功能，勾上 Knot）": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "knot.onModifier: needs Accessibility access (System Settings → Privacy & Security → Accessibility, turn on Knot)"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "knot.onModifier：需要辅助功能权限（系统设置 → 隐私与安全性 → 辅助功能，勾上 Knot）"
           }
         }
       }
@@ -9777,6 +9761,22 @@
         }
       }
     },
+    "系统与App保护覆盖": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System & App Protection Override"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "系统与App保护覆盖"
+          }
+        }
+      }
+    },
     "系统卡不走这里": {
       "localizations": {
         "en": {
@@ -10369,18 +10369,18 @@
         }
       }
     },
-    "自动滚动需要「辅助功能」权限，允许后再点一次": {
+    "自动滚动需要「%@」权限，允许后再点一次": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Auto-scroll needs Accessibility permission. Allow it, then click again"
+            "value": "Auto-scroll needs the %@ permission. Allow it, then click again"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "自动滚动需要「辅助功能」权限，允许后再点一次"
+            "value": "自动滚动需要「%@」权限，允许后再点一次"
           }
         }
       }

@@ -67,7 +67,7 @@ While taking a screenshot: drag to select, click to pick a window, ↩ or double
 | Permission | Used for |
 |---|---|
 | Screen & System Audio Recording | Screenshots, color picker, screenshot translation, recording, scrolling capture |
-| Accessibility | Placing windows from scripts, reading selected text, pasting from clipboard history, auto-scroll in scrolling capture |
+| Accessibility (called System & App Protection Override since macOS 27.3) | Placing windows from scripts, reading selected text, pasting from clipboard history, auto-scroll in scrolling capture |
 | Calendar | The Calendar widget (only when you add it) |
 | Camera | Scanning two-factor QR codes, and the webcam bubble in recordings (only when you use them) |
 | Microphone | Recording your voice (only when you turn it on) |
