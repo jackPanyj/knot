@@ -26,6 +26,7 @@ final class StreamFileWriter: NSObject, SCStreamOutput, @unchecked Sendable {
             AVVideoCodecKey: Self.codec(width: width, height: height),
             AVVideoWidthKey: width,
             AVVideoHeightKey: height,
+            AVVideoColorPropertiesKey: Self.colorProperties,
             AVVideoCompressionPropertiesKey: [
                 AVVideoAverageBitRateKey: max(2_000_000, width * height * 6),
                 AVVideoExpectedSourceFrameRateKey: 30,
@@ -52,6 +53,15 @@ final class StreamFileWriter: NSObject, SCStreamOutput, @unchecked Sendable {
 
     /// 写不下去了（比如硬盘满）：只报一次，在 queue 上回调
     var onFailure: (@Sendable (Error?) -> Void)?
+
+    /// 画面是 sRGB。不写标记的话播放器只能猜，颜色会发淡（蓝 51,153,230 变成 82,169,230）
+    static var colorProperties: [String: String] {
+        // macOS 14 没有 sRGB 曲线这个选项：标成 709，系统会按 709 换算好再存
+        var curve = AVVideoTransferFunction_ITU_R_709_2
+        if #available(macOS 15, *) { curve = AVVideoTransferFunction_IEC_sRGB }
+        return [AVVideoColorPrimariesKey: AVVideoColorPrimaries_ITU_R_709_2, AVVideoTransferFunctionKey: curve,
+                AVVideoYCbCrMatrixKey: AVVideoYCbCrMatrix_ITU_R_709_2]
+    }
 
     /// 硬件 H.264 最大 4096×2304，再大（5K、6K 屏）用 HEVC
     static func codec(width: Int, height: Int) -> AVVideoCodecType { width <= 4096 && height <= 2304 ? .h264 : .hevc }

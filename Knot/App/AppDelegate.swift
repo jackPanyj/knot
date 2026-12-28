@@ -502,11 +502,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             if !keep {
                 try? FileManager.default.removeItem(at: url)
-                knotLog("recording discarded", level: "error")
+                knotLog("recording discarded")
                 then?()
                 return
             }
-            knotLog("recording saved \(url.lastPathComponent)", level: "error")
+            knotLog("recording saved \(url.lastPathComponent)")
             NSPasteboard.general.clearContents()
             NSPasteboard.general.writeObjects([url as NSURL])
             RecordingToast.shared.show(url)

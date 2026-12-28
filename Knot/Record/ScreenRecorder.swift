@@ -90,6 +90,8 @@ final class ScreenRecorder {
         config.showsCursor = true
         config.queueDepth = 6
         config.pixelFormat = kCVPixelFormatType_32BGRA
+        // 不设的话按屏幕自己的色彩空间送（MacBook 是 P3），和文件里写的标记对不上，颜色会偏。标记见 StreamFileWriter
+        config.colorSpaceName = CGColorSpace.sRGB
         config.capturesAudio = systemAudio
         config.excludesCurrentProcessAudio = true
         if #available(macOS 15, *) {
