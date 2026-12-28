@@ -18,6 +18,27 @@
 			</array>
 		</dict>
 	</array>
+	<!-- 系统不认识 .srt（双击没有 App 能打开）：声明它是纯文本，就会用文本编辑打开、按空格能预览。装了播放器的以播放器为准 -->
+	<key>UTImportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>com.jack.knot.subrip</string>
+			<key>UTTypeDescription</key>
+			<string>SubRip Subtitles</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.plain-text</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>srt</string>
+				</array>
+			</dict>
+		</dict>
+	</array>
 	<key>NSAppleEventsUsageDescription</key>
 	<string>格式转换时读取访达里选中的文件。</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>

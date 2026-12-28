@@ -216,6 +216,13 @@ struct SubtitleConvertModelTests {
         #expect(!m.needsLanguagePack)
     }
 
+    /// 没装播放器的 Mac 不认识 .srt，双击打不开；Knot 声明它是纯文本，系统就会用文本编辑打开，按空格也能预览
+    @Test func srtOpensAsText() throws {
+        let types = try #require(Bundle.main.object(forInfoDictionaryKey: "UTImportedTypeDeclarations") as? [[String: Any]])
+        let srt = try #require(types.first { (($0["UTTypeTagSpecification"] as? [String: Any])?["public.filename-extension"] as? [String]) == ["srt"] })
+        #expect(srt["UTTypeConformsTo"] as? [String] == ["public.plain-text"])
+    }
+
     @Test func onlyOfferedOnSupportedSystems() {
         let listed = MediaConverter.VideoTarget.available.contains(.subtitles)
         if #available(macOS 26, *) { #expect(listed) } else { #expect(!listed) }

@@ -461,6 +461,9 @@ struct ConvertRow: View {
     @ViewBuilder private var accessory: some View {
         switch item.state {
         case .working: ProgressView().controlSize(.small)
+        case .done where item.note != nil:
+            if let out = item.output { Button("打开") { NSWorkspace.shared.open(out) }.controlSize(.small) }
+            Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
         case .done:
             if let c = Self.change(from: item.size, to: item.outputSize) {
                 badge(c, c.hasPrefix("+") ? .orange : .green)
