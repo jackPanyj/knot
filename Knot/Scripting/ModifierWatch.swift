@@ -114,7 +114,7 @@ private final class ModifierTapBox: @unchecked Sendable {
     var onRelease: (@MainActor (ModifierRelease) -> Void)?
 }
 
-/// 监听修饰键的单独按下：只看不改，事件原样放行。和 Caps Lock 当 Hyper 键一样用辅助功能权限
+/// 监听修饰键的单独按下：只看不改，事件原样放行。用辅助功能权限
 /// （只读的监听要另外的「输入监控」权限，所以这里也开成可修改的监听，但从不改事件）
 @MainActor
 final class ModifierWatcher {
@@ -153,7 +153,7 @@ final class ModifierWatcher {
         box.tap = tap
         self.tap = tap
         let src = CFMachPortCreateRunLoopSource(nil, tap, 0)!
-        // 和 Hyper 键一样挂在单独的线程上：它拦着所有按键，主线程一卡就拖慢整台机器的打字
+        // 挂在单独的线程上：它拦着所有按键，主线程一卡就拖慢整台机器的打字
         EventTapThread.shared.add(src)
         CGEvent.tapEnable(tap: tap, enable: true)
         source = src

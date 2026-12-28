@@ -69,7 +69,7 @@
 | 权限 | 用在哪 |
 |---|---|
 | 屏幕与系统录音 | 截图、取色、截图翻译、录屏、长截图 |
-| 辅助功能 | Caps Lock 当 Hyper 键、脚本摆放窗口、划词取字、剪贴板历史回车直接粘贴、长截图自动滚动 |
+| 辅助功能 | 脚本摆放窗口、划词取字、剪贴板历史回车直接粘贴、长截图自动滚动 |
 | 日历 | 日历小组件（加了这张卡才会请求） |
 | 摄像头 | 扫描两步验证二维码、录屏的摄像头小窗（用到时才会请求） |
 | 麦克风 | 录屏时录你的声音（打开开关才会请求） |
@@ -116,7 +116,7 @@ Knot 能在本机生成谷歌验证器那种 6 位验证码。
 在 设置 → 脚本 里点「新建脚本」会生成一份带说明的模板；脚本出错时那里会显示错在第几行。
 
 ```js
-// Hyper = Caps Lock（设置 → 脚本 里打开「把 Caps Lock 当 Hyper 键」，或者用 Karabiner 映射成 ⌘⌥⌃⇧）
+// Hyper = 同时按 ⌘⌥⌃⇧（比如用 Karabiner 把 Caps Lock 映射成它）
 const hyper = "hyper"
 
 knot.hotkey(hyper, "L", () => knot.openApp("Telegram", { at: "topRight", width: 0.5, height: 0.5 }))
@@ -154,7 +154,7 @@ knot.onClipboardChange(c => {
 
 完整版（带设置步骤、可选按键、常见终端的 bundle ID）在 [`examples/scripts/claude-quick-write-terminal.js`](examples/scripts/claude-quick-write-terminal.js)，复制进 `init.js` 改一下 `KEY` 就能用。
 
-**Hyper 键**：设置 → 脚本 里有个「把 Caps Lock 当 Hyper 键」开关（默认关）。打开后按住 Caps Lock 再按别的键，相当于同时按住 ⌘⌥⌃⇧，单独按 Caps Lock 不再切换大小写。原理是用系统自带的 `hidutil` 把 Caps Lock 改成 F18，再在按住 F18 时给其他键加上四个修饰键，不装驱动，需要辅助功能权限；Knot 退出时会把 Caps Lock 还原。和 Karabiner 改 Caps Lock 的规则不要同时开。
+**Hyper 键**：脚本里的 `"hyper"` 就是同时按 ⌘⌥⌃⇧。想用一个键触发，可以用 [Karabiner-Elements](https://karabiner-elements.pqrs.org) 把 Caps Lock 映射成这四个键。
 
 **`knot.*` 是什么**：这几个函数是 Knot 自己提供的，不是 JavaScript 自带的，只在 Knot 运行 `init.js` 时存在（拿到浏览器或 Node 里会报 `knot is not defined`）。Knot 执行脚本前往里面放一个 `knot` 对象，函数背后是 Knot 的 Swift 代码：`knot.hotkey` 用系统的全局快捷键接口注册（和截图、启动器的快捷键同一套，不需要辅助功能权限），按下时再调用你传进来的函数；`knot.openApp` / `knot.moveWindow` 用辅助功能接口挪窗口；`knot.onModifier` 用辅助功能权限监听按键（只看不改，事件原样放行），`knot.paste` / `knot.keystroke` 模拟按键。
 

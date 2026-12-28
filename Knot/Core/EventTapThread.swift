@@ -1,7 +1,7 @@
 import Foundation
 
 /// 键盘事件监听专用的线程。监听挂在主线程上时，主线程一卡（比如等别的 App 回应辅助功能接口），
-/// 系统等不到回调就会把监听停掉，这期间按的 Hyper 组合会原样发给当前 App（没反应还「咚」一声）。
+/// 系统等不到回调就会把监听停掉，这期间的按键就漏掉了。
 final class EventTapThread: @unchecked Sendable {
     static let shared = EventTapThread()
 

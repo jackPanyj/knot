@@ -89,7 +89,7 @@ struct MenuBarTab: View {
     }
 }
 
-/// 设置 → 脚本：Hyper 键 + init.js
+/// 设置 → 脚本：init.js
 struct ScriptTab: View {
     @ObservedObject var settings: AppSettings
     @ObservedObject var status: SettingsStatus
@@ -97,7 +97,6 @@ struct ScriptTab: View {
     var body: some View {
         Form {
             if let script = status.script { ScriptSection(engine: script, reload: status.reloadScript) }
-            HyperKeySection(settings: settings)
         }
         .formStyle(.grouped)
     }

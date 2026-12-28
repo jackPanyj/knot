@@ -14,7 +14,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let scriptHotkeys = HotkeyManager()
     private var script: ScriptEngine?
     private var scriptWatcher: ScriptWatcher?
-    private let hyperKey = HyperKeyController()
     private let modifierWatcher = ModifierWatcher()
     private let pasteboardWatcher = PasteboardChangeWatcher()
     private let keepAwake = KeepAwake()
@@ -127,13 +126,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         setUpCapture()
         setUpLauncher()
         setUpScript()
-        // 关着时也清一次：上次 Knot 崩溃没来得及还原的话，Caps Lock 还被改成 F18
-        if settings.capsLockHyper { hyperKey.setEnabled(true) } else { HyperKey.applyMapping(false) }
-        settings.$capsLockHyper.dropFirst().sink { [weak self] on in
-            guard let self else { return }
-            if on && !Permissions.accessibility { Permissions.request(.accessibility) }
-            DispatchQueue.main.async { self.hyperKey.setEnabled(on) }
-        }.store(in: &observers)
+        CapsLockCleanup.runOnce()
         registerHotkeys()
         applyLaunchAtLogin(settings.launchAtLogin)
         settings.$hotkeys.dropFirst().sink { [weak self] _ in
@@ -285,11 +278,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard quitAfterSaving else { return }
         quitAfterSaving = false
         NSApp.reply(toApplicationShouldTerminate: true)
-    }
-
-    /// 退出时把 Caps Lock 还原（hidutil 的映射不随 Knot 退出消失）
-    func applicationWillTerminate(_ notification: Notification) {
-        if hyperKey.isActive { hyperKey.setEnabled(false) }
     }
 
     /// 按当前设置重新注册全部快捷键；有失败就在菜单栏图标上提示

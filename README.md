@@ -69,7 +69,7 @@ While taking a screenshot: drag to select, click to pick a window, ↩ or double
 | Permission | Used for |
 |---|---|
 | Screen & System Audio Recording | Screenshots, color picker, screenshot translation, recording, scrolling capture |
-| Accessibility | Caps Lock as Hyper key, placing windows from scripts, reading selected text, pasting from clipboard history, auto-scroll in scrolling capture |
+| Accessibility | Placing windows from scripts, reading selected text, pasting from clipboard history, auto-scroll in scrolling capture |
 | Calendar | The Calendar widget (only when you add it) |
 | Camera | Scanning two-factor QR codes, and the webcam bubble in recordings (only when you use them) |
 | Microphone | Recording your voice (only when you turn it on) |
@@ -116,7 +116,7 @@ Same idea as Hammerspoon's `init.lua`: Knot runs `~/.config/knot/init.js` at lau
 Settings → Script has a **New Script** button that writes a template with notes, and shows the line number when the script has an error.
 
 ```js
-// Hyper = Caps Lock (turn on "Use Caps Lock as a Hyper key" in Settings → Script, or map it to ⌘⌥⌃⇧ with Karabiner)
+// Hyper = ⌘⌥⌃⇧ pressed together (for example, Caps Lock mapped to it with Karabiner)
 const hyper = "hyper"
 
 knot.hotkey(hyper, "L", () => knot.openApp("Telegram", { at: "topRight", width: 0.5, height: 0.5 }))
@@ -154,7 +154,7 @@ knot.onClipboardChange(c => {
 
 A complete version, with setup steps, the key options and bundle IDs for common terminals, is in [`examples/scripts/claude-quick-write-terminal.js`](examples/scripts/claude-quick-write-terminal.js): copy it into `init.js` and set `KEY`.
 
-**Hyper key**: Settings → Script has a "Use Caps Lock as a Hyper key" switch (off by default). With it on, holding Caps Lock while pressing another key acts like holding ⌘⌥⌃⇧, and Caps Lock alone no longer toggles capitals. It uses the built-in `hidutil` to turn Caps Lock into F18, then adds the four modifiers to other keys while F18 is held: no driver, but it needs Accessibility permission. Knot restores Caps Lock when it quits. Don't use it together with a Karabiner rule for Caps Lock.
+**Hyper key**: `"hyper"` in a script means ⌘⌥⌃⇧ pressed together. To trigger it with one key, map Caps Lock to those four modifiers with [Karabiner-Elements](https://karabiner-elements.pqrs.org).
 
 **What `knot.*` is**: these functions come from Knot, not from JavaScript, and only exist while Knot runs `init.js` (in a browser or Node you'd get `knot is not defined`). Before running the script Knot puts a `knot` object into it, backed by Knot's Swift code: `knot.hotkey` registers through the system's global hotkey API (the same one Knot's screenshot and launcher hotkeys use, no Accessibility permission needed) and calls your function when pressed; `knot.openApp` / `knot.moveWindow` move windows through the Accessibility API; `knot.onModifier` watches keys with Accessibility permission (read only, every event passes through unchanged), and `knot.paste` / `knot.keystroke` press keys.
 

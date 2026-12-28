@@ -89,4 +89,17 @@ struct ModifierTapTests {
         // 其他类型的事件不报
         #expect(s.handle(.keyUp, keyCode: Int64(kVK_ANSI_A), flags: 0, at: 1) == nil)
     }
+
+    /// 按键监听跑在单独的线程上：主线程卡住（比如等别的 App 回应辅助功能接口）也不会被系统停掉
+    @Test func tapsRunOffTheMainThread() async {
+        let onMain = await withCheckedContinuation { (c: CheckedContinuation<Bool, Never>) in
+            EventTapThread.shared.perform { c.resume(returning: Thread.isMainThread) }
+        }
+        #expect(!onMain)
+    }
+
+    /// 挪窗口时等别的 App 回应最多 1 秒，不再按系统默认的 6 秒卡住 Knot
+    @Test func accessibilityTimeoutIsShort() {
+        #expect(WindowMover.messagingTimeout <= 1)
+    }
 }

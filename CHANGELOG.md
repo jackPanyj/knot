@@ -10,6 +10,8 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 
 ### 改进 · Improved
 
+- 去掉「把 Caps Lock 当 Hyper 键」：在 macOS 27 上关掉后 Caps Lock 还原不了。以前开过的，更新后会自动还原；脚本里的 `"hyper"` 照常能用，想用 Caps Lock 触发可以装 Karabiner · Removed "Use Caps Lock as a Hyper key": on macOS 27, turning it off didn't give Caps Lock back. If you had it on, updating restores Caps Lock; `"hyper"` in scripts still works, and Karabiner can map Caps Lock to it
+
 ### 修复 · Fixed
 
 ## 0.9.12 · 2026-12-26
