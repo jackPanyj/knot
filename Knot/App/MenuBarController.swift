@@ -15,8 +15,6 @@ struct MenuActions {
     var checkUpdates: () -> Void = {}
     var feedback: () -> Void = {}
     var whatsNew: () -> Void = {}
-    /// 显示 / 收起菜单栏图标；参数 = 连常隐藏区一起（菜单里按住 ⌥ 的那一项）
-    var toggleMenuBarItems: (Bool) -> Void = { _ in }
     /// 保持唤醒：参数是时长（秒），nil = 一直
     var keepAwake: (TimeInterval?) -> Void = { _ in }
     var stopKeepAwake: () -> Void = {}
@@ -34,7 +32,7 @@ final class MenuBarController: NSObject {
     nonisolated static let entryTitles = [String(localized: "截图"), String(localized: "录屏"), String(localized: "截图翻译"), String(localized: "输入翻译"), String(localized: "剪贴板历史"), String(localized: "启动器"), String(localized: "暂停记录剪贴板"), String(localized: "设置…"), String(localized: "检查更新…"), String(localized: "反馈问题…"), String(localized: "退出 Knot")]
     private static let pauseIndex = 6, settingsIndex = 7, updateIndex = 8, feedbackIndex = 9, quitIndex = 10
 
-    private var statusItem: NSStatusItem
+    private let statusItem: NSStatusItem
     private var menu: NSMenu?
     /// 录屏中：图标换成红点 + 计时，点一下停止
     var onStopRecording: (() -> Void)?
@@ -64,53 +62,26 @@ final class MenuBarController: NSObject {
     private var whatsNewPending = false
     private var whatsNewItem: NSMenuItem?
     var whatsNewItemTitle: String { whatsNewItem?.title ?? "" }
-    /// 菜单最上面的「显示隐藏的图标」（开了收起菜单栏图标才出现）
-    private var hiderItems: [NSMenuItem] = []
-    var hiderItemTitle: String { hiderItems.first?.title ?? "" }
-    var hiderItemsHidden: Bool { hiderItems.allSatisfy(\.isHidden) }
+    /// Knot 图标的名字，系统按它记位置。别改：改了用户拖好的位置就丢了
+    static let iconName = "Knot"
 
-    /// 测试里不起名：测试宿主就是 Knot.app，用真名会让系统改动用户真实的位置记录
-    private let autosaveName: String?
+    /// Knot 图标以前没起名，系统叫它 Item-0（进程里第一个状态栏图标）。起名时把位置带过去
+    static func migrateIconPosition(_ d: UserDefaults) {
+        let key = "NSStatusItem Preferred Position "
+        guard d.object(forKey: key + iconName) == nil, let old = d.object(forKey: key + "Item-0") else { return }
+        d.set(old, forKey: key + iconName)
+    }
 
+    /// autosaveName：测试里不起名，测试宿主就是 Knot.app，用真名会让系统改动用户真实的位置记录
     init(actions: MenuActions, defaults: UserDefaults = .standard,
-         autosaveName: String? = AppDelegate.isRunningTests ? nil : MenuBarLayout.knotName) {
+         autosaveName: String? = AppDelegate.isRunningTests ? nil : MenuBarController.iconName) {
         self.actions = actions
-        self.autosaveName = autosaveName
-        if autosaveName != nil { MenuBarLayout.migrateKnotName(defaults) }
-        statusItem = Self.makeStatusItem(autosaveName)
+        if autosaveName != nil { Self.migrateIconPosition(defaults) }
+        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        if let autosaveName { statusItem.autosaveName = autosaveName }
         super.init()
         buildMenu()
         updateIcon()
-    }
-
-    private static func makeStatusItem(_ autosaveName: String?) -> NSStatusItem {
-        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        // 起个固定名字，系统按它记位置（收起菜单栏图标要知道 Knot 图标在哪）
-        if let autosaveName { item.autosaveName = autosaveName }
-        return item
-    }
-
-    /// Knot 图标窗口在屏幕上的位置（全局坐标）
-    var iconFrame: CGRect? { statusItem.button?.window?.frame }
-
-    /// 改了 Knot 图标的位置记录后重建一次，才会挪到新位置
-    func rebuildStatusItem(defaults: UserDefaults = .standard) {
-        guard let autosaveName else { return }
-        MenuBarLayout.preservingPosition(of: autosaveName, in: defaults) { NSStatusBar.system.removeStatusItem(statusItem) }
-        statusItem = Self.makeStatusItem(autosaveName)
-        statusItem.menu = menu
-        updateIcon()
-    }
-
-    /// enabled：开没开收起菜单栏图标；shown：现在是不是放出来了
-    func setHiderState(enabled: Bool, shown: Bool, alwaysHidden: Bool) {
-        guard hiderItems.count == 3 else { return }
-        hiderItems[0].title = shown ? String(localized: "收起菜单栏图标") : String(localized: "显示隐藏的图标")
-        hiderItems[0].isHidden = !enabled
-        // 按住 ⌥ 时换成这一项（菜单的 alternate）
-        hiderItems[1].title = shown ? String(localized: "收起菜单栏图标") : String(localized: "显示全部隐藏的图标（含常隐藏）")
-        hiderItems[1].isHidden = !(enabled && alwaysHidden)
-        hiderItems[2].isHidden = !enabled
     }
 
     /// 在菜单项后面显示快捷键文字，例如 "⌃⌘A"
@@ -230,17 +201,6 @@ final class MenuBarController: NSObject {
         menu.addItem(warnSeparator)
         warningItem = warn
         warningSeparator = warnSeparator
-        let toggle = NSMenuItem(title: String(localized: "显示隐藏的图标"), action: #selector(toggleMenuBarItems), keyEquivalent: "")
-        let toggleAll = NSMenuItem(title: "", action: #selector(toggleAllMenuBarItems), keyEquivalent: "")
-        toggleAll.keyEquivalentModifierMask = .option
-        toggleAll.isAlternate = true
-        let separator = NSMenuItem.separator()
-        for item in [toggle, toggleAll, separator] {
-            item.target = self
-            item.isHidden = true
-            menu.addItem(item)
-        }
-        hiderItems = [toggle, toggleAll, separator]
         let selectors: [Selector] = [#selector(capture), #selector(record), #selector(captureTranslate), #selector(inputTranslate),
                                      #selector(clipboard), #selector(launcher),
                                      #selector(togglePause), #selector(settings)]
@@ -395,8 +355,6 @@ final class MenuBarController: NSObject {
     @objc private func togglePause() { actions.toggleClipboardPause() }
     @objc private func settings() { actions.settings() }
     @objc private func openHotkeySettings() { actions.hotkeySettings() }
-    @objc private func toggleMenuBarItems() { actions.toggleMenuBarItems(false) }
-    @objc private func toggleAllMenuBarItems() { actions.toggleMenuBarItems(true) }
 }
 
 extension MenuBarController: NSMenuDelegate {

@@ -7,7 +7,7 @@ import SwiftUI
 struct SettingsPageTests {
     @Test func sidebarOrder() {
         #expect(SettingsPage.allCases.map(\.title) == ["通用", "快捷键", "截图", "录屏", "翻译", "剪贴板", "小组件", "AI", "两步验证",
-                                                       "菜单栏", "脚本", "权限"])
+                                                       "脚本", "权限"])
         #expect(Set(SettingsPage.allCases.map(\.icon)).count == SettingsPage.allCases.count)
         #expect(Set(SettingsPage.allCases.map(\.tint)).count == SettingsPage.allCases.count)
     }

@@ -90,3 +90,44 @@ struct LauncherHotkeyDefaultTests {
         #expect(AppSettings(defaults: d).hotkeys[.launcher]?.display == "⌘Space")
     }
 }
+
+/// 去掉某个功能后，存着的快捷键里还会有它的动作名
+@MainActor
+struct RemovedHotkeyActionTests {
+    private func defaults(_ json: String) -> UserDefaults {
+        let name = "knot.hotkeys.tests.\(UUID().uuidString)"
+        let d = UserDefaults(suiteName: name)!
+        d.removePersistentDomain(forName: name)
+        d.set(Data(json.utf8), forKey: "hotkeys")
+        return d
+    }
+
+    /// 只跳过不认识的那个，其他自己设的都留着（整体解码的话会全部变回默认）
+    @Test func unknownActionKeepsTheRest() {
+        let d = defaults(#"["toggleMenuBarItems",{"keyCode":11,"modifiers":4352},"capture",{"keyCode":7,"modifiers":6912},"pickColor",{"keyCode":8,"modifiers":2048}]"#)
+        let s = AppSettings(defaults: d)
+        #expect(s.hotkeys[.capture] == KeyCombo(keyCode: 7, modifiers: 6912))
+        #expect(s.hotkeys[.pickColor] == KeyCombo(keyCode: 8, modifiers: 2048))
+        #expect(s.hotkeys[.record] == AppSettings.defaultHotkeys[.record])
+        #expect(s.hotkeys.count == AppSettings.defaultHotkeys.count + 1)
+    }
+
+    /// 以后再去掉别的动作也一样
+    @Test func anyUnknownNameIsSkipped() {
+        let s = AppSettings(defaults: defaults(#"["capture",{"keyCode":7,"modifiers":6912},"somethingRemoved",{"keyCode":1,"modifiers":256}]"#))
+        #expect(s.hotkeys[.capture] == KeyCombo(keyCode: 7, modifiers: 6912))
+    }
+
+    /// 存回去再读，一个不少
+    @Test func roundTrips() {
+        let d = defaults("[]")
+        let s = AppSettings(defaults: d)
+        s.hotkeys[.pickColor] = KeyCombo(keyCode: 8, modifiers: 2048)
+        #expect(AppSettings(defaults: d).hotkeys == s.hotkeys)
+    }
+
+    /// 数据坏了：用默认的
+    @Test func brokenDataFallsBackToDefaults() {
+        #expect(AppSettings(defaults: defaults(#"{"capture":1"#)).hotkeys[.capture] == AppSettings.defaultHotkeys[.capture])
+    }
+}

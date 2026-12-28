@@ -98,14 +98,6 @@ struct CaptionPieceTests {
     }
 }
 
-struct MenuBarEdgeTests {
-    /// 鼠标顶到屏幕最上沿时 y 等于 maxY，也算在菜单栏里
-    @Test func topEdgeCounts() {
-        let screen = CGRect(x: 0, y: 0, width: 1512, height: 982)
-        #expect(MenuBarHider.isInMenuBar(CGPoint(x: 700, y: 982), screen: screen, thickness: 24))
-    }
-}
-
 struct AnimatedMediaTests {
     private func dir() throws -> URL {
         let d = FileManager.default.temporaryDirectory.appendingPathComponent("knot-anim-\(UUID())")

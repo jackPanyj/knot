@@ -38,7 +38,6 @@ Get the latest `Knot-x.y.z.dmg` from [Releases](https://github.com/jackPanyj/kno
 | **Scripting** | Write a small JavaScript file, like Hammerspoon: give any app a hotkey, place its window on the main display when it opens, or move the current window. See [below](#scripting). |
 | **Keep awake** | Stop your Mac from sleeping or dimming the screen, instead of Amphetamine or `caffeinate`. Pick a duration in the Knot menu (indefinitely, 30 min, 1, 2 or 5 hours) and it turns off on its own; or search `keep awake`, `caffeinate` or `awake` in the launcher and press ↩ to turn it on or off. It ends when Knot quits. |
 | **Pomodoro** | Focus for 25 minutes, break for 5, with a long break after every 4; change the lengths in Settings → General. Search `pomodoro` in the launcher and press ↩ to start or pause, or start it from the Knot menu. While it runs, the menu bar shows a small monochrome icon and the minutes left (like `24'`, with seconds in the last minute), and you get a notification and a sound when time's up. For a card, add Pomodoro under Customize on the widgets page; you can start, pause and skip right on the card. |
-| **Menu bar icons** | Tuck away menu bar icons you rarely use, like Ice or Bartender: icons left of the ‹ divider are hidden, with an optional always-hidden section (Option to show). Show them from the Knot menu, a hotkey or the launcher; they hide again when you click elsewhere or after a delay. If you used Ice, your layout carries over. Off by default; see [below](#menu-bar-icons). |
 
 The interface is available in English and Simplified Chinese and follows the system language. You can change it in Settings → General → Language.
 
@@ -58,7 +57,6 @@ All of them can be changed in Settings → Hotkeys. Knot warns you when another 
 | Clipboard history | ⌥V |
 | Pin clipboard to screen | ⌃⌘V |
 | Hide / show all pins | ⌃⌘H |
-| Show / hide menu bar icons | Not set |
 
 Hotkeys registered with `knot.hotkey` in your script aren't listed here; see [Scripting](#scripting).
 
@@ -90,24 +88,6 @@ Knot generates Google Authenticator-style 6-digit codes locally.
 - Searching `authenticator` or `two factor` finds the **Two-Factor Codes** command, which does the same.
 
 Secret keys stay in this Mac's Keychain; only issuer and account names are in the settings file.
-
-## Menu bar icons
-
-When the menu bar has too many icons, or the notch hides some of them, Knot can tuck away the ones you rarely use, the same way Ice or Bartender does. It is off by default: turn on **Hide rarely used menu bar icons** in Settings → Menu Bar.
-
-**Choosing which icons to hide**:
-1. Choose **Show Hidden Icons** at the top of the Knot menu. A ‹ divider appears to the left of the Knot icon.
-2. Hold ⌘ and drag menu bar icons: icons left of ‹ get hidden, icons to its right stay visible. macOS remembers the positions across restarts. The Knot icon has to stay right of ‹; if they get swapped, Knot moves ‹ back to its left before hiding (and at the next launch), so it never hides itself.
-3. For a deeper level, turn on **Always-hidden section**. A smaller ‹ appears; icons left of it only show up when you hold ⌥ while showing.
-
-**Showing and hiding**:
-- Show: **Show Hidden Icons** in the Knot menu (hold ⌥ for **Show All Hidden Icons**, which includes the always-hidden section), a hotkey (Settings → Hotkeys, unassigned by default), or search the launcher for `menu bar`, `hide icons` or `ice`.
-- Hide: click ‹, or press the hotkey again.
-- Auto-rehide, three choices: when you click outside the menu bar (default), after the pointer has been away from the menu bar for a while, or never.
-
-**Coming from Ice**: the first time you turn it on, if Ice was used on this Mac, Knot reuses Ice's layout (icons Ice hid stay hidden, and the Knot icon takes the Ice icon's place) and its auto-rehide settings. Running both at once makes them fight over the menu bar, so quit Ice first.
-
-It works like Ice: hiding stretches the ‹ divider so wide that the icons to its left are pushed off screen. It only uses public APIs and needs no extra permissions.
 
 ## Scripting
 
@@ -240,5 +220,3 @@ Data locations: settings in `~/Library/Preferences/com.jack.knot.plist`; clipboa
 ## License
 
 Knot is free software under the [GNU General Public License v3.0](LICENSE). You may use, modify and redistribute it; distributed modified versions must also be released under GPL-3.0 with source code.
-
-Menu bar icon hiding is based on [Ice](https://github.com/jordanbaird/Ice) by Jordan Baird (GPL-3.0).

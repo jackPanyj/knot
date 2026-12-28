@@ -109,16 +109,10 @@ final class AppSettings: ObservableObject {
     /// 手动指定的目标语言（BCP-47，如 "en"），nil 表示自动
     @Published var targetLanguageOverride: String? { didSet { defaults.set(targetLanguageOverride, forKey: "targetLanguageOverride") } }
     @Published var launchAtLogin: Bool { didSet { defaults.set(launchAtLogin, forKey: "launchAtLogin") } }
-    /// 收起菜单栏图标（分隔符左边的图标收起来，默认关）
-    @Published var menuBarHiding: Bool { didSet { defaults.set(menuBarHiding, forKey: "menuBarHiding") } }
-    /// 常隐藏区：再往左一个分隔符，按住 ⌥ 才放出来
-    @Published var menuBarAlwaysHidden: Bool { didSet { defaults.set(menuBarAlwaysHidden, forKey: "menuBarAlwaysHidden") } }
-    @Published var menuBarRehide: MenuBarRehide { didSet { defaults.set(menuBarRehide.rawValue, forKey: "menuBarRehide") } }
-    @Published var menuBarRehideSeconds: Int { didSet { defaults.set(menuBarRehideSeconds, forKey: "menuBarRehideSeconds") } }
 
     init(defaults: UserDefaults, timeZone: TimeZone = .current) {
         self.defaults = defaults
-        let decoded: [HotkeyAction: KeyCombo]? = Self.load(defaults, "hotkeys")
+        let decoded = Self.loadHotkeys(defaults)
         var h = Self.defaultHotkeys.merging(decoded ?? [:]) { _, stored in stored }
         // 启动器默认从 ⌘Space 改成 ⌥Space 之前就在用的人：没改过快捷键的保留 ⌘Space，并存下来
         // 新用户第一次启动时记下来，免得以后有了使用记录被当成老用户
@@ -180,10 +174,6 @@ final class AppSettings: ObservableObject {
         quickAIModel = quick
         targetLanguageOverride = defaults.string(forKey: "targetLanguageOverride")
         launchAtLogin = defaults.object(forKey: "launchAtLogin") as? Bool ?? true
-        menuBarHiding = defaults.bool(forKey: "menuBarHiding")
-        menuBarAlwaysHidden = defaults.bool(forKey: "menuBarAlwaysHidden")
-        menuBarRehide = MenuBarRehide(rawValue: defaults.string(forKey: "menuBarRehide") ?? "") ?? .smart
-        menuBarRehideSeconds = defaults.object(forKey: "menuBarRehideSeconds") as? Int ?? 15
         // 迁移结果落盘（didSet 在 init 里不触发）
         save(translationServices, "translationServices")
         save(aiProviders, "aiProviders")
@@ -235,6 +225,25 @@ final class AppSettings: ObservableObject {
 
     private func save<T: Encodable>(_ value: T, _ key: String) {
         defaults.set(try? JSONEncoder().encode(value), forKey: key)
+    }
+
+    /// 快捷键存成 [动作, 组合, 动作, 组合…]（键是枚举的字典，JSONEncoder 就这么写）。
+    /// 逐条读，跳过不认识的动作：去掉一个功能后整份解码会失败，用户自己设的快捷键就全变回默认了
+    private static func loadHotkeys(_ defaults: UserDefaults) -> [HotkeyAction: KeyCombo]? {
+        enum Entry: Decodable {
+            case name(String), combo(KeyCombo)
+            init(from decoder: Decoder) throws {
+                let c = try decoder.singleValueContainer()
+                if let s = try? c.decode(String.self) { self = .name(s) } else { self = .combo(try c.decode(KeyCombo.self)) }
+            }
+        }
+        guard let list: [Entry] = load(defaults, "hotkeys") else { return nil }
+        var result: [HotkeyAction: KeyCombo] = [:]
+        for i in stride(from: 0, to: list.count - 1, by: 2) {
+            guard case .name(let name) = list[i], case .combo(let combo) = list[i + 1] else { return nil }
+            if let action = HotkeyAction(rawValue: name) { result[action] = combo }
+        }
+        return result
     }
 
     private static func load<T: Decodable>(_ defaults: UserDefaults, _ key: String) -> T? {

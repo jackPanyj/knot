@@ -35,9 +35,6 @@ enum ToolCommands {
     static let twoFactor = ToolCommand(id: "twoFactor", title: String(localized: "两步验证码"), subtitle: String(localized: "输入 2fa 列出全部，2fa 加空格再输入名字筛选"), icon: "lock.rotation",
                                        aliases: ["两步验证", "验证码", "动态码", "谷歌验证器", "two factor", "authenticator", "2fa", "otp"])
 
-    static let menuBarItems = ToolCommand(id: "toggleMenuBarItems", title: String(localized: "显示 / 收起菜单栏图标"), subtitle: String(localized: "把不常用的菜单栏图标收起来，类似 Ice、Bartender"), icon: "menubar.rectangle",
-                                          aliases: ["隐藏图标", "隐藏菜单栏图标", "菜单栏图标", "menu bar", "menubar", "hide icons", "ice", "bartender"])
-
     static let keepAwake = ToolCommand(id: "keepAwake", title: String(localized: "保持唤醒"), subtitle: String(localized: "不让 Mac 休眠、熄屏；开着时再选一次就关"), icon: "cup.and.saucer",
                                        aliases: ["防休眠", "不休眠", "不锁屏", "防止休眠", "咖啡因", "caffeinate", "awake", "keep awake", "amphetamine", "no sleep"])
 
@@ -64,5 +61,5 @@ enum ToolCommands {
     /// 这些命令打开的是 Knot 设置窗口（两步验证码没有账号时也是去设置页）
     static let opensSettingsWindow: Set<String> = [settings.id, twoFactor.id]
 
-    static let all = [capture, record, captureTranslate, pickColor, scanQR, inputTranslate, clipboard, twoFactor, meetingCaptions, convert, keepAwake, pomodoro, kill, menuBarItems, settings]
+    static let all = [capture, record, captureTranslate, pickColor, scanQR, inputTranslate, clipboard, twoFactor, meetingCaptions, convert, keepAwake, pomodoro, kill, settings]
 }

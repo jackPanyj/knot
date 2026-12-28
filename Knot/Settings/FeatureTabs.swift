@@ -79,16 +79,6 @@ struct RecordTab: View {
     }
 }
 
-/// 设置 → 菜单栏
-struct MenuBarTab: View {
-    @ObservedObject var settings: AppSettings
-
-    var body: some View {
-        Form { MenuBarHidingSection(settings: settings) }
-            .formStyle(.grouped)
-    }
-}
-
 /// 设置 → 脚本：init.js
 struct ScriptTab: View {
     @ObservedObject var settings: AppSettings

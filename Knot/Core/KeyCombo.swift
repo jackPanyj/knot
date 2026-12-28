@@ -91,7 +91,7 @@ extension KeyCombo {
 
 /// 需要全局快捷键的功能
 enum HotkeyAction: String, CaseIterable, Codable, Sendable {
-    case capture, record, pickColor, selectionTranslate, captureTranslate, inputTranslate, clipboard, launcher, pinClipboard, togglePins, toggleMenuBarItems
+    case capture, record, pickColor, selectionTranslate, captureTranslate, inputTranslate, clipboard, launcher, pinClipboard, togglePins
 
     var title: String {
         switch self {
@@ -105,7 +105,6 @@ enum HotkeyAction: String, CaseIterable, Codable, Sendable {
         case .launcher: String(localized: "启动器")
         case .pinClipboard: String(localized: "剪贴板贴到屏幕")
         case .togglePins: String(localized: "隐藏 / 显示全部钉图")
-        case .toggleMenuBarItems: String(localized: "显示 / 收起菜单栏图标")
         }
     }
 }

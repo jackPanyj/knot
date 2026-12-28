@@ -13,7 +13,7 @@ final class SettingsStatus: ObservableObject {
 }
 
 enum SettingsPage: String, CaseIterable, Identifiable {
-    case general, hotkeys, capture, record, translation, clipboard, widgets, ai, twoFactor, menuBar, script, permissions
+    case general, hotkeys, capture, record, translation, clipboard, widgets, ai, twoFactor, script, permissions
     var id: String { rawValue }
 
     var title: String {
@@ -22,7 +22,6 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .hotkeys: String(localized: "快捷键")
         case .capture: String(localized: "截图")
         case .record: String(localized: "录屏")
-        case .menuBar: String(localized: "菜单栏")
         case .script: String(localized: "脚本")
         case .widgets: String(localized: "小组件")
         case .ai: "AI"
@@ -39,7 +38,6 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .hotkeys: "keyboard"
         case .capture: "camera.viewfinder"
         case .record: "record.circle"
-        case .menuBar: "menubar.rectangle"
         case .script: "chevron.left.forwardslash.chevron.right"
         case .widgets: "square.grid.2x2"
         case .ai: "sparkles"
@@ -56,7 +54,6 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .hotkeys: .blue
         case .capture: .cyan
         case .record: .red
-        case .menuBar: .brown
         case .script: .pink
         case .widgets: .indigo
         case .ai: .orange
@@ -95,7 +92,6 @@ struct SettingsRoot: View {
                 case .hotkeys: HotkeysTab(settings: settings, status: status)
                 case .capture: CaptureTab(settings: settings)
                 case .record: RecordTab(settings: settings)
-                case .menuBar: MenuBarTab(settings: settings)
                 case .script: ScriptTab(settings: settings, status: status)
                 case .widgets: WidgetsSettingsPage(settings: settings, store: widgetStore)
                 case .ai: AISettingsPage(settings: settings)
@@ -158,7 +154,7 @@ final class SettingsWindowController {
             // Knot 不是前台 App 时（启动器是不激活的浮窗）激活请求可能被系统拒绝；先强制放到最前
             w.orderFrontRegardless()
         }
-        // 菜单栏 App（accessory）的窗口常被系统排到正在用的 App 后面；打开设置期间临时当普通 App（Ice、Raycast 等也这么做）
+        // 菜单栏 App（accessory）的窗口常被系统排到正在用的 App 后面；打开设置期间临时当普通 App（Raycast 等也这么做）
         NSApp.setActivationPolicy(.regular)
         NSApp.activate()
         window?.makeKeyAndOrderFront(nil)

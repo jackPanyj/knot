@@ -162,10 +162,4 @@ struct SmallWindowFixTests {
         r.fetched = now.addingTimeInterval(-3600)
         #expect(!r.isStale(now: now))
     }
-
-    @Test func notchMenuBarHeight() {
-        let f = CGRect(x: 0, y: 0, width: 1512, height: 982)
-        #expect(MenuBarHider.menuBarHeight(frame: f, visible: CGRect(x: 0, y: 0, width: 1512, height: 944), safeTop: 32, thickness: 24) == 38)
-        #expect(MenuBarHider.menuBarHeight(frame: f, visible: f, safeTop: 32, thickness: 24) == 32)
-    }
 }
