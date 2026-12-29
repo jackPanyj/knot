@@ -3,6 +3,15 @@ import Translation
 
 /// 系统自带翻译：离线、免费；语言包要先在系统设置里下载
 struct AppleTranslationEngine: TranslationEngine {
+    /// 实时字幕用：英译中换成系统的高质量模式
+    var forCaptions = false
+
+    /// 高质量模式（macOS 26.4，靠 Apple 智能的模型，没有时系统自己退回普通模式）英译中更顺，一句约 0.35 秒。
+    /// 中译英不用：会把网络用语直译，「做牛马」翻成 cow or horse
+    static func prefersHighFidelity(from: Locale.Language, to: Locale.Language) -> Bool {
+        from.languageCode == .english && to.languageCode == .chinese
+    }
+
     /// 直接调用系统翻译的接口 macOS 26 才有
     static var isAvailable: Bool {
         if #available(macOS 26, *) { return true }
@@ -21,7 +30,12 @@ struct AppleTranslationEngine: TranslationEngine {
                 throw TranslationError.languagePackNotInstalled("\(source.minimalIdentifier) → \(to.minimalIdentifier)")
             default: throw TranslationError.unsupportedLanguage
             }
-            let session = TranslationSession(installedSource: source, target: to)
+            let session: TranslationSession
+            if #available(macOS 26.4, *), forCaptions, Self.prefersHighFidelity(from: source, to: to) {
+                session = TranslationSession(installedSource: source, target: to, preferredStrategy: .highFidelity)
+            } else {
+                session = TranslationSession(installedSource: source, target: to)
+            }
             return Self.normalize(try await session.translate(text).targetText, to: to)
         }
     }

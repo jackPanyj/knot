@@ -1085,6 +1085,38 @@
         }
       }
     },
+    "AI 改错字": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fix words with AI"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 改错字"
+          }
+        }
+      }
+    },
+    "AI 改错字和翻译": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fix and translate with AI"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI 改错字和翻译"
+          }
+        }
+      }
+    },
     "AI 服务": {
       "localizations": {
         "en": {
@@ -7405,6 +7437,22 @@
         }
       }
     },
+    "改错字 %lld%%": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fixing words %lld%%"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "改错字 %lld%%"
+          }
+        }
+      }
+    },
     "放不下，不显示": {
       "localizations": {
         "en": {
@@ -7433,6 +7481,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "放假"
+          }
+        }
+      }
+    },
+    "效果更好，会慢一些": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Better results, a bit slower"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "效果更好，会慢一些"
           }
         }
       }

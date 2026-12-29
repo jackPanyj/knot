@@ -2,7 +2,7 @@ import AVFoundation
 import Speech
 import Translation
 
-/// 视频转字幕：读出声音 → 系统离线识别（每个字带时间）→ 断句 → 系统翻译 → 原文件旁边写一个 .srt
+/// 视频转字幕：读出声音 → 系统离线识别（每个字带时间）→ 断句 →（有 Apple 智能的话 AI 改错字）→ 翻译 → 原文件旁边写一个 .srt
 @available(macOS 26, *)
 enum SubtitleMaker {
     /// 识别模型和（要译文的话）翻译语言包都装好了没有
@@ -24,9 +24,23 @@ enum SubtitleMaker {
         let tokens = try await recognize(url, locale: d.speechLocale) { progress(.recognizing($0)) }
         var cues = Subtitles.cues(from: tokens, chinese: d == .zhToEn)
         guard !cues.isEmpty else { throw Subtitles.Failure.noSpeech }
+        let ai = options.ai && SubtitleAI.isAvailable, title = SubtitleAI.title(of: url)
+        if ai {
+            let fixed = await SubtitleAI.correct(cues.map(\.text), title: title, chinese: d == .zhToEn, ask: SubtitleAI.askModel) { progress(.correcting($0)) }
+            for i in cues.indices { cues[i].text = fixed[i] }
+        }
         if options.content != .original {
-            let translated = try await AppleTranslationEngine.translateAll(cues.map(\.text), from: d.source, to: d.target) { progress(.translating($0)) }
-            for i in cues.indices { cues[i].translated = translated[i] }
+            if ai {
+                let translated = await SubtitleAI.translate(cues.map(\.text), title: title, toChinese: d == .enToZh, ask: SubtitleAI.askModel) { progress(.translating($0)) }
+                for i in cues.indices { cues[i].translated = translated[i] }
+            }
+            // 没用 AI，或者 AI 漏了的那几句：系统翻译
+            let missing = cues.indices.filter { cues[$0].translated == nil }
+            if !missing.isEmpty {
+                let translated = try await AppleTranslationEngine.translateAll(missing.map { cues[$0].text }, from: d.source, to: d.target) { if !ai { progress(.translating($0)) } }
+                for (i, t) in zip(missing, translated) { cues[i].translated = t }
+                if ai { knotLog("subtitle ai: \(missing.count)/\(cues.count) lines fell back to system translation") }
+            }
         }
         let out = MediaConverter.outputURL(for: url, ext: "srt")
         do { try Subtitles.srt(cues, content: options.content).write(to: out, atomically: true, encoding: .utf8) } catch {

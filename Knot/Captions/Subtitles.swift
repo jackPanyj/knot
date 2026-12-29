@@ -33,6 +33,8 @@ enum Subtitles {
         /// 视频里说的是哪种语言（中译英 = 说中文）
         var direction: CaptionDirection
         var content: Content = .both
+        /// 用系统的 AI 模型改错字、翻译；没有 Apple 智能的电脑上不起作用
+        var ai = true
 
         /// 中文系统默认视频里说中文，其他默认说英文
         static func standard(preferred: [String] = Locale.preferredLanguages) -> Options {
@@ -53,11 +55,12 @@ enum Subtitles {
 
     /// 做到哪一步了（0～1）
     enum Step: Equatable, Sendable {
-        case preparing, recognizing(Double), translating(Double)
+        case preparing, recognizing(Double), correcting(Double), translating(Double)
         var text: String {
             switch self {
             case .preparing: String(localized: "正在准备语音识别…")
             case .recognizing(let p): String(localized: "识别中 \(Int(p * 100))%")
+            case .correcting(let p): String(localized: "改错字 \(Int(p * 100))%")
             case .translating(let p): String(localized: "翻译中 \(Int(p * 100))%")
             }
         }

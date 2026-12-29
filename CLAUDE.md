@@ -19,7 +19,7 @@ macOS 原生菜单栏工具：启动器 + 小组件、截图、录屏、翻译�
 | `Knot/TwoFactor` | TOTP、二维码识别、谷歌验证器导入 |
 | `Knot/Settings` | 设置窗口各页 |
 | `Knot/OCR` | 文字识别 |
-| `Knot/Convert` | 格式转换：图片（ImageIO）、视频转 MP4 / 压缩 / GIF（AVFoundation），读访达选中的文件；视频转字幕的入口也在这里（识别和断句在 `Knot/Captions/SubtitleMaker.swift`、`Subtitles.swift`） |
+| `Knot/Convert` | 格式转换：图片（ImageIO）、视频转 MP4 / 压缩 / GIF（AVFoundation），读访达选中的文件；视频转字幕的入口也在这里（识别和断句在 `Knot/Captions/SubtitleMaker.swift`、`Subtitles.swift`，AI 改错字和翻译在 `SubtitleAI.swift`） |
 | `Knot/CLI` | 命令行 `knot`（同一个可执行文件带命令参数时不开界面）、`knot://` 网址、安装命令行脚本和 AI 技能（`skill/SKILL.md`） |
 | `Knot/Pomodoro` | 番茄钟：计时（专注、短 / 长休息，今天完成几个）、小组件卡、到点通知 |
 | `Knot/Captions` | 双语字幕：抓系统声音、离线语音识别（macOS 26 的 SpeechTranscriber）、停顿处断句、说完一句再系统翻译、底部字幕条 |
@@ -81,6 +81,7 @@ Knot 整天开着，内存用完要能降回来。参考值：Debug 版刚启动
 - **往剪贴板放图只放 PNG，别放 TIFF**：TIFF 没压缩，放进去后一直占着 Knot 的内存，还会累加（一张 4K 截图 32 MB），而且 `heap` 里看不到（不在 malloc 里）。别的 App 要 TIFF 时系统会自己从 PNG 转，尺寸也对。
 - **双语字幕的识别**：`SpeechTranscriber` 不认 `AnalysisContext.contextualStrings`（专业词提示只对 `DictationTranscriber` 有效，苹果论坛确认过），加词表没用。中文模型听英文能出字但拼错多，英文模型听中文是乱码，所以方向要用户选。识别器自己要等明显停顿才定句，连着说就一直攒，靠 `CutPolicy` 在停顿处调 `finalize(through:)` 主动断句；`.fastResults` 加 `prepareToAnalyze` 让第一个词约 1 秒出来。
 - **视频转字幕的断句**：`SpeechTranscriber` 开 `.audioTimeRange` 后中文每个字都带起止时间，但几乎不给标点；停顿算在后一个字的时长里（正常约 0.18 秒，停顿处 0.6 秒以上），所以断句看「这个字比平时长多少」，不能只看两个字之间的空隙。声音按需一块块喂（`AudioFeed`），51 分钟的录音识别加翻译约 1 分钟，内存几乎不涨。
+- **苹果自带的 AI 模型（FoundationModels）**：改错字很靠标题，不给标题几乎改不出来，标题带着「上传版」「加长版」也会失灵，所以先把这类词去掉（`SubtitleAI.title`）。模型会丢字、换说法、在句尾加空格，改动只认同音字，译文语言不对就退回系统翻译。一批 20 行，每行改错约 0.15 秒、翻译约 0.2～0.6 秒；模型跑在系统进程里，不占 Knot 的内存。系统翻译的 `.highFidelity` 只给英译中用：中译英会把网络用语直译；模型没就绪时它自己退回普通模式，译文一字不差，别当成没生效的 bug。
 - **格式转换压视频别用导出预设**：`AVAssetExportSession` 的预设对录屏几乎压不动（实测 HEVC 只小 25%，「原画质」和「1080p」对 H.264 文件是原样拷贝）。压缩改成 `AVAssetReader` + `AVAssetWriter`，硬件 HEVC 用 `AVVideoQualityKey` 0.5 按质量编码（同 Clop 的 `hevc_videotoolbox -q:v`），录屏小八成、文字看不出差别；本来就压得很狠的视频会变大，所以没变小就丢掉结果。写文件中途删掉的话还要删同目录下的「名字.sb-xxxx」临时副本。
 - **命令行 `knot` 和 App 是同一个可执行文件**：`main.swift` 里第一个参数不是 `-` 开头（或环境变量 `KNOT_CLI=1`）就走 `KnotCLI`，跑完 `exit`，不建 NSApplication；系统启动 App 只会带 `-NSxxx` 这类参数。装到 PATH 的是一个 `exec` 完整路径的小脚本，不是软链接：软链接启动时 `Bundle.main` 认不出 App，读不到资源和设置。命令行里别调界面类型的方法（SwiftUI View 默认在主线程上）。
 - **经 claude 命令行调 AI 很慢**：haiku 做「按上下文改错字」这类活会先思考上千个 token，`--effort low`、提示里要求直接答都压不下来，一批 6～13 秒，所以双语字幕没做 AI 纠错。

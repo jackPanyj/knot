@@ -35,6 +35,8 @@ final class ConvertModel: ObservableObject {
     /// 测试用：压缩至少要省下的比例
     var minimumSaving = MediaConverter.defaultMinimumSaving
     @Published var subtitles = Subtitles.Options.standard()
+    /// 这台电脑能不能用系统的 AI 模型：能用才显示开关
+    @Published var aiAvailable = SubtitleAI.isAvailable
     /// 要译文、但系统翻译的语言包还没下载：窗口上给下载按钮
     @Published private(set) var needsLanguagePack = false
     typealias SubtitleRun = @Sendable (URL, Subtitles.Options, @escaping @Sendable (Subtitles.Step) -> Void) async throws -> (url: URL, count: Int)
@@ -104,7 +106,10 @@ final class ConvertModel: ObservableObject {
         defer { running = false }
         if !pending { for i in items.indices { items[i].state = .waiting; items[i].output = nil; items[i].outputSize = nil; items[i].note = nil } }
         let image = MediaConverter.ImageOptions(format: imageFormat, quality: quality, maxEdge: maxEdge)
-        let target = videoTarget, gif = gif, saving = minimumSaving, subtitles = subtitles, makeSubtitles = makeSubtitles
+        let target = videoTarget, gif = gif, saving = minimumSaving, makeSubtitles = makeSubtitles
+        var subtitles = subtitles
+        subtitles.ai = subtitles.ai && aiAvailable
+        let subtitleOptions = subtitles
         needsLanguagePack = false
         // 按 id 找，不按下标：转换中可以把还在排队的移出列表
         for item in items where item.state == .waiting {
@@ -112,7 +117,7 @@ final class ConvertModel: ObservableObject {
             do {
                 if item.kind == .video, target == .subtitles {
                     let id = item.id
-                    let r = try await makeSubtitles(item.url, subtitles) { step in
+                    let r = try await makeSubtitles(item.url, subtitleOptions) { step in
                         Task { @MainActor [weak self] in self?.update(id) { if $0.state == .working { $0.progress = step.text } } }
                     }
                     update(id) { $0.output = r.url; $0.note = String(localized: "共 \(r.count) 句字幕"); $0.state = .done }
@@ -152,6 +157,7 @@ final class ConvertPanel {
     private var changes: AnyCancellable?
 
     func show(files: [URL]) {
+        if !model.running { model.aiAvailable = SubtitleAI.isAvailable }   // 可能刚打开 Apple 智能、模型刚下好
         if !model.running, !files.isEmpty {
             model.clear()
             model.add(files)
@@ -373,6 +379,15 @@ struct ConvertView: View {
                             ForEach(Subtitles.Content.allCases) { Text($0.title).tag($0) }
                         }
                         .labelsHidden().fixedSize()
+                    }
+                    if model.aiAvailable {
+                        optionRow("") {
+                            Toggle(isOn: $model.subtitles.ai) {
+                                Text(model.subtitles.content == .original ? "AI 改错字" : "AI 改错字和翻译").font(.system(size: 12))
+                            }
+                            .toggleStyle(.checkbox)
+                            Text("效果更好，会慢一些").font(.system(size: 11.5)).foregroundStyle(.secondary)
+                        }
                     }
                     if model.needsLanguagePack {
                         optionRow("") {

@@ -9,9 +9,11 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 ### 新功能 · New
 
 - 格式转换可以给视频出字幕文件（SRT）：听出视频里说的中文或英文，按停顿断句、带好时间，可选中英双语、只要原文或只要译文，存在视频旁边，双击就能看，也能直接拖进剪辑软件。识别和翻译都在本机完成，不联网；需要 macOS 26 · Convert can now make a subtitle file (SRT) from a video: it transcribes spoken Chinese or English, splits lines at pauses with accurate timing, and saves Chinese + English, the original only, or the translation only next to the video. Double-click to read it, or drop it into your editor. Transcription and translation run on your Mac, offline; needs macOS 26
+- 出字幕文件时可以用系统自带的 AI 改听错的字、翻译得更自然，会参考文件名里的写法；在本机运行，不联网，长视频会慢一些。需要打开 Apple 智能，不想用可以取消勾选 · Subtitle files can use the Mac's built-in AI to fix misheard words and translate more naturally, taking hints from the file name. It runs on your Mac, offline, and takes longer on long videos. Needs Apple Intelligence; untick it to turn it off
 
 ### 改进 · Improved
 
+- 双语字幕英译中更通顺：打开了 Apple 智能的 Mac（macOS 26.4 以上）会用系统的高质量翻译 · Live captions translate English to Chinese more naturally on Macs with Apple Intelligence (macOS 26.4 or later), using the system's high-quality translation
 - 去掉收起菜单栏图标：macOS 27 改了菜单栏，这个做法失效了。放不下的图标系统会自己收进 `«`，不想看到的可以在 系统设置 → 菜单栏 里关掉 · Removed hiding menu bar icons: macOS 27 changed how the menu bar works and it no longer had any effect. macOS now tucks icons that don't fit behind `«`, and you can turn off ones you don't want in System Settings → Menu Bar
 - 去掉「把 Caps Lock 当 Hyper 键」：在 macOS 27 上关掉后 Caps Lock 还原不了。以前开过的，更新后会自动还原；脚本里的 `"hyper"` 照常能用，想用 Caps Lock 触发可以装 Karabiner · Removed "Use Caps Lock as a Hyper key": on macOS 27, turning it off didn't give Caps Lock back. If you had it on, updating restores Caps Lock; `"hyper"` in scripts still works, and Karabiner can map Caps Lock to it
 

@@ -128,7 +128,7 @@ final class MeetingCaptions {
 private final class CaptionsSession {
     private let model: CaptionsModel
     private let direction: CaptionDirection
-    private let translator = AppleTranslationEngine()
+    private let translator = AppleTranslationEngine(forCaptions: true)
     private var transcribers: [CaptionsModel.Speaker: LiveTranscriber] = [:]
     private var tap: SystemAudioTap?
     /// 「正在准备」时就被关掉：后面的步骤不再继续，不然关掉以后才开始录系统声音

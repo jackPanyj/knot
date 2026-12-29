@@ -151,7 +151,7 @@ struct SubtitleMakerTests {
     func makesBilingualSRT() async throws {
         guard #available(macOS 26, *) else { return }
         let src = try speech("Hello everyone, welcome back to the channel. Today I want to show you three small tools.")
-        let r = try await SubtitleMaker.make(src, options: .init(direction: .enToZh, content: .both)) { _ in }
+        let r = try await SubtitleMaker.make(src, options: .init(direction: .enToZh, content: .both, ai: false)) { _ in }
         #expect(r.url.lastPathComponent == "talk.srt")
         let text = try String(contentsOf: r.url, encoding: .utf8)
         #expect(text.contains("welcome back to the channel"))
@@ -215,6 +215,26 @@ struct SubtitleConvertModelTests {
         await m.run()
         #expect(!m.needsLanguagePack)
     }
+
+    /// 有苹果智能才给「AI 改错和翻译」，默认开；没有的电脑照旧
+    @Test func aiSwitch() async throws {
+        let m = ConvertModel()
+        m.add([URL(fileURLWithPath: "/a/1.mov")])
+        m.videoTarget = .subtitles
+        #expect(m.subtitles.ai)
+        let got = Box()
+        m.makeSubtitles = { url, o, _ in await got.set(o.ai); return (url, 1) }
+        m.aiAvailable = false
+        await m.run()
+        #expect(await got.value == false)
+        m.aiAvailable = true
+        await m.run()
+        #expect(await got.value == true)
+        m.subtitles.ai = false
+        await m.run()
+        #expect(await got.value == false)
+    }
+    private actor Box { var value: Bool?; func set(_ v: Bool) { value = v } }
 
     /// 没装播放器的 Mac 不认识 .srt，双击打不开；Knot 声明它是纯文本，系统就会用文本编辑打开，按空格也能预览
     @Test func srtOpensAsText() throws {
