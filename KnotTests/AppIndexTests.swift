@@ -8,8 +8,8 @@ struct AppIndexTests {
         #expect(apps.count > 20)
         #expect(apps.contains { $0.bundleID == "com.apple.finder" })
         #expect(apps.contains { $0.bundleID == "com.apple.Safari" })
-        // 不重复
-        let ids = apps.compactMap(\.bundleID)
+        // 不重复；同一个 App 装了两个版本（名字不同，比如 Xcode 和 Xcode-26）都留着
+        let ids = apps.compactMap { a in a.bundleID.map { $0 + "|" + a.name } }
         #expect(Set(ids).count == ids.count)
         // 系统设置能用英文文件名搜到
         let settings = apps.first { $0.bundleID == "com.apple.systempreferences" }
