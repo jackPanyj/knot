@@ -104,6 +104,8 @@ final class AppSettings: ObservableObject {
     }
     /// 录屏时在点击处画圈
     @Published var recordShowClicks: Bool { didSet { defaults.set(recordShowClicks, forKey: "recordShowClicks") } }
+    /// 允许 `knot capture --full`、`knot record --full` 不用人点就截、录整个屏幕。默认关
+    @Published var allowCLICapture: Bool { didSet { defaults.set(allowCLICapture, forKey: "allowCLICapture") } }
     /// 录屏前倒计时秒数，0 = 不倒计时
     @Published var recordCountdown: Int { didSet { defaults.set(recordCountdown, forKey: "recordCountdown") } }
     /// 手动指定的目标语言（BCP-47，如 "en"），nil 表示自动
@@ -158,6 +160,7 @@ final class AppSettings: ObservableObject {
         recordMicrophone = defaults.bool(forKey: "recordMicrophone")
         recordCountdown = defaults.object(forKey: "recordCountdown") as? Int ?? 3
         recordShowClicks = defaults.object(forKey: "recordShowClicks") as? Bool ?? true
+        allowCLICapture = defaults.bool(forKey: "allowCLICapture")
         recordDownscale = defaults.object(forKey: "recordDownscale") as? Bool ?? true
         widgetLayout = defaults.stringArray(forKey: "widgetLayout")
         knownPlugins = defaults.stringArray(forKey: "knownPlugins") ?? []

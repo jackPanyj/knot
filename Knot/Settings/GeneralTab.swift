@@ -50,9 +50,13 @@ struct GeneralTab: View {
                         Button(skillInstalled ? String(localized: "更新") : String(localized: "装到 Claude Code")) { installSkill() }
                     }
                 }
+                Toggle("允许命令行截屏和录屏", isOn: $settings.allowCLICapture)
             } footer: {
-                Text("在终端里用 knot compress、knot gif、knot ocr 等命令压缩视频、转格式、识别文字，输入 knot help 看全部。装了 AI 技能后，可以直接让 Claude Code 帮你调用。")
-                    .font(.footnote).foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("在终端里用 knot compress、knot gif、knot ocr 等命令压缩视频、转格式、识别文字，输入 knot help 看全部。装了 AI 技能后，可以直接让 Claude Code 帮你调用。")
+                    Text("允许命令行截屏和录屏：knot capture --full、knot record --full 不用你点就能截、录整个屏幕，适合远程操作和 AI。打开后，这台 Mac 上能运行命令的程序都能这样做。")
+                }
+                .font(.footnote).foregroundStyle(.secondary)
             }
         }
         .formStyle(.grouped)

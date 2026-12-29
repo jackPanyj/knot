@@ -173,12 +173,16 @@ knot ocr                                  # 不给图片：识别剪贴板里的
 knot info 录屏.mov                         # 看图片、视频的尺寸、时长、帧率、编码、大小
 knot notify "任务跑完了" --title "Claude Code"   # 发一条系统通知
 knot capture                              # 让正在运行的 Knot 截图（还有 record、color、captions、launcher）
+knot capture --full -o 屏幕.png             # 不用框选，直接截整个主屏幕
+knot record --full --duration 10 -o 屏幕.mp4   # 直接录整个主屏幕 10 秒，不录声音
 knot help                                 # 全部命令和选项
 ```
 
 **AI 技能**：设置里点「装到 Claude Code」（或运行 `knot skill install`），会把 [`skill/SKILL.md`](skill/SKILL.md) 装到 `~/.claude/skills/knot`，之后可以直接对 Claude Code 说「把这个录屏压一下」「识别这张图里的字」「把这个链接做成二维码」。其他 AI 工具也可以读这份说明。
 
 截图、录屏等动作也能用网址触发：`open "knot://capture"`（还有 `record`、`pick-color`、`capture-translate`、`translate`、`launcher`、`captions`、`scan-qr`、`convert?file=<路径>`）。两步验证码和剪贴板历史不对外开放。
+
+`capture --full` 和 `record --full` 不需要有人在屏幕前，所以默认关闭，要在 设置 → 通用 打开「允许命令行截屏和录屏」。打开后，这台 Mac 上能运行命令的程序都可以用。屏幕要亮着并已解锁；网页里的链接触发不了它们。
 
 ## 反馈问题
 

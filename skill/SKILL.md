@@ -23,6 +23,8 @@ knot qr <text> [-o <path>] [--size <px>] [--json]
 knot scan <images…> | --clipboard [--json]
 knot notify <message> [--title <title>]
 knot capture | record | color | captions | launcher | scan
+knot capture --full [-o <path>] [--json]
+knot record --full --duration <seconds> [-o <path>] [--json]
 ```
 
 - `knot compress`
@@ -43,6 +45,11 @@ knot capture | record | color | captions | launcher | scan
   - `color` puts the picked value on the clipboard, not on stdout: the command returns right away, before the user has clicked. Read it with `pbpaste` after the user says they picked one. If they picked several (⌥-click), there is one value per line.
   - `capture`, `record`, `color` and `scan` freeze the screen until the user finishes or presses Esc. Running them again does not cancel.
   - `captions` and `launcher` toggle: run them again to close.
+- `knot capture --full` and `knot record --full --duration <1-3600>` need nobody at the screen: they capture or record the whole main screen (the one with the menu bar) and print the output path. Use these over SSH, in scripts, or when you need to look at the screen yourself.
+  - The result goes to `-o` (a file, replaced if it exists, or a folder), or the current folder. Recordings have no sound; the command returns when the recording is done.
+  - Off by default. If it fails saying it isn't allowed, ask the user to turn on "Let the command line capture and record the screen" in Knot → Settings → General; don't change that setting yourself.
+  - The screen must be awake and unlocked. If it is only off, wake it first: `caffeinate -u -t 5 &`, then wait 2 seconds. If it is locked, ask the user to unlock it.
+  - The image shows everything on screen, so only take one when the task needs it, and delete it when done.
 
 ## JSON output
 
@@ -57,6 +64,8 @@ knot capture | record | color | captions | launcher | scan
 `knot qr --json` prints a single object instead: `{"output": "/path/qr.png", "text": "…", "size": 512}`.
 
 Exit codes: `0` success (skipped counts as success), `1` some files failed, `2` usage error.
+
+`knot capture --full --json` and `knot record --full --json` print a single object: `{"status": "done", "output": "/path/screen.png"}`, or `{"status": "failed", "message": "…"}` with exit code 1.
 
 ## Examples
 

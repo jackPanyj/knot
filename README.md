@@ -173,12 +173,16 @@ knot ocr                                  # with no image: read the text in the 
 knot info recording.mov                   # size, duration, frame rate, codec and file size of images and videos
 knot notify "Task finished" --title "Claude Code"   # post a system notification
 knot capture                              # ask the running Knot to take a screenshot (also record, color, captions, launcher)
+knot capture --full -o screen.png         # capture the whole main screen without selecting anything
+knot record --full --duration 10 -o screen.mp4   # record the whole main screen for 10 seconds, without sound
 knot help                                 # every command and option
 ```
 
 **AI skill**: click Install for Claude Code in Settings (or run `knot skill install`) to put [`skill/SKILL.md`](skill/SKILL.md) in `~/.claude/skills/knot`. Then just tell Claude Code “compress this recording” or “read the text in this image” or “turn this link into a QR code”. Other AI tools can use the same file.
 
 Screenshots, recordings and more can also be triggered by URL: `open "knot://capture"` (also `record`, `pick-color`, `capture-translate`, `translate`, `launcher`, `captions`, `scan-qr`, `convert?file=<path>`). Two-factor codes and clipboard history are never exposed.
+
+`capture --full` and `record --full` need no one at the screen, so they are off until you turn on “Let the command line capture and record the screen” in Settings → General. Any program that can run commands on your Mac can then use them. They need an awake, unlocked screen, and links on web pages can't trigger them.
 
 ## Reporting problems
 

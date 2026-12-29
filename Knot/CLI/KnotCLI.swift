@@ -42,6 +42,10 @@ enum KnotCLI {
         var clipboard = false
         /// notify 的标题
         var title: String?
+        /// capture / record 不用人框选，直接整屏
+        var full = false
+        /// record --full 录几秒
+        var duration: Int?
     }
 
     struct UsageError: Error, Equatable { let message: String }
@@ -100,6 +104,8 @@ enum KnotCLI {
             case "--force", "-f": inv.force = true
             case "--clipboard": inv.clipboard = true
             case "--title": inv.title = try value(a)
+            case "--full": inv.full = true
+            case "--duration": inv.duration = try number(a, UnattendedCapture.durations)
             case "install" where cmd == .skill: inv.install = true
             default:
                 if a.hasPrefix("-") && a.count > 1 { throw UsageError(message: String(localized: "不认识的选项：\(a)")) }
@@ -117,7 +123,16 @@ enum KnotCLI {
             if inv.output != nil && inv.files.count > 1 { throw UsageError(message: String(localized: "-o 只能用在一个文件上")) }
         case .scan:
             if inv.output != nil { throw UsageError(message: String(localized: "scan 不写文件，不用 -o")) }
+        case .capture, .record:
+            if !inv.full, inv.output != nil || inv.duration != nil { throw UsageError(message: String(localized: "-o、--duration 要和 --full 一起用")) }
+            if cmd == .capture, inv.duration != nil { throw UsageError(message: String(localized: "--duration 只用在 knot record --full 上")) }
+            if cmd == .record, inv.full, inv.duration == nil {
+                throw UsageError(message: String(localized: "整屏录屏要说录几秒，比如 knot record --full --duration 10"))
+            }
         default: break
+        }
+        if inv.full || inv.duration != nil, cmd != .capture, cmd != .record {
+            throw UsageError(message: String(localized: "--full、--duration 只用在 capture 和 record 上"))
         }
         if cmd == .convert {
             guard let to = inv.to else { throw UsageError(message: String(localized: "convert 要用 --to 指定目标格式：\(convertTargets.joined(separator: "、"))")) }
@@ -168,7 +183,7 @@ enum KnotCLI {
     }
 
     static func run(_ args: [String], cwd: URL, clipboard: () -> CGImage? = { nil }, out: (String) -> Void, err: (String) -> Void, open: (URL) -> Bool,
-                    stdin: () -> String? = { nil }) async -> Int32 {
+                    stdin: () -> String? = { nil }, mailbox: UnattendedCapture.Mailbox = .standard, patience: UnattendedCapture.Patience = .init()) async -> Int32 {
         let inv: Invocation
         do { inv = try parse(args, cwd: cwd) } catch let e as UsageError {
             err("knot: " + e.message)
@@ -236,6 +251,8 @@ enum KnotCLI {
             c.queryItems = [URLQueryItem(name: "body", value: inv.texts.joined(separator: " "))] + (inv.title.map { [URLQueryItem(name: "title", value: $0)] } ?? [])
             guard let url = c.url, open(url) else { err(String(localized: "knot: 没能打开 Knot")); return 1 }
             return 0
+        case .capture where inv.full, .record where inv.full:
+            return await captureUnattended(inv, cwd: cwd, mailbox: mailbox, patience: patience, out: out, err: err, open: open)
         case .scan where inv.files.isEmpty, .capture, .record, .color, .captions, .launcher:
             guard let url = inv.command.uiURL, open(url) else {
                 err(String(localized: "knot: 没能打开 Knot"))
@@ -418,6 +435,30 @@ enum KnotCLI {
         return d
     }
 
+    /// knot capture --full / record --full：让 Knot 截好、录好，再放到 -o 指定的位置（没给就放当前文件夹，重名加编号）
+    private static func captureUnattended(_ inv: Invocation, cwd: URL, mailbox: UnattendedCapture.Mailbox, patience: UnattendedCapture.Patience,
+                                          out: (String) -> Void, err: (String) -> Void, open: (URL) -> Bool) async -> Int32 {
+        let shot = inv.command == .capture
+        let name = shot ? CaptureExporter.fileName(at: Date()) : ScreenRecorder.fileName(for: Date())
+        let request = UnattendedCapture.Request(kind: shot ? .capture : .record, seconds: inv.duration)
+        var result: [String: Any]
+        do {
+            let made = try await UnattendedCapture.request(request, mailbox: mailbox, patience: patience, open: open)
+            defer { mailbox.discard(request) }
+            let path = try move(made, to: inv.output ?? cwd, input: URL(fileURLWithPath: name)).resolvingSymlinksInPath().path
+            if !inv.json { out(path) }
+            result = ["status": "done", "output": path]
+        } catch {
+            if !inv.json { err("knot: " + error.localizedDescription) }
+            result = ["status": "failed", "message": error.localizedDescription]
+        }
+        if inv.json {
+            let data = (try? JSONSerialization.data(withJSONObject: result, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])) ?? Data("{}".utf8)
+            out(String(decoding: data, as: UTF8.self))
+        }
+        return result["status"] as? String == "done" ? 0 : 1
+    }
+
     /// 视频编码的四字码 → 常见名字
     static func codecName(_ code: FourCharCode) -> String {
         let s = String(bytes: [24, 16, 8, 0].map { UInt8((code >> $0) & 0xFF) }, encoding: .ascii)?.trimmingCharacters(in: .whitespaces) ?? "?"
@@ -506,6 +547,8 @@ enum KnotCLI {
 
         让正在运行的 Knot 做事：
           knot capture | record | captions | launcher
+          knot capture --full [-o 图片.png]    不用框选，直接截整个主屏幕（要先在 设置 → 通用 里允许命令行截屏和录屏）
+          knot record --full --duration 10 [-o 视频.mp4]   直接录整个主屏幕，录满几秒自动停，不录声音
           knot color                         取屏幕上的颜色，点一下就复制（⇧ 换 HEX、RGB、HSL、OKLCH）
           knot scan                          不给图片：框选屏幕上的二维码
           knot notify <消息> [--title <标题>]   发一条系统通知（比如 AI 任务跑完了）
@@ -520,7 +563,8 @@ enum KnotCLI {
     }
 }
 
-/// knot:// 网址：给命令行、快捷指令、网页链接用。只开放会弹界面、要用户自己操作的动作
+/// knot:// 网址：给命令行、快捷指令、网页链接用。只开放会弹界面、要用户自己操作的动作。
+/// 例外是 unattended：只带编号，得有命令行先写好的请求文件才会做（见 UnattendedCapture）
 enum KnotURL {
     enum Action: Equatable {
         case hotkey(HotkeyAction)
@@ -528,6 +572,7 @@ enum KnotURL {
         case convert([URL])
         case scanQR
         case notify(title: String, body: String)
+        case unattended(String)
     }
 
     static func action(_ url: URL) -> Action? {
@@ -541,6 +586,8 @@ enum KnotURL {
         case "launcher": return .hotkey(.launcher)
         case "captions": return .captions
         case "scan-qr": return .scanQR
+        case "unattended":
+            return URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "id" }?.value.map { .unattended($0) }
         case "notify":
             let q = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
             guard let body = q.first(where: { $0.name == "body" })?.value, !body.isEmpty else { return nil }

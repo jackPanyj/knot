@@ -34,6 +34,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
     private var observers: Set<AnyCancellable> = []
     private let recorder = ScreenRecorder()
+    /// 命令行的 knot capture --full / record --full
+    private lazy var unattended = UnattendedCapture.Service(
+        allowed: { [settings] in settings.allowCLICapture },
+        shoot: { try await UnattendedCapture.Screen.shoot(to: $0) },
+        record: { [settings] url, seconds in
+            try await UnattendedCapture.Screen.record(to: url, seconds: seconds, downscale: settings.recordDownscale, showClicks: settings.recordShowClicks)
+        })
     private var recordTimer: Timer?
     private var recordBorder: RecordingBorderWindow?
 
@@ -158,7 +165,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// 正在做的事，重启会打断或丢掉东西（保持唤醒不算：重启后会接着保持）
     private var busyReason: String? {
-        if recorder.isRecording || savingRecording || startingRecording { return "recording" }
+        if recorder.isRecording || savingRecording || startingRecording || unattended.isRecording { return "recording" }
         if captions.isRunning { return "captions" }
         if Pomodoro.shared.state != .idle { return "pomodoro" }
         if CaptureSession.current != nil || ScrollCaptureController.current != nil { return "capture" }
@@ -677,6 +684,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             case .convert(let files): ConvertPanel.shared.show(files: files)
             case .scanQR: startScanQR()
             case .notify(let title, let body): KnotNotifier.post(title: title, body: body)
+            case .unattended(let id): Task { await unattended.handle(id) }
             }
         }
     }

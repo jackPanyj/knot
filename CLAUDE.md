@@ -87,6 +87,7 @@ Knot 整天开着，内存用完要能降回来。参考值：Debug 版刚启动
 - **经 claude 命令行调 AI 很慢**：haiku 做「按上下文改错字」这类活会先思考上千个 token，`--effort low`、提示里要求直接答都压不下来，一批 6～13 秒，所以双语字幕没做 AI 纠错。
 - **锁屏或熄屏时点击类测试必定失败**：`ClipboardEditTests`、`ColorCardTests` 里模拟点击的几条收不到事件，解锁后再跑就过，不是代码坏了（`ioreg -n Root -d1 | grep IOConsoleLocked` 看是否锁着）。别改成 `NSApp.sendEvent`，按下鼠标后会一直等松开，整个测试卡死。
 - **进程的路径和名字不能全信**：Chrome 的主进程跑在 `/private/var/folders/…/code_sign_clone/` 的副本里，App 开着时更新过路径会读不到，所以 App 以 `NSRunningApplication.bundleURL` 为准；有的命令行程序文件名是版本号（claude 是 `2.1.x`），名字要从启动参数取。Python 真正跑着的可执行文件在一个 `Python.app` 里，不能当成 App；没有窗口的 App 会被系统悄悄关掉，`NSWorkspace.runningApplications` 里却还在、`isTerminated` 也是 false，要看进程还在不在。
+- **命令行直接截不了屏**：录屏权限算在启动它的程序头上，从 SSH 里跑的命令行拿不到，系统也不让它弹授权。所以 `knot capture --full` 是写一份请求文件（`~/Library/Application Support/Knot/unattended/`，只有本人能读写），再用 `knot://unattended?id=…` 叫正在运行的 Knot 去截（`UnattendedCapture`）。网址里只带编号，网页链接写不了请求文件，触发不了。
 - **启动器是不激活 App 的浮窗**（像 Spotlight）：从浮窗里打开别的窗口要先打开再关浮窗，并 `orderFrontRegardless()`，否则新窗口可能开在别的 App 后面或别的桌面上。
 - **App 级的 `NSEvent` 本地监听会影响所有窗口**：只该在某个视图里生效的监听（比如小组件的滚轮翻页）要自己判断鼠标位置，不在范围内就放行。
 - **设置页别把窗口撑高**：设置页里的文字别用 `.fixedSize(horizontal: false, vertical: true)`，算窗口最小尺寸时会按极窄的宽度量，一页的最小高度能变成上千点，整个设置窗口被撑高、内容上下溢出。`SettingsPageFitTests` 会逐页检查。
