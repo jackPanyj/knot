@@ -8,6 +8,14 @@ Each entry reads "中文 · English" and only covers changes users can notice. A
 
 ### 新功能 · New
 
+### 改进 · Improved
+
+### 修复 · Fixed
+
+## 0.9.13 · 2026-12-29
+
+### 新功能 · New
+
 - 格式转换可以给视频出字幕文件（SRT）：听出视频里说的中文或英文，按停顿断句、带好时间，可选中英双语、只要原文或只要译文，存在视频旁边，双击就能看，也能直接拖进剪辑软件。识别和翻译都在本机完成，不联网；需要 macOS 26 · Convert can now make a subtitle file (SRT) from a video: it transcribes spoken Chinese or English, splits lines at pauses with accurate timing, and saves Chinese + English, the original only, or the translation only next to the video. Double-click to read it, or drop it into your editor. Transcription and translation run on your Mac, offline; needs macOS 26
 - 出字幕文件时可以用系统自带的 AI 改听错的字、翻译得更自然，会参考文件名里的写法；在本机运行，不联网，长视频会慢一些。需要打开 Apple 智能，不想用可以取消勾选 · Subtitle files can use the Mac's built-in AI to fix misheard words and translate more naturally, taking hints from the file name. It runs on your Mac, offline, and takes longer on long videos. Needs Apple Intelligence; untick it to turn it off
 - 命令行可以不用框选，直接截、录整个屏幕：`knot capture --full`、`knot record --full --duration 10`，适合远程操作和 AI。默认关闭，在 设置 → 通用 打开「允许命令行截屏和录屏」后能用 · The command line can capture or record the whole screen without selecting anything: `knot capture --full` and `knot record --full --duration 10`, handy for remote control and AI tools. Off by default; turn on “Let the command line capture and record the screen” in Settings → General
