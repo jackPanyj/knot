@@ -61,7 +61,7 @@ struct MultiColorPickTests {
     /// 4×1 点、1 倍屏，四个像素：红、蓝、白、黑
     private func session(_ log: Log, _ mode: CaptureMode = .color) -> CaptureSession {
         let colors: [UInt32] = [0xFF3B30, 0x007AFF, 0xFFFFFF, 0x000000]
-        let px = colors.flatMap { [UInt8($0 >> 16 & 0xFF), UInt8($0 >> 8 & 0xFF), UInt8($0 & 0xFF), 255] }
+        let px: [UInt8] = colors.flatMap { c -> [UInt8] in [UInt8(c >> 16 & 0xFF), UInt8(c >> 8 & 0xFF), UInt8(c & 0xFF), 255] }
         let image = CGImage(width: 4, height: 1, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: 16, space: CGColorSpace(name: CGColorSpace.sRGB)!,
                             bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue), provider: CGDataProvider(data: Data(px) as CFData)!,
                             decode: nil, shouldInterpolate: false, intent: .defaultIntent)!
